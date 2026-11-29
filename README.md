@@ -1,5 +1,138 @@
-# 📓 Divizyon Günlüğü
+# Divizyon Günlüğü
 
-> **Divizyon x Zerotoone Yazılım Geliştirme Programı** kapsamında oluşturulmuştur.
+Programa katılanların gün içinde yaptıkları işi, deneyimlerini ve kazanımlarını telefondan kaydettiği, öneri ya da destek talebi açtığı uygulama. Program ekibi ve mentorlar bu kayıtları web panelden arar, katılımı izler ve talepleri sonuçlandırır.
 
-Katılımcının Divizyon gününü, anılarını, önerilerini ve destek taleplerini **tek yerde** topladığı kişisel günlük. Günü 30 saniyede kaydedersin; önerin ve destek talebin bir mesajda kaybolmaz.
+Divizyon Yazılım Disiplini Gelişim Programı 2026–2027 · Squad 01
+
+| | |
+|---|---|
+| **Olgunluk** | Hedef: S4 Demo ürün (temel akış uçtan uca çalışıyor). Şu an: kurulum aşaması, 1. iterasyon |
+| **Demo ortamı** | `<demo adresi>` · web panel, Vercel'de. Adres T15 tamamlanınca buraya yazılır |
+| **Mobil test build'i** | `<EAS build linki>` · T17 tamamlanınca buraya yazılır |
+| **Lisans** | MIT |
+
+## Teknolojiler
+
+- **Mobil:** React Native (TypeScript). Geliştirme araçları: Expo, EAS
+- **Web panel:** Next.js (TypeScript), Vercel'de yayınlanır
+- **Veri, giriş, dosya:** Supabase (PostgreSQL + RLS, Auth, Storage, Edge Functions)
+- **Ayrı backend yok:** Mobil ve web doğrudan Supabase'e bağlanır, yetkiyi veritabanındaki RLS korur.
+
+Kararların gerekçeleri `docs/adr/` altındaki ADR'lerde.
+
+## Çalıştırma
+
+Gerekenler: Git, [nvm](https://github.com/nvm-sh/nvm), telefonda **Expo Go** uygulaması. Docker gerekmez.
+
+1. Repoyu klonla:
+   ```bash
+   git clone https://github.com/Divizyon/gunluk.git
+   cd gunluk
+   ```
+   Varsayılan dal `dev`'dir; klonlayınca doğrudan onda olursun.
+2. Node sürümünü ayarla. Sürüm `.nvmrc` dosyasında yazılı (Node 26 LTS):
+   ```bash
+   nvm install
+   nvm use
+   node -v   # v26 ile başlamalı
+   ```
+3. `.env.example` dosyasını `.env` olarak kopyala:
+   ```bash
+   cp .env.example .env
+   ```
+   İçine yalnızca **`dev` Supabase projesinin publishable key'ini** ve adresini yaz. Değerleri DevOps'tan (Kerem Şahin) al. Secret key geliştiriciye verilmez ve bu dosyaya yazılmaz.
+4. Bağımlılıkları kur:
+   ```bash
+   npm ci
+   ```
+5. Veritabanı: Yerel veritabanı kurulmaz. Herkes ortak `dev` Supabase projesine bağlanır, örnek (sentetik) veri orada hazırdır. Şema ve örnek veri `divizyon-veri` reposunda yönetilir. Şema değişince tipleri yeniden üret:
+   ```bash
+   npm run gen:types
+   ```
+6. Web paneli başlat:
+   ```bash
+   npm run dev -w apps/web
+   ```
+   Tarayıcıda `http://localhost:3000` adresini aç.
+7. Mobil uygulamayı başlat:
+   ```bash
+   npm run start -w apps/mobile
+   ```
+   Terminalde çıkan QR kodu telefondaki Expo Go ile okut.
+
+Bir adımda takılırsan çözümü bu dosyaya PR ile ekle. README'nin amacı, projeyi ilk kez gören birinin ek yardım almadan kurabilmesi.
+
+## Temel akış
+
+1. Katılımcı telefondan giriş yapar. Günlük, 360° Değerlendirme ve Marketplace aynı hesabı kullanır.
+2. Günlük kaydını bırakır: günün işi, deneyim, kazanım ve en fazla 3 görsel.
+3. Gerekirse öneri ya da destek talebi açar.
+4. Program ekibi web panelden kayıtları ekip, kişi ve güne göre arar, talebi yanıtlayıp sonuçlandırır.
+5. 5 gün yanıtsız kalan talep kendiliğinden kapanır.
+
+Rol kuralları: Kişisel kaydı sahibi, ilgili mentor ve program ekibi görür. Direktörlük yalnızca toplu sonuçları görür.
+
+## Pipeline ve ortamlar
+
+```
+feature/CU-<clickup-id>-kisa-aciklama → PR → dev (squash) → release PR → main (merge commit) → demo
+```
+
+- **Dallar:** Varsayılan dal `dev`'dir; PR'lar otomatik olarak `dev`'e açılır. `dev` test ortamını, `main` demo ortamını besler. `dev`'de biriken değişiklikler release PR'ı ile `main`'e alınır.
+- **Dal adı:** Yalnızca `feature/CU-<clickup-id>-kisa-aciklama` biçimine izin verilir, başka adla dal açılamaz. Örnek: `feature/CU-z8r3fe7ztc-readme`
+- **Birleştirme:** `dev`'e yalnızca squash, `main`'e yalnızca merge commit ile birleştirilir. `main` ve `dev`'e doğrudan push kapalıdır; kural admin'ler dahil herkes için geçerlidir.
+- **Onay:** Her PR'da en az 1 onay şarttır. Çözülmemiş yorum varsa PR birleşmez. Onaydan sonra yeni commit gelirse onay düşer, yeniden onay gerekir.
+- **CI (GitHub Actions):** Her PR'da `install → lint → typecheck → build → test` sırayla çalışır. CI kırmızıysa PR birleştirilmez.
+- **PR önizlemesi:** Vercel her PR için web panelin önizleme linkini PR'a yorum olarak ekler.
+- **Güvenlik:** Secret scanning ve push protection açıktır. Koda anahtar ya da şifre konursa GitHub push'u reddeder.
+- **Mobil:** Test build'ini EAS'te Tech Lead'ler tetikler.
+
+| Ortam | Ne için? | Nasıl güncellenir? |
+|---|---|---|
+| Yerel | Geliştirme | `npm ci`, ortak `dev` Supabase projesine publishable key ile bağlanılır |
+| PR önizlemesi | Birleştirmeden önce PO ve QA kontrolü | Her PR'da Vercel otomatik açar |
+| Test (`dev` dalı) | Ekibin birleştirilen işi birlikte denediği ortam | PR `dev`'e birleşince otomatik |
+| Demo (`main` dalı) | Program ekibine ve review'lara gösterilen sürüm | Release PR'ı `main`'e birleşince otomatik |
+| `dev` Supabase projesi | Ortak geliştirme veritabanı, yalnızca sentetik veri | `divizyon-veri`'de birleştirme sonrası migration otomatik |
+| `demo` Supabase projesi | Demo veritabanı | Program ekibi onayıyla |
+
+## Bilinen hatalar ve teknik borç
+
+Liste QA tarafından tutulur. Her madde ilgili ClickUp task kimliğiyle yazılır.
+
+- Henüz kayıtlı hata yok.
+
+Biçim: `- açıklama (CU-xxx)`
+
+## Ekip ve roller
+
+| Rol | Kişiler |
+|---|---|
+| Tech Lead | Ahmet Ünsal, Ahmet Demirci |
+| Product Owner | Şükran Akkaya (Epic 1), Edanur Koç (Epic 2), Aziz Eren Sekmen (Epic 3) |
+| DevOps | Kerem Şahin |
+| QA | Şule Gönüllü |
+| Developer | Zeynep Işık, Osman Şamil Erdem, Nursima Erkoç, Batuhan Ünlüler, Müslüme Bakım, Emine Tunç, Gözde Zeliha Gürbüz |
+
+## Repo düzeni
+
+```
+apps/mobile      mobil uygulama (React Native, Expo)
+apps/web         yönetim paneli (Next.js)
+packages/        ortak tipler ve ayarlar
+docs/adr/        mimari kararlar (ADR)
+.github/         CI, PR ve issue şablonları
+```
+
+Veritabanı şeması, RLS politikaları ve migration'lar bu repoda değil, `divizyon-veri` reposunda.
+
+## Katkı
+
+- Her iş bir ClickUp task'ıdır. Dal adı: `feature/CU-<clickup-id>-kisa-aciklama`, `dev`'den açılır.
+- Bir task, bir PR. PR `dev`'e açılır; CI yeşil olmadan ve en az 1 onay almadan birleşmez.
+- Repo herkese açık: `.env`, anahtar ya da şifre commit etme. Push protection bunları zaten reddeder.
+- Ayrıntılar: [CONTRIBUTING.md](CONTRIBUTING.md)
+
+## Lisans
+
+[MIT](LICENSE)
