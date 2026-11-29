@@ -1,6 +1,10 @@
-# Divizyon Günlüğü
+# 📓 Divizyon Günlüğü
 
-Programa katılanların gün içinde yaptıkları işi, deneyimlerini ve kazanımlarını telefondan kaydettiği, öneri ya da destek talebi açtığı uygulama. Program ekibi ve mentorlar bu kayıtları web panelden arar, katılımı izler ve talepleri sonuçlandırır.
+> **Divizyon x Zerotoone Yazılım Geliştirme Programı** kapsamında oluşturulmuştur.
+
+Katılımcının Divizyon gününü, anılarını, önerilerini ve destek taleplerini **tek yerde** topladığı kişisel günlük. Günü 30 saniyede kaydedersin; önerin ve destek talebin bir mesajda kaybolmaz.
+
+Programa katılanlar gün içinde yaptıkları işi, deneyimlerini ve kazanımlarını telefondan kaydeder, öneri ya da destek talebi açar. Program ekibi ve mentorlar bu kayıtları web panelden arar, katılımı izler ve talepleri sonuçlandırır.
 
 Divizyon Yazılım Disiplini Gelişim Programı 2026–2027 · Squad 01
 
