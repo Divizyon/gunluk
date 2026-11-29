@@ -1,0 +1,64 @@
+# =============================================================================
+# .gitignore — Git'in takip ETMEYECEĞİ dosyalar
+# Bu repo bir monorepo: Expo (mobil) + Next.js (web), npm workspaces.
+# Kalıplar her klasörde geçerlidir (ör. node_modules/ hem kökte hem
+# apps/web/node_modules içinde yakalanır).
+# Not: package-lock.json BİLEREK burada yok; commit edilir.
+# =============================================================================
+
+# --- Node / npm ---------------------------------------------------------------
+# Bağımlılıklar: `npm install` ile yeniden kurulur, repoya girmez.
+node_modules/
+# npm'in hata/hata ayıklama kayıtları
+npm-debug.log*
+.npm/
+*.tsbuildinfo
+
+# --- Next.js (web paneli) ----------------------------------------------------
+# Derleme çıktıları ve Vercel CLI'ın yerel ayar klasörü
+.next/
+out/
+.vercel/
+next-env.d.ts
+
+# --- Expo / React Native (mobil) ---------------------------------------------
+# Expo önbelleği ve web/export çıktıları
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+# Native klasörler: EAS Build bulutta üretiyor (prebuild), repoda tutmuyoruz.
+ios/
+android/
+# Metro paketleyici önbelleği
+.metro-health-check*
+
+# --- Gizli bilgiler (.env) ----------------------------------------------------
+# Gerçek anahtarlar ASLA repoya girmez.
+.env
+.env.*
+# İstisna: değişken ADLARINI (değer değil) gösteren örnek dosya commit edilir.
+!.env.example
+
+# --- Supabase ----------------------------------------------------------------
+# Supabase CLI'ın geçici dosyaları
+supabase/.temp/
+supabase/.branches/
+
+# --- Test ve kapsam çıktıları -------------------------------------------------
+coverage/
+
+# --- İşletim sistemi -----------------------------------------------------------
+.DS_Store
+Thumbs.db
+
+# --- Editörler -----------------------------------------------------------------
+.idea/
+*.swp
+# VS Code kişisel ayarları dışarıda; önerilen eklenti listesi ortak kalabilir.
+.vscode/*
+!.vscode/extensions.json
+
+# --- Claude Code ---------------------------------------------------------------
+# Kişisel ayarlar dışarıda; ortak .claude/settings.json commit edilir.
+.claude/settings.local.json
