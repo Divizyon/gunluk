@@ -24,11 +24,12 @@ ADR (Architecture Decision Record), sonradan değiştirmesi pahalı bir teknik k
 
 | No | Başlık | Durum | Kaynak |
 |---|---|---|---|
-| 0001 | Mimari ve teknoloji yığını | kabul edildi, 26 Kasım kararlarına göre güncellenecek | Teknik dokümantasyon |
+| 0001 | Mimari ve teknoloji yığını | güncellenecek (26 Kasım kararlarına göre) | Teknik dokümantasyon |
 | 0002 | Mobil: React Native, native (PWA değil); araçlar Expo ve EAS | kabul edildi | Teknik dokümantasyon |
 | 0003 | Ayrı backend yok: Next.js sunucu kodu ve Edge Functions | kabul edildi | Teknik dokümantasyon |
-| 0004 | `pizle_gunluk_v1` görünümünün alanları | önerildi (2 Aralık'ta netleşecek) | Teknik dokümantasyon |
-| 0005 | Kayıt silme: kalıcı silme yok, soft delete (`deleted_at`) | kabul edildi, ayrıntı açık | Teknik dokümantasyon |
-| 0007 | Başlık teyit edilecek | teyit edilecek | ClickUp T2 |
+| 0004 | `pizle_gunluk_v1` görünümünün alanları | açık (2 Aralık'ta netleşecek) | Teknik dokümantasyon |
+| 0005 | Kayıt silme: kalıcı silme yok; soft delete değerlendiriliyor (US-1.13) | karar verildi, ayrıntı açık | Teknik dokümantasyon |
+| 0006 | Başlık teyit edilecek | teyit edilecek | ClickUp |
+| 0007 | Başlık teyit edilecek | teyit edilecek | ClickUp |
 
-Not: `0006` numarası bu dizinde kullanılmıyor. Kimin hangi karara ayırdığı teyit edilene kadar boş bırakıldı.
+Not: ADR-0006 ve ADR-0007, ClickUp'ta geçen numaralardır; teknik dokümantasyonda karşılığı yok. İçerikleri teyit edilene kadar bu numaralar başka karara verilmez.
