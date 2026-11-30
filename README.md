@@ -4,6 +4,7 @@
 
 Katılımcının Divizyon gününü, anılarını, önerilerini ve destek taleplerini **tek yerde** topladığı kişisel günlük. Günü 30 saniyede kaydedersin; önerin ve destek talebin bir mesajda kaybolmaz.
 
+Programa katılanlar gün içinde yaptıkları işi, deneyimlerini ve kazanımlarını telefondan kaydeder, öneri ya da destek talebi açar. Program ekibi ve mentorlar bu kayıtları web panelden arar, katılımı izler ve talepleri sonuçlandırır.
 
 Divizyon Yazılım Disiplini Gelişim Programı 2026–2027 · Squad 01
 
@@ -33,25 +34,26 @@ Gerekenler: Git, [nvm](https://github.com/nvm-sh/nvm), telefonda **Expo Go** uyg
    cd gunluk
    ```
    Varsayılan dal `dev`'dir; klonlayınca doğrudan onda olursun.
-2. Node sürümünü ayarla. Sürüm `.nvmrc` dosyasında yazılı (Node 26 LTS):
+2. Node sürümünü ayarla. Sürüm `.nvmrc` dosyasında yazılı (Node 26 LTS).
+
+   macOS / Linux:
    ```bash
    nvm install
    nvm use
    node -v   # v26 ile başlamalı
    ```
-3. `.env.example` dosyasını `.env` olarak kopyala:
+   Windows: nvm-windows `.nvmrc` dosyasını okumaz, sürümü elle ver:
    ```bash
-   cp .env.example .env
+   nvm install 26
+   nvm use 26
+   node -v   # v26 ile başlamalı
    ```
-   İçine yalnızca **`dev` Supabase projesinin publishable key'ini** ve adresini yaz. Değerleri DevOps'tan (Kerem Şahin) al. Secret key geliştiriciye verilmez ve bu dosyaya yazılmaz.
+3. Ortam değişkenleri: **Supabase bağlantısı gelince** eklenecek. `.env.example` dosyası henüz yok (T18). Dosya hazır olunca yerel ayarlar `.env.local` dosyasına yazılacak; bu adımı o zaman buraya yazarız. Şimdilik bu adımı atla.
 4. Bağımlılıkları kur:
    ```bash
    npm ci
    ```
-5. Veritabanı: Yerel veritabanı kurulmaz. Herkes ortak `dev` Supabase projesine bağlanır, örnek (sentetik) veri orada hazırdır. Şema ve örnek veri `divizyon-veri` reposunda yönetilir. Şema değişince tipleri yeniden üret:
-   ```bash
-   npm run gen:types
-   ```
+5. Veritabanı: Yerel veritabanı kurulmaz. Herkes ortak `dev` Supabase projesine bağlanır, örnek (sentetik) veri orada hazırdır. Şema ve örnek veri `divizyon-veri` reposunda yönetilir. Şema değişince tipleri yeniden üretmek için `npm run gen:types` komutu **Supabase gelince** eklenecek (T35); şimdilik bu komut yok.
 6. Web paneli başlat:
    ```bash
    npm run dev -w apps/web
