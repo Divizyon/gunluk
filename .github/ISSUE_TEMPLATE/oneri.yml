@@ -1,0 +1,37 @@
+name: Öneri
+description: Yeni bir özellik ya da iyileştirme öner
+title: "Öneri: "
+labels: ["öneri"]
+body:
+  - type: textarea
+    id: ihtiyac
+    attributes:
+      label: İhtiyaç
+      description: Hangi sorunu çözmek istiyorsun? Kim için?
+    validations:
+      required: true
+  - type: textarea
+    id: oneri
+    attributes:
+      label: Öneri
+      description: Nasıl çalışmasını istiyorsun?
+    validations:
+      required: true
+  - type: textarea
+    id: kabul
+    attributes:
+      label: Bitti sayılma ölçütü
+      description: Bunun tamamlandığını nasıl anlarız? Test edilebilir 2-4 madde yaz.
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: false
+  - type: input
+    id: clickup
+    attributes:
+      label: ClickUp bağlantısı
+      description: Varsa ilgili task ya da story bağlantısı
+      placeholder: https://app.clickup.com/t/...
+    validations:
+      required: false
