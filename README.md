@@ -4,7 +4,6 @@
 
 Katılımcının Divizyon gününü, anılarını, önerilerini ve destek taleplerini **tek yerde** topladığı kişisel günlük. Günü 30 saniyede kaydedersin; önerin ve destek talebin bir mesajda kaybolmaz.
 
-Programa katılanlar gün içinde yaptıkları işi, deneyimlerini ve kazanımlarını telefondan kaydeder, öneri ya da destek talebi açar. Program ekibi ve mentorlar bu kayıtları web panelden arar, katılımı izler ve talepleri sonuçlandırır.
 
 Divizyon Yazılım Disiplini Gelişim Programı 2026–2027 · Squad 01
 
