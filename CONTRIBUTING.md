@@ -47,7 +47,7 @@ Parola, anahtar, token ve `.env` dosyası commit'lenmez. Push koruması gizli an
 
 ## 5. Birleştirme (merge)
 
-- Birleştirme şartları: **yeşil CI**, **Tech Lead onayı** ve çözülmüş yorumlar. (CI henüz kurulmadı; kurulana kadar şart yalnızca onay ve yorumlardır.)
+- Birleştirme şartları: **yeşil CI**, **Tech Lead onayı** ve çözülmüş yorumlar.
 - Merge yetkisi yalnızca **Tech Lead**'dedir. Tech Lead olmadığında DevOps birleştirir. Developer kendi PR'ını birleştirmez.
 - `dev`'e yalnızca **Squash and merge**. Dal otomatik silinir.
 - `dev` → `main` release PR'ını Tech Lead açar ve yalnızca **Create a merge commit** ile birleştirir.
