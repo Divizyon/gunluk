@@ -6,7 +6,7 @@ Sprint sonunda repoda ve Google Drive'da tutulan 8 bilgi grubu. Sunum veya link 
 - **ClickUp:** [T27](https://app.clickup.com/t/z8r3fe7zux)
 - **Sorumlu:** Aziz Eren Sekmen (PO)
 
-> Başlıklar taslaktır, Ahmet Demirci'nin onayı bekleniyor. İçerik sprint boyunca doldurulur. Her bölüm [`_sablon.md`](_sablon.md) yapısını izler.
+> Başlıklar taslaktır, Ahmet Demirci'nin onayı bekleniyor (30 Kasım 2026 itibarıyla). İçerik sprint boyunca doldurulur. Her bölüm [`_sablon.md`](_sablon.md) yapısını izler.
 
 | # | Bilgi grubu | Durum | Sorumlu | Drive |
 |---|---|---|---|---|
