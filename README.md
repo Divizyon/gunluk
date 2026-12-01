@@ -147,7 +147,7 @@ Veritabanı şeması, RLS politikaları ve migration'lar bu repoda değil, `divi
 
 - Her iş bir ClickUp task'ıdır. Dal adı: `feature/CU-<clickup-id>-kisa-aciklama`, `dev`'den açılır.
 - Bir task, bir PR. PR `dev`'e açılır; CI yeşil olmadan ve en az 1 onay almadan birleşmez.
-- Repo herkese açık: `.env`, anahtar ya da şifre commit etme. Push protection bunları zaten reddeder.   
+- Repo herkese açık: `.env`, anahtar ya da şifre commit etme. Push protection bunları zaten reddeder.
 - Ayrıntılar: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## Lisans
