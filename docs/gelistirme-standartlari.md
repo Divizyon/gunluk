@@ -14,7 +14,7 @@ feature/CU-xxx  ──(PR, squash)──▶  dev  ──(release PR, merge commi
 | Dal | Ne için | Nereye çıkar | Kim birleştirir |
 |---|---|---|---|
 | `feature/CU-...` | Tek bir ClickUp task'ı üzerinde çalışmak | Lokal + PR önizlemesi (dev Supabase) | — |
-| `dev` | Biten işlerin bir arada test edildiği yer | Test ortamı (dev Supabase) | PR'ı açan, onay aldıktan sonra |
+| `dev` | Biten işlerin bir arada test edildiği yer | Test ortamı (dev Supabase) | Tech Lead (yoksa DevOps), onay ve yeşil CI'dan sonra |
 | `main` | Program ekibinin gördüğü demo | Demo (Vercel) | Tech Lead |
 
 `dev` reponun **varsayılan dalıdır**: repoyu klonladığında ve PR açtığında GitHub otomatik olarak `dev`'i seçer. `main`'e doğrudan PR açma.
@@ -33,9 +33,10 @@ feature/CU-xxx  ──(PR, squash)──▶  dev  ──(release PR, merge commi
    git push -u origin feature/CU-z8r3fe7zu5-kisa-aciklama
    ```
 4. **`dev`'e PR aç.** Başlık: `CU-z8r3fe7zu5 · Ne yapıldı`. Açıklamaya ClickUp linkini ve nasıl test ettiğini yaz.
-5. **Onay al.** En az 1 kişinin onayı gerekir; açılan tüm yorumlar çözülmüş olmalı.
-6. **Squash and merge** ile birleştir. Dalın otomatik silinir.
-7. **Release:** Tech Lead belli aralıklarla `dev` → `main` PR'ı açar ve **Create a merge commit** ile birleştirir. Demo böyle güncellenir.
+5. **CI'ı bekle.** PR açılınca CI kendiliğinden çalışır (lint, tip kontrolü, build, test). Kırmızıysa düzelt ve yeniden push et.
+6. **Onay al.** Tech Lead'ler (CODEOWNERS) inceleyici olarak otomatik eklenir; en az birinin onayı gerekir. Açılan tüm yorumlar çözülmüş olmalı.
+7. **Birleştirme:** Tech Lead **Squash and merge** ile birleştirir; Tech Lead olmadığında DevOps birleştirir. Kendi PR'ını birleştirmezsin. Dalın otomatik silinir.
+8. **Release:** Tech Lead belli aralıklarla `dev` → `main` PR'ı açar ve **Create a merge commit** ile birleştirir. Demo böyle güncellenir.
 
 ## 3. Dal adı kuralı
 
@@ -57,6 +58,8 @@ Bu kurallar GitHub'da **ruleset** olarak tanımlıdır ve admin'ler dahil **herk
 |---|---|---|---|
 | Doğrudan push yok, PR zorunlu | ✔ | ✔ | Her değişikliği en az bir kişi görsün |
 | En az 1 onay | ✔ | ✔ | Aynı nedenle; kendi PR'ını onaylayamazsın |
+| Onay Tech Lead'den (CODEOWNERS) | ✔ | ✔ | Kodun sahibi bakmadan birleşmesin |
+| CI yeşil olmalı | ✔ | ✔ | Bozuk kod `dev`'e girmesin |
 | Onaydan sonra push gelirse onay düşer | ✔ | ✔ | Onaylanan kod değiştiyse yeniden bakılmalı |
 | Yorumlar çözülmeden birleşmez | ✔ | ✔ | Açık soru kalmasın |
 | Birleştirme yöntemi | yalnızca **squash** | yalnızca **merge commit** | Aşağıda |
@@ -68,7 +71,7 @@ Bu kurallar GitHub'da **ruleset** olarak tanımlıdır ve admin'ler dahil **herk
 
 **Güvenlik:** Repo herkese açıktır (public). GitHub, koda yanlışlıkla konmuş bir anahtarı ya da şifreyi **push sırasında yakalar ve reddeder** (push protection). Anahtarlar her zaman `.env.local` dosyasına konur; bu dosya git'e girmez.
 
-**Yakında eklenecek:** CI (lint, tip kontrolü, test) kurulunca PR'ların birleşmesi için CI'ın geçmesi şart olacak. CODEOWNERS eklenince ilgili alanın sahibinin onayı istenecek.
+**CI ve CODEOWNERS:** CI'ın ne yaptığı ve ortamlar [`altyapi.md`](altyapi.md) dosyasında. Kimin onayının gerektiği `.github/CODEOWNERS` dosyasında yazılı; şu an tüm repo için Tech Lead'ler.
 
 ## 5. Sorun giderme
 
@@ -81,8 +84,19 @@ git push -u origin feature/CU-<clickup-id>-kisa-aciklama
 ```
 
 ### "PR'ım BLOCKED, Merge düğmesi gri"
-**Neden:** Henüz onay yok, onaydan sonra yeni commit attın (onay düştü) ya da çözülmemiş yorum var.
-**Çözüm:** PR sayfasının altındaki kutu neyin eksik olduğunu yazar. Birinden onay iste, yorumları "Resolve conversation" ile kapat. Kendi PR'ını onaylayamazsın; bu bir hata değil.
+**Neden:** Şunlardan biri: CI kırmızı ya da hâlâ çalışıyor, Tech Lead onayı yok ("Review required" / "Waiting on code owner review"), onaydan sonra yeni commit attın (onay düştü) ya da çözülmemiş yorum var.
+**Çözüm:** PR sayfasının altındaki kutu neyin eksik olduğunu yazar. CI kırmızıysa bir sonraki maddeye bak. Onay için Tech Lead'lere yaz, yorumları "Resolve conversation" ile kapat. Kendi PR'ını onaylayamazsın; bu bir hata değil.
+
+### "CI kırmızı" (PR'da ❌ CI)
+**Neden:** Lint, tip kontrolü, build ya da test adımlarından biri hata verdi.
+**Çözüm:** PR'daki ❌ işaretinin yanındaki **Details**'e tıkla; kırmızı adım ve hata mesajı orada. Aynı kontrolü kendi bilgisayarında çalıştırıp düzelt:
+```bash
+npm run lint
+npm run typecheck
+npm run build
+npm run test
+```
+Yerelde geçiyor ama CI'da kırmızıysa [`altyapi.md`](altyapi.md) içindeki sorun giderme bölümüne bak.
 
 ### "`main`'e / `dev`'e push edemiyorum"
 **Neden:** Bu dallara doğrudan push kapalıdır.
