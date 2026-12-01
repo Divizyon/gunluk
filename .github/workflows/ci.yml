@@ -1,5 +1,5 @@
-# Her PR'da kodu kontrol eder: lint, tip kontrolü, test, build.
-# Biri kırmızı olursa PR birleştirilemez (ruleset'te "CI geçmeli" kuralı açılınca).
+# Her PR'da kodu kontrol eder: lint, tip kontrolü, build, test.
+# Biri kırmızı olursa PR birleştirilemez (dev ve main ruleset'lerinde zorunlu kontrol).
 
 name: CI
 
@@ -43,12 +43,12 @@ jobs:
       - name: Tip kontrolü
         run: npm run typecheck
 
-      - name: Test
-        run: npm run test
-
       - name: Build
         run: npm run build
         # Gerçek anahtar CI'a girmez. Build ortam değişkeni isterse buraya sahte public değer konur:
         # env:
         #   NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
         #   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+
+      - name: Test
+        run: npm run test
