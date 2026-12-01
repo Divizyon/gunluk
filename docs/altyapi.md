@@ -30,7 +30,7 @@ feature/CU-xxx ──PR──▶ CI ──onay──▶ dev (squash) ──relea
 
 1. Geliştirici `dev`'den bir `feature/CU-...` dalı açar ve `dev`'e PR açar.
 2. **CI** (GitHub Actions) PR'da kendiliğinden çalışır. Ayrıntısı aşağıda.
-3. Tech Lead inceler ve onaylar. CI yeşil ve onay varsa **squash** ile `dev`'e birleştirir.
+3. Tech Lead inceler ve onaylar. CI yeşil ve onay varsa **squash** ile `dev`'e birleştirir (Tech Lead yoksa DevOps).
 4. Tech Lead belli aralıklarla `dev` → `main` release PR'ı açar ve **merge commit** ile birleştirir.
 5. Vercel `dev` ve `main` dallarını kendi ortamlarına yayınlar (T15 tamamlanınca).
 
@@ -78,7 +78,7 @@ Dosya: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). `dev` ya da `m
 ```bash
 nvm use
 npm ci
-npm run lint && npm run typecheck && npm run build
+npm run lint && npm run typecheck && npm run build && npm run test
 ```
 
 ### Expo Go QR kodu okuyunca uygulama açılmıyor

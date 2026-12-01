@@ -14,7 +14,7 @@ feature/CU-xxx  ──(PR, squash)──▶  dev  ──(release PR, merge commi
 | Dal | Ne için | Nereye çıkar | Kim birleştirir |
 |---|---|---|---|
 | `feature/CU-...` | Tek bir ClickUp task'ı üzerinde çalışmak | Lokal + PR önizlemesi (dev Supabase) | — |
-| `dev` | Biten işlerin bir arada test edildiği yer | Test ortamı (dev Supabase) | Tech Lead, onay ve yeşil CI'dan sonra |
+| `dev` | Biten işlerin bir arada test edildiği yer | Test ortamı (dev Supabase) | Tech Lead (yoksa DevOps), onay ve yeşil CI'dan sonra |
 | `main` | Program ekibinin gördüğü demo | Demo (Vercel) | Tech Lead |
 
 `dev` reponun **varsayılan dalıdır**: repoyu klonladığında ve PR açtığında GitHub otomatik olarak `dev`'i seçer. `main`'e doğrudan PR açma.
@@ -35,7 +35,7 @@ feature/CU-xxx  ──(PR, squash)──▶  dev  ──(release PR, merge commi
 4. **`dev`'e PR aç.** Başlık: `CU-z8r3fe7zu5 · Ne yapıldı`. Açıklamaya ClickUp linkini ve nasıl test ettiğini yaz.
 5. **CI'ı bekle.** PR açılınca CI kendiliğinden çalışır (lint, tip kontrolü, build, test). Kırmızıysa düzelt ve yeniden push et.
 6. **Onay al.** Tech Lead'ler (CODEOWNERS) inceleyici olarak otomatik eklenir; en az birinin onayı gerekir. Açılan tüm yorumlar çözülmüş olmalı.
-7. **Birleştirme:** Tech Lead **Squash and merge** ile birleştirir. Dalın otomatik silinir.
+7. **Birleştirme:** Tech Lead **Squash and merge** ile birleştirir; Tech Lead olmadığında DevOps birleştirir. Kendi PR'ını birleştirmezsin. Dalın otomatik silinir.
 8. **Release:** Tech Lead belli aralıklarla `dev` → `main` PR'ı açar ve **Create a merge commit** ile birleştirir. Demo böyle güncellenir.
 
 ## 3. Dal adı kuralı
@@ -94,6 +94,7 @@ git push -u origin feature/CU-<clickup-id>-kisa-aciklama
 npm run lint
 npm run typecheck
 npm run build
+npm run test
 ```
 Yerelde geçiyor ama CI'da kırmızıysa [`altyapi.md`](altyapi.md) içindeki sorun giderme bölümüne bak.
 
