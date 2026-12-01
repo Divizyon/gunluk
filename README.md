@@ -81,6 +81,8 @@ Gerekenler: Git, [nvm](https://github.com/nvm-sh/nvm), telefonda **Expo Go** uyg
    ```
    Terminalde çıkan QR kodu telefondaki Expo Go ile okut.
 
+Telefon bilgisayara bağlanamazsa (okul ya da kurum ağlarında sık olur) tünel moduyla başlat: `npm run start -w apps/mobile -- --tunnel`. Tünel modu Expo hesabı ister: giriş yapmadan çalıştırınca "You're not logged in to your Expo account" hatası verir. Bu yüzden önce expo.dev'de ücretsiz hesap açıp `npx expo login` ile giriş yap.
+
 Bir adımda takılırsan çözümü bu dosyaya PR ile ekle. README'nin amacı, projeyi ilk kez gören birinin ek yardım almadan kurabilmesi.
 
 ## Temel akış
