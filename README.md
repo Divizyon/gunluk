@@ -48,7 +48,12 @@ Gerekenler: Git, [nvm](https://github.com/nvm-sh/nvm), telefonda **Expo Go** uyg
    nvm use 26
    node -v   # v26 ile başlamalı
    ```
-3. Ortam değişkenleri: **Supabase bağlantısı gelince** eklenecek. `.env.example` dosyası henüz yok (T18). Dosya hazır olunca yerel ayarlar `.env.local` dosyasına yazılacak; bu adımı o zaman buraya yazarız. Şimdilik bu adımı atla.
+3. Ortam değişkenleri: örnek dosyaları `.env.local` olarak kopyala (Windows'ta `cp` yerine `copy`):
+   ```bash
+   cp apps/web/.env.example apps/web/.env.local
+   cp apps/mobile/.env.example apps/mobile/.env.local
+   ```
+   Değerleri TL'den al. Supabase bağlantısı gelene kadar dosyalar boş kalabilir. Hangi değişkenin ne olduğu: [`docs/ortam-degiskenleri.md`](docs/ortam-degiskenleri.md).
 4. Bağımlılıkları kur:
    ```bash
    npm ci
