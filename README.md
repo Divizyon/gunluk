@@ -48,6 +48,7 @@ Gerekenler: Git, [nvm](https://github.com/nvm-sh/nvm), telefonda **Expo Go** uyg
    nvm use 26
    node -v   # v26 ile başlamalı
    ```
+   Kullanıcı adında Türkçe karakter (Ş, ü, ç…) varsa nvm-windows `C:\Users\<kullanıcı-adın>\AppData\Local\nvm could not be found` hatası verir. nvm-windows'u kaldırıp yeniden kur ve kurulumda nvm klasörü olarak `C:\nvm`, Node.js klasörü olarak `C:\nvm4w\nodejs` seç; Türkçe karakter ve boşluk içermeyen bir yol olsun.
 3. Ortam değişkenleri: örnek dosyaları `.env.local` olarak kopyala.
 
    macOS / Linux ve Windows PowerShell:
