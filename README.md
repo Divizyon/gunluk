@@ -20,7 +20,7 @@ Divizyon Yazılım Disiplini Gelişim Programı 2026–2027 · Squad 01
 - **Mobil:** React Native (TypeScript). Geliştirme araçları: Expo, EAS
 - **Web panel:** Next.js (TypeScript), Vercel'de yayınlanır
 - **Veri, giriş, dosya:** Supabase (PostgreSQL + RLS, Auth, Storage, Edge Functions)
-- **Ayrı backend yok:** Mobil ve web doğrudan Supabase'e bağlanır, yetkiyi veritabanındaki RLS korur.
+- **Ayrı backend yok:** Mobil ve web doğrudan Supabase'e bağlanır, yetkiyi veritabanındaki RLS korur. 
 
 Kararların gerekçeleri `docs/adr/` altındaki ADR'lerde.
 
