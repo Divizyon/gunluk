@@ -33,7 +33,12 @@ SMTP bilgileri uygulama koduna hiç girmez; giriş e-postalarını Supabase gön
 cp apps/web/.env.example apps/web/.env.local
 cp apps/mobile/.env.example apps/mobile/.env.local
 ```
-Windows'ta `cp` yerine `copy` kullan. Değerleri TL'den al. `SUPABASE_SECRET_KEY` yerelde gerekmez, boş bırak.
+Bu komutlar Windows PowerShell'de de aynen çalışır. Windows cmd (Komut İstemi) kullanıyorsan yollarda `\` olmalı:
+```bat
+copy apps\web\.env.example apps\web\.env.local
+copy apps\mobile\.env.example apps\mobile\.env.local
+```
+Değerleri TL'den al. `SUPABASE_SECRET_KEY` yerelde gerekmez, boş bırak.
 
 ## CI
 CI'da gerçek anahtar yoktur. Build bir değişken isterse workflow'a sahte public değer verilir (`.github/workflows/ci.yml` içindeki not).
