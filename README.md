@@ -26,7 +26,7 @@ Kararların gerekçeleri `docs/adr/` altındaki ADR'lerde.
 
 ## Çalıştırma
 
-Gerekenler: Git, [nvm](https://github.com/nvm-sh/nvm), telefonda **Expo Go** uygulaması. Docker gerekmez.
+Gerekenler: Git, nvm (macOS / Linux: [nvm](https://github.com/nvm-sh/nvm), Windows: [nvm-windows](https://github.com/coreybutler/nvm-windows)), telefonda **Expo Go** uygulaması. Docker gerekmez.
 
 1. Repoyu klonla:
    ```bash
@@ -42,6 +42,13 @@ Gerekenler: Git, [nvm](https://github.com/nvm-sh/nvm), telefonda **Expo Go** uyg
    nvm use
    node -v   # v26 ile başlamalı
    ```
+   Windows'ta nvm yoksa önce kur, sonra terminali kapatıp yeniden aç:
+   ```bash
+   winget install CoreyButler.NVMforWindows
+   nvm --version
+   ```
+   `nvm use` "exit status 1" ya da "Access is denied" verirse Komut İstemi'ni **Yönetici olarak çalıştır** ve komutu orada tekrarla.
+
    Windows: nvm-windows `.nvmrc` dosyasını okumaz, sürümü elle ver:
    ```bash
    nvm install 26
