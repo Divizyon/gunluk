@@ -10,8 +10,9 @@ Dört squad tek Supabase projesinde, her biri kendi şemasında çalışıyor ([
 
 ## Seçenekler
 
-- **Ortak `divizyon-veri` reposu:** şema, RLS, migration ve sentetik seed tek yerde, PR ile.
-- Elenen seçenekler teknik dokümanda yazılı değil; Ünsal ile teyit edilecek.
+- **Ortak `divizyon-veri` reposu:** şema, RLS, migration ve sentetik seed tek yerde, PR ile. Seçilen seçenek.
+- **Her squad migration'ı kendi reposunda tutar:** elendi. Dört squad aynı veritabanını paylaştığı için migration'lar ortak DB'de çakışır.
+- **Supabase panelinden elle değişiklik:** elendi. Değişikliğin kaydı kalmaz ve geri alınamaz.
 
 ## Karar
 
