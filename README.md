@@ -80,6 +80,7 @@ Gerekenler: Git, [nvm](https://github.com/nvm-sh/nvm), telefonda **Expo Go** uyg
    npm run start -w apps/mobile
    ```
    Terminalde çıkan QR kodu telefondaki Expo Go ile okut.
+   Telefon ve bilgisayar aynı Wi-Fi ağında olmalı. Expo Go, projenin Expo SDK sürümünü desteklemelidir (sürüm `apps/mobile/package.json` içindeki `expo` paketinde yazar); Expo Go projeyi açmayıp sürüm uyumsuzluğu hatası verirse uygulamayı mağazadan güncelle.
 
 Telefon bilgisayara bağlanamazsa (okul ya da kurum ağlarında sık olur) tünel moduyla başlat: `npm run start -w apps/mobile -- --tunnel`. Tünel modu Expo hesabı ister: giriş yapmadan çalıştırınca "You're not logged in to your Expo account" hatası verir. Bu yüzden önce expo.dev'de ücretsiz hesap açıp `npx expo login` ile giriş yap.
 
