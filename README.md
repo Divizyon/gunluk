@@ -42,7 +42,7 @@ Gerekenler: Git, nvm (macOS / Linux: [nvm](https://github.com/nvm-sh/nvm), Windo
    nvm use
    node -v   # v26 ile başlamalı
    ```
-   Windows'ta nvm yoksa önce kur, sonra terminali kapatıp yeniden aç:
+      Windows'ta nvm yoksa önce kur, sonra terminali kapatıp yeniden aç. Bilgisayarda önceden kurulu bir Node varsa önce onu **Programlar ve Özellikler**'den kaldır; yoksa nvm-windows ile PATH'te çakışır.
    ```bash
    winget install CoreyButler.NVMforWindows
    nvm --version
