@@ -9,6 +9,8 @@ allowed-tools: Bash(git diff *) Bash(git log *) Bash(gh pr view *) Bash(gh pr di
 
 Tech Lead'in onay vermeden önce baktığı kontrol listesi. İnceleme yalnızca okur: kod değiştirme, onay verme, merge etme, PR'a yorum gönderme. Bulguları kullanıcıya yaz; ne yapacağına o karar verir.
 
+Kuralların kaynağı `CONTRIBUTING.md` ve `docs/gelistirme-standartlari.md`. İncelemeye başlamadan ikisini oku; bu liste onlarla çelişirse belgeler geçerlidir ve çelişkiyi kullanıcıya söyle.
+
 ## Adımlar
 1. Değişikliği al: PR numarası verildiyse `gh pr view <no>` ve `gh pr diff <no>`; dal adı verildiyse `git diff dev...<dal>` ve `git log dev..<dal> --oneline`.
 2. Aşağıdaki listeyi sırayla uygula. Her madde için ✅, ⚠️ ya da ❌ ver; ⚠️ ve ❌ için dosya ve satırı göster.
@@ -20,6 +22,8 @@ Tech Lead'in onay vermeden önce baktığı kontrol listesi. İnceleme yalnızca
 - Dal adı `feature/CU-<clickup-id>-<kisa-aciklama>` biçiminde mi?
 - PR hedefi `dev` mi? (`main`'e yalnızca Tech Lead release PR'ı açar)
 - Başlık `CU-<id> · Ne yapıldı` biçiminde, açıklamada ClickUp linki ve nasıl test edildiği var mı?
+- Açıklamanın sonunda "Araç kullanımı" satırı var mı?
+- Mevcut bir dosya GitHub'da "Upload files" ile üzerine yazılmış mı? (Commit mesajı "Add files via upload" ve dosyanın neredeyse tamamı değişmiş görünüyorsa silinen içeriği kontrol et.)
 - PR tek bir task'ı mı kapsıyor? Alakasız değişiklik var mı?
 - PR ~400 satırı geçiyor mu (`package-lock.json` ve üretilen dosyalar hariç)? Geçiyorsa bölünmesini öner.
 - Yeni paket eklendiyse açıklamada gerekçesi var mı?
