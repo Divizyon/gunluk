@@ -151,7 +151,7 @@ Biçim: `- açıklama (CU-xxx)`
 | Product Owner | Şükran Akkaya (Epic 1), Edanur Koç (Epic 2), Aziz Eren Sekmen (Epic 3) |
 | DevOps | Kerem Şahin |
 | QA | Şule Gönüllü |
-| Developer | Zeynep Işık, Osman Şamil Erdem, Nursima Erkoç, Batuhan Ünlüler, Müslüme Bakım, Emine Tunç, Gözde Zeliha Gürbüz |
+| Developer | Zeynep Işık, Osman Şamil Erdem, Nursima Erkoç, Batuhan Ünlüler, Müslüme Bakım, Emine Tunç, Gözde Zeliha Gürbüz, Sueda Kurnaz |
 
 ## Repo düzeni
 
