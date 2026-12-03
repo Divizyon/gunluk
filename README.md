@@ -97,6 +97,7 @@ Telefon bilgisayara bağlanamazsa (okul ya da kurum ağlarında sık olur) tüne
 
 - **Windows'ta `nvm use` "exit status 1" ya da "Access is denied" veriyor:** Komut İstemi'ni **Yönetici olarak çalıştır** ve komutu orada tekrarla.
 - **Windows'ta `C:\Users\<kullanıcı-adın>\AppData\Local\nvm could not be found` hatası:** Kullanıcı adında Türkçe karakter (Ş, ü, ç…) varsa çıkar. nvm-windows'u kaldırıp yeniden kur ve kurulumda nvm klasörü olarak `C:\nvm`, Node.js klasörü olarak `C:\nvm4w\nodejs` seç; Türkçe karakter ve boşluk içermeyen bir yol olsun.
+- **macOS / Linux'ta `nvm: command not found`:** nvm kurulu değil ya da terminal onu yüklemiyor. [nvm kurulum adımlarını](https://github.com/nvm-sh/nvm#installing-and-updating) uygula, terminali kapatıp yeniden aç ve `nvm --version` ile kontrol et.
 
 Bir adımda takılırsan çözümü bu dosyaya PR ile ekle. README'nin amacı, projeyi ilk kez gören birinin ek yardım almadan kurabilmesi.
 
