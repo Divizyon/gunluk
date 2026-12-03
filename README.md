@@ -20,7 +20,7 @@ Divizyon Yazılım Disiplini Gelişim Programı 2026–2027 · Squad 01
 - **Mobil:** React Native (TypeScript). Geliştirme araçları: Expo, EAS
 - **Web panel:** Next.js (TypeScript), Vercel'de yayınlanır
 - **Veri, giriş, dosya:** Supabase (PostgreSQL + RLS, Auth, Storage, Edge Functions)
-- **Ayrı backend yok:** Mobil ve web doğrudan Supabase'e bağlanır, yetkiyi veritabanındaki RLS korur.
+- **Ayrı backend yok:** Mobil ve web doğrudan Supabase'e bağlanır, yetkiyi veritabanındaki RLS korur. 
 
 Kararların gerekçeleri `docs/adr/` altındaki ADR'lerde.
 
@@ -36,25 +36,28 @@ Gerekenler: Git, nvm (macOS / Linux: [nvm](https://github.com/nvm-sh/nvm), Windo
    Varsayılan dal `dev`'dir; klonlayınca doğrudan onda olursun.
 2. Node sürümünü ayarla. Sürüm `.nvmrc` dosyasında yazılı (Node 26 LTS).
 
-   macOS / Linux:
+   **macOS / Linux:**
    ```bash
    nvm install
    nvm use
    node -v   # v26 ile başlamalı
    ```
-      Windows'ta nvm yoksa önce kur, sonra terminali kapatıp yeniden aç. Bilgisayarda önceden kurulu bir Node varsa önce onu **Programlar ve Özellikler**'den kaldır; yoksa nvm-windows ile PATH'te çakışır.
-   ```bash
-   winget install CoreyButler.NVMforWindows
-   nvm --version
-   ```
-   `nvm use` "exit status 1" ya da "Access is denied" verirse Komut İstemi'ni **Yönetici olarak çalıştır** ve komutu orada tekrarla.
 
-   Windows: nvm-windows `.nvmrc` dosyasını okumaz, sürümü elle ver:
-   ```bash
-   nvm install 26
-   nvm use 26
-   node -v   # v26 ile başlamalı
-   ```
+   **Windows** (Komut İstemi):
+   1. Bilgisayarda önceden kurulu bir Node varsa önce onu **Programlar ve Özellikler**'den kaldır; yoksa nvm-windows ile PATH'te çakışır.
+   2. nvm-windows'u kur, sonra terminali kapatıp yeniden aç:
+      ```bat
+      winget install CoreyButler.NVMforWindows
+      nvm --version
+      ```
+   3. Node 26'yı kur ve kullan. nvm-windows `.nvmrc` dosyasını okumaz, sürümü elle ver:
+      ```bat
+      nvm install 26
+      nvm use 26
+      node -v   # v26 ile başlamalı
+      ```
+
+   Windows'ta hata alırsan aşağıdaki [Takılırsan](#takılırsan) bölümüne bak.
 3. Ortam değişkenleri: örnek dosyaları `.env.local` olarak kopyala.
 
    macOS / Linux ve Windows PowerShell:
@@ -72,6 +75,9 @@ Gerekenler: Git, nvm (macOS / Linux: [nvm](https://github.com/nvm-sh/nvm), Windo
    ```bash
    npm ci
    ```
+
+
+
 5. Veritabanı: Yerel veritabanı kurulmaz. Herkes ortak `dev` Supabase projesine bağlanır, örnek (sentetik) veri orada hazırdır. Şema ve örnek veri `divizyon-veri` reposunda yönetilir. Şema değişince tipleri yeniden üretmek için `npm run gen:types` komutu **Supabase gelince** eklenecek (T35); şimdilik bu komut yok.
 6. Web paneli başlat:
    ```bash
@@ -83,6 +89,14 @@ Gerekenler: Git, nvm (macOS / Linux: [nvm](https://github.com/nvm-sh/nvm), Windo
    npm run start -w apps/mobile
    ```
    Terminalde çıkan QR kodu telefondaki Expo Go ile okut.
+   Telefon ve bilgisayar aynı Wi-Fi ağında olmalı. Expo Go, projenin Expo SDK sürümünü desteklemelidir (sürüm `apps/mobile/package.json` içindeki `expo` paketinde yazar); Expo Go projeyi açmayıp sürüm uyumsuzluğu hatası verirse uygulamayı mağazadan güncelle.
+
+Telefon bilgisayara bağlanamazsa (okul ya da kurum ağlarında sık olur) tünel moduyla başlat: `npm run start -w apps/mobile -- --tunnel`. Tünel modu Expo hesabı ister: giriş yapmadan çalıştırınca "You're not logged in to your Expo account" hatası verir. Bu yüzden önce expo.dev'de ücretsiz hesap açıp `npx expo login` ile giriş yap.
+
+### Takılırsan
+
+- **Windows'ta `nvm use` "exit status 1" ya da "Access is denied" veriyor:** Komut İstemi'ni **Yönetici olarak çalıştır** ve komutu orada tekrarla.
+- **Windows'ta `C:\Users\<kullanıcı-adın>\AppData\Local\nvm could not be found` hatası:** Kullanıcı adında Türkçe karakter (Ş, ü, ç…) varsa çıkar. nvm-windows'u kaldırıp yeniden kur ve kurulumda nvm klasörü olarak `C:\nvm`, Node.js klasörü olarak `C:\nvm4w\nodejs` seç; Türkçe karakter ve boşluk içermeyen bir yol olsun.
 
 Bir adımda takılırsan çözümü bu dosyaya PR ile ekle. README'nin amacı, projeyi ilk kez gören birinin ek yardım almadan kurabilmesi.
 
@@ -154,7 +168,7 @@ Veritabanı şeması, RLS politikaları ve migration'lar bu repoda değil, `divi
 
 - Her iş bir ClickUp task'ıdır. Dal adı: `feature/CU-<clickup-id>-kisa-aciklama`, `dev`'den açılır.
 - Bir task, bir PR. PR `dev`'e açılır; CI yeşil olmadan ve en az 1 onay almadan birleşmez.
-- Repo herkese açık: `.env`, anahtar ya da şifre commit etme. Push protection bunları zaten reddeder.   
+- Repo herkese açık: `.env`, anahtar ya da şifre commit etme. Push protection bunları zaten reddeder.
 - Ayrıntılar: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## Lisans
