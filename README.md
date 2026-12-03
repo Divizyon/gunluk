@@ -26,7 +26,7 @@ Kararların gerekçeleri `docs/adr/` altındaki ADR'lerde.
 
 ## Çalıştırma
 
-Gerekenler: Git, [nvm](https://github.com/nvm-sh/nvm), telefonda **Expo Go** uygulaması. Docker gerekmez.
+Gerekenler: Git, nvm (macOS / Linux: [nvm](https://github.com/nvm-sh/nvm), Windows: [nvm-windows](https://github.com/coreybutler/nvm-windows)), telefonda **Expo Go** uygulaması. Docker gerekmez.
 
 1. Repoyu klonla:
    ```bash
@@ -36,19 +36,28 @@ Gerekenler: Git, [nvm](https://github.com/nvm-sh/nvm), telefonda **Expo Go** uyg
    Varsayılan dal `dev`'dir; klonlayınca doğrudan onda olursun.
 2. Node sürümünü ayarla. Sürüm `.nvmrc` dosyasında yazılı (Node 26 LTS).
 
-   macOS / Linux:
+   **macOS / Linux:**
    ```bash
    nvm install
    nvm use
    node -v   # v26 ile başlamalı
    ```
-   Windows: nvm-windows `.nvmrc` dosyasını okumaz, sürümü elle ver:
-   ```bash
-   nvm install 26
-   nvm use 26
-   node -v   # v26 ile başlamalı
-   ```
-   Kullanıcı adında Türkçe karakter (Ş, ü, ç…) varsa nvm-windows `C:\Users\<kullanıcı-adın>\AppData\Local\nvm could not be found` hatası verir. nvm-windows'u kaldırıp yeniden kur ve kurulumda nvm klasörü olarak `C:\nvm`, Node.js klasörü olarak `C:\nvm4w\nodejs` seç; Türkçe karakter ve boşluk içermeyen bir yol olsun.
+
+   **Windows** (Komut İstemi):
+   1. Bilgisayarda önceden kurulu bir Node varsa önce onu **Programlar ve Özellikler**'den kaldır; yoksa nvm-windows ile PATH'te çakışır.
+   2. nvm-windows'u kur, sonra terminali kapatıp yeniden aç:
+      ```bat
+      winget install CoreyButler.NVMforWindows
+      nvm --version
+      ```
+   3. Node 26'yı kur ve kullan. nvm-windows `.nvmrc` dosyasını okumaz, sürümü elle ver:
+      ```bat
+      nvm install 26
+      nvm use 26
+      node -v   # v26 ile başlamalı
+      ```
+
+   Windows'ta hata alırsan aşağıdaki [Takılırsan](#takılırsan) bölümüne bak.
 3. Ortam değişkenleri: örnek dosyaları `.env.local` olarak kopyala.
 
    macOS / Linux ve Windows PowerShell:
@@ -83,6 +92,11 @@ Gerekenler: Git, [nvm](https://github.com/nvm-sh/nvm), telefonda **Expo Go** uyg
    Telefon ve bilgisayar aynı Wi-Fi ağında olmalı. Expo Go, projenin Expo SDK sürümünü desteklemelidir (sürüm `apps/mobile/package.json` içindeki `expo` paketinde yazar); Expo Go projeyi açmayıp sürüm uyumsuzluğu hatası verirse uygulamayı mağazadan güncelle.
 
 Telefon bilgisayara bağlanamazsa (okul ya da kurum ağlarında sık olur) tünel moduyla başlat: `npm run start -w apps/mobile -- --tunnel`. Tünel modu Expo hesabı ister: giriş yapmadan çalıştırınca "You're not logged in to your Expo account" hatası verir. Bu yüzden önce expo.dev'de ücretsiz hesap açıp `npx expo login` ile giriş yap.
+
+### Takılırsan
+
+- **Windows'ta `nvm use` "exit status 1" ya da "Access is denied" veriyor:** Komut İstemi'ni **Yönetici olarak çalıştır** ve komutu orada tekrarla.
+- **Windows'ta `C:\Users\<kullanıcı-adın>\AppData\Local\nvm could not be found` hatası:** Kullanıcı adında Türkçe karakter (Ş, ü, ç…) varsa çıkar. nvm-windows'u kaldırıp yeniden kur ve kurulumda nvm klasörü olarak `C:\nvm`, Node.js klasörü olarak `C:\nvm4w\nodejs` seç; Türkçe karakter ve boşluk içermeyen bir yol olsun.
 
 Bir adımda takılırsan çözümü bu dosyaya PR ile ekle. README'nin amacı, projeyi ilk kez gören birinin ek yardım almadan kurabilmesi.
 
