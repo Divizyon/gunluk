@@ -9,9 +9,9 @@ Sorumlu: DevOps (Kerem Şahin). Dal ve PR kuralları [`gelistirme-standartlari.m
 | Ortam | Ne için | Adres | Veritabanı | Nasıl güncellenir | Durum |
 |---|---|---|---|---|---|
 | Yerel | Geliştirme | Web: `http://localhost:3000` · Mobil: Expo Go ile QR | `dev` Supabase | Kendi bilgisayarında `npm run dev:web` / `npm run dev:mobile` | Hazır |
-| PR önizlemesi | Birleştirmeden önce PO ve QA kontrolü | Her PR'a Vercel yorum olarak ekler | `dev` Supabase | Her PR'da otomatik | T15 bekliyor |
-| Test (`dev` dalı) | Birleşen işlerin birlikte denenmesi | `<test adresi>` (T15'te yazılacak) | `dev` Supabase | PR `dev`'e birleşince otomatik | T15 bekliyor |
-| Demo (`main` dalı) | Program ekibine ve review'lara gösterilen sürüm | `<demo adresi>` (T15'te yazılacak) | `demo` Supabase | Release PR'ı `main`'e birleşince otomatik | T15 bekliyor |
+| PR önizlemesi | Birleştirmeden önce PO ve QA kontrolü | Her PR'a Vercel yorum olarak ekler | `dev` Supabase | Her PR'da otomatik | Hazır |
+| Test (`dev` dalı) | Birleşen işlerin birlikte denenmesi | https://gunluk-git-dev-divizyons-projects.vercel.app | `dev` Supabase | PR `dev`'e birleşince otomatik | Hazır |
+| Demo (`main` dalı) | Program ekibine ve review'lara gösterilen sürüm | https://gunluk-nu.vercel.app | `demo` Supabase | Release PR'ı `main`'e birleşince otomatik | Adres hazır; ilk release PR'ında güncellenir |
 | Mobil test build'i | Telefona kurulabilen test sürümü | `<EAS build linki>` (T17'de yazılacak) | T17'de belirlenecek | Tech Lead EAS'te tetikler | T17 bekliyor |
 
 **Supabase projeleri:**
@@ -32,7 +32,7 @@ feature/CU-xxx ──PR──▶ CI ──onay──▶ dev (squash) ──relea
 2. **CI** (GitHub Actions) PR'da kendiliğinden çalışır. Ayrıntısı aşağıda.
 3. Tech Lead inceler ve onaylar. CI yeşil ve onay varsa **squash** ile `dev`'e birleştirir (Tech Lead yoksa DevOps).
 4. Tech Lead belli aralıklarla `dev` → `main` release PR'ı açar ve **merge commit** ile birleştirir.
-5. Vercel `dev` ve `main` dallarını kendi ortamlarına yayınlar (T15 tamamlanınca).
+5. Vercel `dev` ve `main` dallarını kendi ortamlarına yayınlar.
 
 ### CI adımları
 
