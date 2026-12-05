@@ -2,6 +2,11 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import {
+  KIM_GOREBILIR_SECENEKLERI,
+  VARSAYILAN_KIM_GOREBILIR,
+  type KimGorebilir,
+} from '../constants/kim-gorebilir';
+import {
   ACIKLAMA_EN_FAZLA,
   BASLIK_EN_FAZLA,
   TALEP_TURLERI,
@@ -13,6 +18,7 @@ export type YeniTalep = {
   altTurId: string | null;
   baslik: string;
   aciklama: string;
+  kimGorebilir: KimGorebilir;
 };
 
 type Props = {
@@ -27,6 +33,7 @@ export default function TalepFormu({ turler = TALEP_TURLERI, onGonder }: Props) 
   const [altTurId, setAltTurId] = useState<string | null>(null);
   const [baslik, setBaslik] = useState('');
   const [aciklama, setAciklama] = useState('');
+  const [kimGorebilir, setKimGorebilir] = useState<KimGorebilir>(VARSAYILAN_KIM_GOREBILIR);
 
   const seciliTur = turler.find((tur) => tur.id === turId);
   const altTurler = seciliTur?.altTurler ?? [];
@@ -49,6 +56,7 @@ export default function TalepFormu({ turler = TALEP_TURLERI, onGonder }: Props) 
       altTurId,
       baslik: baslik.trim(),
       aciklama: aciklama.trim(),
+      kimGorebilir,
     });
   }
 
@@ -113,6 +121,20 @@ export default function TalepFormu({ turler = TALEP_TURLERI, onGonder }: Props) 
         {aciklama.length}/{ACIKLAMA_EN_FAZLA}
       </Text>
 
+      <AlanBasligi etiket="Kim görebilir?" eksik={false} />
+      {KIM_GOREBILIR_SECENEKLERI.map((secenek) => (
+        <Pressable
+          key={secenek.deger}
+          style={[styles.gorunurluk, secenek.deger === kimGorebilir && styles.secenekSecili]}
+          onPress={() => setKimGorebilir(secenek.deger)}
+          accessibilityRole="radio"
+          accessibilityState={{ selected: secenek.deger === kimGorebilir }}
+        >
+          <Text style={styles.gorunurlukAd}>{secenek.ad}</Text>
+          <Text style={styles.gorunurlukAciklama}>{secenek.aciklama}</Text>
+        </Pressable>
+      ))}
+
       <Pressable
         style={[styles.gonder, !gonderilebilir && styles.gonderPasif]}
         onPress={gonder}
@@ -170,6 +192,9 @@ const styles = StyleSheet.create({
   girdiEksik: { borderColor: KIRMIZI },
   cokSatir: { minHeight: 120 },
   sayac: { alignSelf: 'flex-end', fontSize: 12, color: '#666' },
+  gorunurluk: { borderWidth: 1, borderColor: '#bbb', borderRadius: 8, padding: 10, gap: 2 },
+  gorunurlukAd: { fontSize: 15, fontWeight: '600' },
+  gorunurlukAciklama: { fontSize: 13, color: '#555' },
   gonder: {
     marginTop: 20,
     backgroundColor: MAVI,
