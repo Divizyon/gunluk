@@ -1,27 +1,26 @@
 import type { Gorunurluk, KayitTuru } from './kayit-tipleri';
 
-// Etiket metinleri ClickUp tanımlarından: GNL-1.3 (tür) ve GNL-1.8 (görünürlük).
+// Etiket metinleri: tür divizyon-veri gunluk.entry_kind yorumlarından (Günün işi, Deneyim, Kazanım),
+// görünürlük 06 · GNL-1.8-T1 AC1'den (PO revizyonu, 5 Aralık).
 // Etiketin görsel bileşenini 24 · GNL-1.3-T3 (tür) ve 27 · GNL-1.8-T3 (görünürlük) yapacak;
 // bu harita o task'lara kadar kartın düz metin göstermesi içindir.
 export const TUR_ADLARI: Record<KayitTuru, string> = {
-  yapilan_is: 'Yapılan iş',
+  gunun_isi: 'Günün işi',
   deneyim: 'Deneyim',
-  etkilesim: 'Etkileşim',
-  ani: 'Anı',
-  ogrenme: 'Öğrenme',
+  kazanim: 'Kazanım',
 };
 
 export const GORUNURLUK_ADLARI: Record<Gorunurluk, string> = {
-  ozel: 'Özel',
-  ekip: 'Ekip',
+  kisi: 'Kişi bazında',
+  squad: 'Squad bazında',
   program: 'Program',
 };
 
 /** Görünürlüğün kimleri kapsadığı (GNL-1.8 AC1); detay ekranında etiketin yanında gösterilir. */
 export const GORUNURLUK_ACIKLAMALARI: Record<Gorunurluk, string> = {
-  ozel: 'Sen, mentorun ve program ekibi görür',
-  ekip: 'Ekibin ve mentorun görür',
-  program: 'Giriş yapmış herkes görür',
+  kisi: 'Seçtiğin kişiler görür',
+  squad: "Seçtiğin squad'lardaki herkes görür",
+  program: 'Programa erişimi olan herkes görür',
 };
 
 const AYLAR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
