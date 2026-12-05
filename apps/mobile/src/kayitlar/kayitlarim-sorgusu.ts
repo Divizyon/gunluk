@@ -12,7 +12,7 @@ import { imlecFiltresi, imleciOlustur } from './kayitlarim-imleci';
 export const SAYFA_BOYUTU = 50;
 
 /** gunluk.entries'ten okunan sütunlar. Adlar K-09 gereği İngilizce. */
-type KayitSatiri = {
+export type KayitSatiri = {
   id: string;
   entry_date: string;
   created_at: string;
@@ -37,7 +37,7 @@ const GORUNURLUK_ESLEMESI: Record<KayitSatiri['visibility'], Gorunurluk> = {
   program: 'program',
 };
 
-function ozeteCevir(satir: KayitSatiri): KayitOzeti {
+export function ozeteCevir(satir: KayitSatiri): KayitOzeti {
   return {
     id: satir.id,
     kayitTarihi: satir.entry_date,

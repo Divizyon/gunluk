@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +11,7 @@ import { useOturum } from '../oturum/OturumSaglayici';
 
 // GEÇİCİ ANA EKRAN: girişin çalıştığını göstermek için. Asıl ana ekran ve "Kayıt oluştur"
 // butonu 10 · GNL-1.1-T2'de (Şamil) gelir; çıkış Profil ekranına taşınınca bu dosya değişir.
+// "Kayıtlarım" butonu da geçici: alt sekme çubuğu gelince oraya taşınır.
 export default function AnaEkran() {
   const { kullanici, cikisYap } = useOturum();
   const [cikisAcik, setCikisAcik] = useState(false);
@@ -22,6 +24,7 @@ export default function AnaEkran() {
         </Text>
         <Text style={styles.metin}>Giriş yaptın: {kullanici?.email}</Text>
       </View>
+      <IkincilButon baslik="Kayıtlarım" onPress={() => router.push('/kayitlarim')} />
       <IkincilButon baslik="Çıkış yap" tehlikeli onPress={() => setCikisAcik(true)} />
       <CikisOnayi
         gorunur={cikisAcik}
