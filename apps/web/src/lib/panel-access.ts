@@ -6,7 +6,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 
 // Giriş sayfası GNL 40. task'ta yapılıyor; adres o task'la ortak.
-export const GIRIS_YOLU = "/giris";
+export const GIRIS_YOLU = "/login";
 
 export type KayitlarErisimi = { durum: "izinli"; kullaniciId: string } | { durum: "yetkisiz" };
 

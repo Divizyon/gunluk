@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import ErisimYok from "@/components/ErisimYok";
-import { kayitlarErisiminiDenetle } from "@/lib/panel-yetkisi";
+import ErisimYok from "@/components/AccessDenied";
+import { kayitlarErisiminiDenetle } from "@/lib/panel-access";
 
 export const metadata: Metadata = {
   title: "Kayıtlar",

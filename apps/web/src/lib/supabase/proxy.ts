@@ -1,10 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { supabaseAyarlari } from "./ayarlar";
+import { supabaseAyarlari } from "./env";
 
 // Süresi dolan oturumu sayfa render edilmeden önce yeniler ve yeni çerezi yanıta yazar.
 // Sunucu bileşenleri çerez yazamadığı için bu adım gerekli.
-// Burada yetki kontrolü yapılmaz; o iş sayfadaki veri erişim katmanında (lib/panel-yetkisi.ts).
+// Burada yetki kontrolü yapılmaz; o iş sayfadaki veri erişim katmanında (lib/panel-access.ts).
 export async function oturumuYenile(request: NextRequest) {
   let response = NextResponse.next({ request });
   const { url, publishableKey } = supabaseAyarlari();
