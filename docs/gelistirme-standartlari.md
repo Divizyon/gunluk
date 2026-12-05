@@ -1,6 +1,6 @@
 # Geliştirme Standartları
 
-Bu belge, Günlük reposunda kodun nasıl yazılıp nasıl birleştirildiğini anlatır: dallar, PR'lar ve repoda açık olan kurallar. Takıldığında önce sondaki **Sorun giderme** bölümüne bak.
+Bu belge, Günlük reposunda kodun nasıl yazılıp nasıl birleştirildiğini anlatır: dallar, commit mesajları, PR'lar ve repoda açık olan kurallar. Takıldığında önce sondaki **Sorun giderme** bölümüne bak.
 
 Sorumlu: DevOps (Kerem Şahin). Kurallarda bir değişiklik gerekiyorsa DevOps'a yaz.
 
@@ -52,7 +52,36 @@ Repoda yalnızca şu adlarla dal açılabilir:
 
 Açıklama kısmında küçük harf, Türkçe karakter yok, kelimeler arasında `-` kullan. ClickUp ID'si dalı task'a bağlar; ID'siz dal açılamaz.
 
-## 4. Repoda açık kurallar
+## 4. Commit mesajı
+
+Biçim: **`CU-<id> · Ne yapıldı`**. Dil Türkçe; mesaj neyin değiştiğini söyler.
+
+| ✔ İyi | ✘ Kabul edilmez |
+|---|---|
+| `CU-z8r3fe7zuc · Ortam değişkenleri tablosu eklendi` | `update`, `son hali`, `düzeltme`, `asdf` |
+| `CU-z8r3fe7zu8 · CI adım sırası düzeltildi` | `Dosya güncellendi` (ID yok, ne değiştiği belli değil) |
+
+- Bir commit tek mantıksal değişiklik içerir. Dalında küçük ve sık commit atabilirsin.
+- PR'da birden fazla task varsa her commit'in başına o commit'in task ID'sini yaz.
+- Commit'e anahtar, şifre, log ya da build çıktısı girmez.
+
+**Neden:** `dev`'e squash ile girerken PR başlığı commit başlığı olur. Aynı biçim hem dalda hem `dev`'de her değişikliği ClickUp task'ına bağlar.
+
+## 5. PR büyüklüğü
+
+- Bir PR tek bir işi anlatır: bir task ya da birbirine bağlı birkaç task.
+- İnceleyen kişi PR'ı tek oturumda okuyabilmeli. Değişen satır sayısı **400'ü geçiyorsa** PR'ı bölmeyi düşün. `package-lock.json` ve otomatik üretilen dosyalar bu sayıya girmez.
+- Bitmemiş iş için **Draft PR** aç ve erken geri bildirim iste. Hazır olunca "Ready for review" de.
+
+**Neden:** Küçük PR daha dikkatli incelenir ve daha hızlı birleşir. Büyük PR'da hatalar gözden kaçar.
+
+## 6. Sürüm ve etiket
+
+Şimdilik sürüm numarası ve git etiketi (tag) **kullanılmıyor**. `main`'in her release PR'ı bir sürüm sayılır; hangi işlerin girdiği release PR'ının açıklamasında yazar.
+
+**Neden:** Ürün henüz prototip aşamasında. Etiket, mağazaya ya da canlıya çıkışla birlikte gerekecek; o zaman bu bölüm güncellenir.
+
+## 7. Repoda açık kurallar
 
 Bu kurallar GitHub'da **ruleset** olarak tanımlıdır ve admin'ler dahil **herkes için** geçerlidir.
 
@@ -75,7 +104,7 @@ Bu kurallar GitHub'da **ruleset** olarak tanımlıdır ve admin'ler dahil **herk
 
 **CI ve CODEOWNERS:** CI'ın ne yaptığı ve ortamlar [`altyapi.md`](altyapi.md) dosyasında. Kimin onayının gerektiği `.github/CODEOWNERS` dosyasında yazılı; şu an tüm repo için Tech Lead'ler.
 
-## 5. Sorun giderme
+## 8. Sorun giderme
 
 ### "Dalımı push edemiyorum": `GH013: Repository rule violations` / `Cannot create ref`
 **Neden:** Dal adı kurala uymuyor (örnek: `deneme`, `ahmet-calisma`, `feature/login`).
