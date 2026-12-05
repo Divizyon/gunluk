@@ -1,12 +1,15 @@
 // GEÇİCİ TİPLER: veritabanından üretilen tipler @gunluk/shared'e gelince (T35) bu dosya onlara bağlanır.
-// Değerler ClickUp tanımlarından alındı: kayit_turu (GNL-1.3-T1), gorunurluk (GNL-1.8-T1),
-// program günü ve program dışı (GNL-1.2-T2). Veritabanı alanlarıyla eşleme kayitlarim-sorgusu.ts'te.
+// Değerler divizyon-veri migration'larından: gunluk.entry_kind (20261208130200_gunluk_kayit) ve
+// gunluk.entry_visibility (20261209010000_gunluk_kayit_gorunurluk, PO revizyonu 5 Aralık).
+// Veritabanı adlarıyla eşleme kayitlarim-sorgusu.ts'te.
 
 import type { ImageSourcePropType } from 'react-native';
 
-export type KayitTuru = 'yapilan_is' | 'deneyim' | 'etkilesim' | 'ani' | 'ogrenme';
+/** work_done, experience, learning */
+export type KayitTuru = 'gunun_isi' | 'deneyim' | 'kazanim';
 
-export type Gorunurluk = 'ozel' | 'ekip' | 'program';
+/** people, squad, program */
+export type Gorunurluk = 'kisi' | 'squad' | 'program';
 
 /** Kayıtlarım listesinde bir kartın ihtiyaç duyduğu alanlar. */
 export type KayitOzeti = {
