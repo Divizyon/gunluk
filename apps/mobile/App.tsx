@@ -1,28 +1,34 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
-import { UYGULAMA_ADI } from '@gunluk/shared';
+import { Alert, StyleSheet, View } from 'react-native';
 
-// Boş iskelet: ortak paketten (@gunluk/shared) okunan uygulama adını gösterir.
+import TalepFormu, { type YeniTalep } from './src/components/TalepFormu';
+import { TALEP_TURLERI } from './src/constants/talep';
+
+// Geçici: sekme/gezinme altyapısı kurulana kadar açılışta talep formu gösterilir.
+// Kaydetme işlemi (GNL-2.1-T2) gelene kadar "Gönder" yalnızca gönderilecek veriyi gösterir.
 export default function App() {
+  function talepGonder(talep: YeniTalep) {
+    const tur = TALEP_TURLERI.find((t) => t.id === talep.turId);
+    const altTur = tur?.altTurler.find((a) => a.id === talep.altTurId);
+
+    const ozet = [
+      `Tür: ${tur?.ad ?? '-'}`,
+      `Alt tür: ${altTur?.ad ?? '-'}`,
+      `Başlık: ${talep.baslik}`,
+      `Açıklama: ${talep.aciklama}`,
+    ].join('\n');
+
+    Alert.alert('Gönderilecek talep (deneme)', ozet);
+  }
+
   return (
     <View style={styles.container}>
-      <Text style={styles.baslik}>{UYGULAMA_ADI}</Text>
-      <Text>Mobil iskelet çalışıyor.</Text>
+      <TalepFormu onGonder={talepGonder} />
       <StatusBar style="auto" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  baslik: {
-    fontSize: 22,
-    fontWeight: '700',
-  },
+  container: { flex: 1, backgroundColor: '#fff', paddingTop: 48 },
 });
