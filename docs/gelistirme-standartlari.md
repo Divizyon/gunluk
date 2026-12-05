@@ -13,7 +13,7 @@ feature/CU-xxx  ──(PR, squash)──▶  dev  ──(release PR, merge commi
 
 | Dal | Ne için | Nereye çıkar | Kim birleştirir |
 |---|---|---|---|
-| `feature/CU-...` | Tek bir ClickUp task'ı üzerinde çalışmak | Lokal + PR önizlemesi (dev Supabase) | — |
+| `feature/CU-...` | Bir ClickUp task'ı (ya da birbirine bağlı birkaç task) üzerinde çalışmak | Lokal + PR önizlemesi (dev Supabase) | — |
 | `dev` | Biten işlerin bir arada test edildiği yer | Test ortamı (dev Supabase) | Tech Lead (yoksa DevOps), onay ve yeşil CI'dan sonra |
 | `main` | Program ekibinin gördüğü demo | Demo (Vercel) | Tech Lead |
 
@@ -33,6 +33,8 @@ feature/CU-xxx  ──(PR, squash)──▶  dev  ──(release PR, merge commi
    git push -u origin feature/CU-z8r3fe7zu5-kisa-aciklama
    ```
 4. **`dev`'e PR aç.** Başlık: `CU-z8r3fe7zu5 · Ne yapıldı`. Açıklamaya ClickUp linkini ve nasıl test ettiğini yaz.
+
+   **Bir PR'da kaç task?** Birbirine bağlı task'lar (örneğin aynı ekranın parçaları) aynı dalda commit'lenip **tek PR** ile gönderilebilir. O zaman açıklamaya PR'daki her task'ın ClickUp linkini yaz ve her commit mesajının başına ilgili task'ın ID'sini koy. Bağlı olmayan bir task'a geçerken önce elindeki işi PR'a gönder; bağımsız işler ayrı PR'a gider.
 5. **CI'ı bekle.** PR açılınca CI kendiliğinden çalışır (lint, tip kontrolü, build, test). Kırmızıysa düzelt ve yeniden push et.
 6. **Onay al.** Tech Lead'ler (CODEOWNERS) inceleyici olarak otomatik eklenir; en az birinin onayı gerekir. Açılan tüm yorumlar çözülmüş olmalı.
 7. **Birleştirme:** Tech Lead **Squash and merge** ile birleştirir; Tech Lead olmadığında DevOps birleştirir. Kendi PR'ını birleştirmezsin. Dalın otomatik silinir.
@@ -66,7 +68,7 @@ Bu kurallar GitHub'da **ruleset** olarak tanımlıdır ve admin'ler dahil **herk
 | Dal silinemez, force push yok | ✔ | ✔ | Geçmiş kaybolmasın |
 
 **Neden iki farklı birleştirme yöntemi?**
-- `dev`'e **squash**: Dalındaki 15 küçük commit `dev`'e tek bir commit olarak girer. `dev`'in geçmişinde her commit bir ClickUp task'ına karşılık gelir.
+- `dev`'e **squash**: Dalındaki 15 küçük commit `dev`'e tek bir commit olarak girer. `dev`'in geçmişinde her commit bir PR'a, yani bir task'a ya da birbirine bağlı birkaç task'a karşılık gelir.
 - `main`'e **merge commit**: `dev` ile `main` aynı geçmişi paylaşmaya devam eder. Burada squash kullanılsaydı iki dalın geçmişi ayrılır ve her release'te çakışma çıkardı.
 
 **Güvenlik:** Repo herkese açıktır (public). GitHub, koda yanlışlıkla konmuş bir anahtarı ya da şifreyi **push sırasında yakalar ve reddeder** (push protection). Anahtarlar her zaman `.env.local` dosyasına konur; bu dosya git'e girmez.

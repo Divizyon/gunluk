@@ -11,8 +11,14 @@ Sorumlu: DevOps (Kerem Şahin). Dal ve PR kuralları [`gelistirme-standartlari.m
 | Yerel | Geliştirme | Web: `http://localhost:3000` · Mobil: Expo Go ile QR | `dev` Supabase | Kendi bilgisayarında `npm run dev:web` / `npm run dev:mobile` | Hazır |
 | PR önizlemesi | Birleştirmeden önce PO ve QA kontrolü | Her PR'a Vercel yorum olarak ekler | `dev` Supabase | Her PR'da otomatik | Hazır |
 | Test (`dev` dalı) | Birleşen işlerin birlikte denenmesi | https://gunluk-git-dev-divizyons-projects.vercel.app | `dev` Supabase | PR `dev`'e birleşince otomatik | Hazır |
-| Demo (`main` dalı) | Program ekibine ve review'lara gösterilen sürüm | https://gunluk-nu.vercel.app | `demo` Supabase | Release PR'ı `main`'e birleşince otomatik | Adres hazır; ilk release PR'ında güncellenir |
+| Demo (`main` dalı) | Program ekibine ve review'lara gösterilen sürüm | https://gunluk-nu.vercel.app · aynı yayın: https://gunluk.divizyon.dev | `demo` Supabase | Release PR'ı `main`'e birleşince otomatik | Adres açık, ama henüz `main`'i göstermiyor (aşağıya bak) |
 | Mobil test build'i | Telefona kurulabilen test sürümü | `<EAS build linki>` (T17'de yazılacak) | T17'de belirlenecek | Tech Lead EAS'te tetikler | T17 bekliyor |
+
+**Adresler geçici.** Kalıcı adresler `divizyon.dev` altında olacak; hangi adresin hangi ortama verileceğini program ekibi belirliyor. Belli olunca bu tablo güncellenir.
+
+**Demo şu an eski bir kopya.** `main`'e henüz release yapılmadı, bu yüzden demo adresinde Vercel kurulurken yayınlanmış eski bir sürüm (1 Aralık civarı) duruyor. İlk release PR'ı (`dev` → `main`) birleşince demo `main`'i göstermeye başlar.
+
+**Veritabanı henüz bağlı değil.** Tablodaki Veritabanı sütunu planı gösterir. Supabase projeleri T16 ile bağlanacak; o zamana kadar hiçbir ortam veritabanına bağlanmaz.
 
 **Supabase projeleri:**
 - `dev`: ortak geliştirme veritabanı, yalnızca sentetik (sahte) veri. Herkes yerelde buna bağlanır; yerelde veritabanı kurulmaz.
