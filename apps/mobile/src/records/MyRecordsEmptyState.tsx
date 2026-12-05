@@ -2,57 +2,57 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 type Props = {
   /** "Kayıt oluştur" formunu açar; form 10 · GNL-1.1-T2'de yapılıyor. */
-  onKayitOlustur?: () => void;
+  onCreateRecord?: () => void;
 };
 
 // GNL-1.10 AC5: hiç kayıt yoksa boş durum mesajı ve "Kayıt oluştur" butonu.
-export default function KayitlarimBosDurum({ onKayitOlustur }: Props) {
+export default function MyRecordsEmptyState({ onCreateRecord }: Props) {
   return (
-    <View style={styles.kapsayici}>
-      <Text style={styles.baslik}>Henüz kayıt yok</Text>
-      <Text style={styles.aciklama}>Divizyon’daki gününü ilk kaydınla anlatmaya başla.</Text>
+    <View style={styles.container}>
+      <Text style={styles.title}>Henüz kayıt yok</Text>
+      <Text style={styles.description}>Divizyon’daki gününü ilk kaydınla anlatmaya başla.</Text>
       <Pressable
-        onPress={onKayitOlustur}
-        disabled={!onKayitOlustur}
+        onPress={onCreateRecord}
+        disabled={!onCreateRecord}
         accessibilityRole="button"
-        style={({ pressed }) => [styles.buton, pressed && styles.basili]}
+        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
       >
-        <Text style={styles.butonMetni}>Kayıt oluştur</Text>
+        <Text style={styles.buttonText}>Kayıt oluştur</Text>
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  kapsayici: {
+  container: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 32,
     gap: 12,
   },
-  baslik: {
+  title: {
     fontSize: 18,
     fontWeight: '700',
     color: '#1c1f24',
   },
-  aciklama: {
+  description: {
     fontSize: 15,
     lineHeight: 21,
     color: '#5b6270',
     textAlign: 'center',
   },
-  buton: {
+  button: {
     marginTop: 8,
     backgroundColor: '#1c1f24',
     borderRadius: 10,
     paddingHorizontal: 20,
     paddingVertical: 12,
   },
-  basili: {
+  pressed: {
     opacity: 0.7,
   },
-  butonMetni: {
+  buttonText: {
     color: '#fff',
     fontSize: 15,
     fontWeight: '600',

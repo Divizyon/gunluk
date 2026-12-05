@@ -5,4 +5,4 @@
 /** İki uygulamanın da ortak paketten okuduğunu gösteren örnek sabit. */
 export const UYGULAMA_ADI = 'Divizyon Günlüğü';
 
-export { ONIZLEME_KARAKTER_SINIRI, metinOnizleme } from './metin-onizleme';
+export { PREVIEW_CHAR_LIMIT, textPreview } from './text-preview';

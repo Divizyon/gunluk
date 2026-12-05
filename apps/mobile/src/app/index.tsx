@@ -24,7 +24,7 @@ export default function AnaEkran() {
         </Text>
         <Text style={styles.metin}>Giriş yaptın: {kullanici?.email}</Text>
       </View>
-      <IkincilButon baslik="Kayıtlarım" onPress={() => router.push('/kayitlarim')} />
+      <IkincilButon baslik="Kayıtlarım" onPress={() => router.push('/my-records')} />
       <IkincilButon baslik="Çıkış yap" tehlikeli onPress={() => setCikisAcik(true)} />
       <CikisOnayi
         gorunur={cikisAcik}
