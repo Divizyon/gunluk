@@ -13,7 +13,7 @@ import RecordHeader from '../records/RecordHeader';
 
 type PermissionState = 'checking' | 'allowed' | 'denied' | 'error';
 
-// Native başlık kapalı; geri oklu kendi başlığımızı çiziyoruz (üst güvenli alan bir kez uygulanır).
+// Native başlık kapalı; geri oklu kendi başlığımızı çiziyoruz (üst güvenli alan bir kez uygulanır; alt boşluğu RecordForm yönetir).
 function Frame({ children }: { children: ReactNode }) {
   return (
     <SafeAreaView style={styles.frame} edges={['top']}>

@@ -1,5 +1,14 @@
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import {
+  Keyboard,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnaButon } from '../giris/GirisBilesenleri';
 import { RENK } from '../giris/tema';
@@ -13,12 +22,28 @@ type RecordFormProps = {
 export default function RecordForm({ onSave }: RecordFormProps) {
   const [body, setBody] = useState('');
   const saveDisabled = !canSave(body);
+  const insets = useSafeAreaInsets();
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  // Klavye yüksekliğini kendimiz okuruz (KeyboardAvoidingView konum hesabı bu ekranda şaştı).
+  // Ekran alt kenara kadar uzandığı için Kaydet butonu klavyenin hemen üstüne bu yükseklikle oturur.
+  // Android'de pencere klavyeyle zaten yeniden boyutlanır; orada ek boşluk verilmez.
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const showSub = Keyboard.addListener('keyboardWillShow', (event) =>
+      setKeyboardHeight(event.endCoordinates.height),
+    );
+    const hideSub = Keyboard.addListener('keyboardWillHide', () => setKeyboardHeight(0));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  const footerBottom = keyboardHeight > 0 ? keyboardHeight + 16 : insets.bottom + 16;
 
   return (
-    <KeyboardAvoidingView
-      style={styles.root}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <TextInput
           testID="record-body"
@@ -37,10 +62,10 @@ export default function RecordForm({ onSave }: RecordFormProps) {
         </Text>
       </ScrollView>
 
-      <View style={styles.footer}>
+      <View style={[styles.footer, { paddingBottom: footerBottom }]}>
         <AnaButon baslik="Kaydet" pasif={saveDisabled} onPress={() => onSave?.(body)} />
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
