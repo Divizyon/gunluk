@@ -8,9 +8,10 @@ type RecordHeaderProps = {
 };
 
 /**
- * Ekranın üstündeki geri oklu başlık. Native başlık kapalı tutulur (kök düzende headerShown: false);
- * böylece geri butonunda route adı ("index") görünmez ve içerik başlığın altında kalmaz.
- * Kayıtlarım'daki ScreenHeader ile aynı görünümdedir; o `dev`'e girince bununla değiştirilebilir.
+ * Ekranın üstündeki başlık: solda kapat (X) düğmesi, yanında ekran adı (tasarım: "Yeni kayıt").
+ * Native başlık kapalı tutulur (kök düzende headerShown: false); böylece route adı ("index") görünmez
+ * ve içerik başlığın altında kalmaz. Kayıtlarım'daki ScreenHeader ile aynı işi yapar; o `dev`'e girince
+ * biri seçilir. X şimdilik `router.back()` ile kapatır; kaydedilmemiş metin onayı ayrı kararla eklenecek.
  */
 export default function RecordHeader({ title }: RecordHeaderProps) {
   return (
@@ -18,11 +19,13 @@ export default function RecordHeader({ title }: RecordHeaderProps) {
       <Pressable
         onPress={() => router.back()}
         accessibilityRole="button"
-        accessibilityLabel="Geri"
-        hitSlop={8}
-        style={styles.back}
+        accessibilityLabel="Kapat"
+        style={styles.touchArea}
       >
-        <Text style={styles.backArrow}>‹</Text>
+        <View style={styles.circle}>
+          <View style={[styles.bar, styles.barRising]} />
+          <View style={[styles.bar, styles.barFalling]} />
+        </View>
       </Pressable>
       <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
         {title}
@@ -35,25 +38,40 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
+    gap: 8,
+    paddingHorizontal: 12,
     paddingTop: 4,
   },
-  back: {
+  // Dokunma alanı 44 × 44; görünen daire 40 (tasarım sistemi §7).
+  touchArea: {
     width: 44,
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backArrow: {
-    fontSize: 30,
-    lineHeight: 32,
-    color: RENK.metin,
+  circle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: RENK.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  bar: {
+    position: 'absolute',
+    width: 18,
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: RENK.metin,
+  },
+  barRising: { transform: [{ rotate: '45deg' }] },
+  barFalling: { transform: [{ rotate: '-45deg' }] },
   title: {
     flex: 1,
-    fontSize: 24,
-    fontWeight: '700',
+    fontSize: 17,
+    lineHeight: 24,
+    fontWeight: '600',
     color: RENK.metin,
   },
 });
