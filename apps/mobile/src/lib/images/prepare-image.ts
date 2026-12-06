@@ -24,9 +24,7 @@ export class ImagePreparationError extends Error {
 /**
  * Yerel dosya URI'sindeki görseli yükleme öncesi hazırlar:
  * uzun kenar 1.600 px'i aşıyorsa oran korunarak küçültür (küçük görsel büyütülmez)
- * ve çıktıyı her zaman JPEG olarak yeni bir dosyaya kaydeder.
- *
- * JPEG kalitesi (`compress`) belirtilmedi: kütüphane varsayılanı kullanılır.
+ * ve çıktıyı her zaman JPEG olarak (kalite 0,8) yeni bir dosyaya kaydeder.
  */
 export async function prepareImage(sourceUri: string): Promise<PreparedImage> {
   // Native bellekte tutulan ref'ler; finally'de her biri bir kez serbest bırakılır.
@@ -48,7 +46,8 @@ export async function prepareImage(sourceUri: string): Promise<PreparedImage> {
     }
 
     const output: ImageRef = resized ?? initial;
-    const saved = await output.saveAsync({ format: SaveFormat.JPEG });
+    // Konum (GPS) dahil EXIF verisi burada düşer: yeniden JPEG kaydı EXIF'i yeni dosyaya taşımaz.
+    const saved = await output.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
     return {
       uri: saved.uri,
       width: saved.width,
