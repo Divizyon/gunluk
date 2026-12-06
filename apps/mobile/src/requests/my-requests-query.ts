@@ -10,7 +10,7 @@
 
 import { supabase } from '../lib/supabase';
 import { createCursor, cursorFilter } from './my-requests-cursor';
-import { TALEP_DURUMLARI, type TalepDurumKodu, type TalepOzeti } from './my-requests';
+import { REQUEST_STATUSES, type RequestStatusCode, type RequestSummary } from './my-requests';
 
 /** Bir sayfadaki talep sayısı. Kabul kriterinde sayı yok; Kayıtlarım'la (GNL-1.10) aynı tutuldu. */
 export const PAGE_SIZE = 50;
@@ -28,20 +28,20 @@ export type RequestRow = {
 };
 
 export type MyRequestsPage = {
-  talepler: TalepOzeti[];
+  requests: RequestSummary[];
   /** Sonraki sayfa için fetchMyRequests'e verilecek değer; son sayfadaysa null. */
   nextCursor: string | null;
 };
 
-const DURUM_KODLARI: readonly string[] = TALEP_DURUMLARI.map((d) => d.kod);
+const STATUS_CODES: readonly string[] = REQUEST_STATUSES.map((s) => s.code);
 
-function durumKoduMu(deger: string): deger is TalepDurumKodu {
-  return DURUM_KODLARI.includes(deger);
+function isStatusCode(value: string): value is RequestStatusCode {
+  return STATUS_CODES.includes(value);
 }
 
-export function toSummary(row: RequestRow): TalepOzeti {
+export function toSummary(row: RequestRow): RequestSummary {
   // Veritabanına yeni bir durum eklenip burası güncellenmezse satır yanlış görünmesin, hata görünsün.
-  if (!durumKoduMu(row.status)) {
+  if (!isStatusCode(row.status)) {
     throw new Error(`Bilinmeyen talep durumu: ${row.status}`);
   }
   // type_id zorunlu ve request_types herkese okunur; ilişki boş gelirse veri ya da izin bozuktur.
@@ -50,11 +50,11 @@ export function toSummary(row: RequestRow): TalepOzeti {
   }
   return {
     id: row.id,
-    takipNo: row.tracking_no,
-    baslik: row.title,
-    turAdi: row.type.name,
-    durum: row.status,
-    sonGuncelleme: row.updated_at,
+    trackingNo: row.tracking_no,
+    title: row.title,
+    typeName: row.type.name,
+    status: row.status,
+    updatedAt: row.updated_at,
   };
 }
 
@@ -106,7 +106,7 @@ export async function fetchMyRequests({
   const last = page[page.length - 1];
 
   return {
-    talepler: page.map(toSummary),
+    requests: page.map(toSummary),
     nextCursor: hasMore && last ? createCursor({ updatedAt: last.updated_at, id: last.id }) : null,
   };
 }
