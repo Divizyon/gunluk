@@ -102,13 +102,16 @@ export default function RecordDetailScreen({ recordId }: Props) {
       {record.images.length > 0 ? (
         <View style={styles.images}>
           {record.images.map((image, i) => (
-            <Image
-              key={image.id}
-              source={image.source}
-              style={styles.image}
-              resizeMode="cover"
-              accessibilityLabel={`Görsel ${i + 1} / ${record.images.length}`}
-            />
+            // Boyutu çerçeve belirler; görsel onu doldurur. Görselin kendi boyutu (ör. 1600 px) yerleşime
+            // girmez, kartı taşırmaz.
+            <View key={image.id} style={styles.imageFrame}>
+              <Image
+                source={image.source}
+                style={StyleSheet.absoluteFill}
+                resizeMode="cover"
+                accessibilityLabel={`Görsel ${i + 1} / ${record.images.length}`}
+              />
+            </View>
           ))}
         </View>
       ) : null}
@@ -156,10 +159,11 @@ const styles = StyleSheet.create({
   images: {
     gap: 12,
   },
-  image: {
+  imageFrame: {
     width: '100%',
     aspectRatio: 1,
     borderRadius: 12,
+    overflow: 'hidden',
     backgroundColor: '#eef0f3',
   },
   center: {
