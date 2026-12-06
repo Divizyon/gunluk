@@ -6,6 +6,9 @@ export const RENK = {
   metin: '#212121',
   ikincil: '#60697B',
   kenar: '#C9CDD6',
+  // Tasarım sistemi `--color-border-strong`: alan ve ikon butonu gibi etkileşimli sınırlar (3,1:1, WCAG 1.4.11).
+  // `kenar` (1,3:1) yalnızca dekoratif ayırıcıda kullanılır.
+  borderStrong: '#8C93A1',
   vurgu: '#FAB758',
   baglanti: '#8A5300',
   hata: '#A3323B',

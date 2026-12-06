@@ -127,8 +127,10 @@ export const girisStilleri = StyleSheet.create({
     color: RENK.ikincil,
     textAlign: 'center',
   },
+  // Metin linkleri: 12 + 20 + 12 = 44 px dokunma alanı (task 40, en az 44 px).
   baglantiMetni: {
     fontSize: 14,
+    lineHeight: 20,
     fontWeight: '600',
     color: RENK.baglanti,
     paddingVertical: 12,
