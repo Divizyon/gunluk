@@ -47,6 +47,9 @@ async function AttendanceContent({ searchParams }: Pick<PageProps<"/attendance">
   const toParam = firstValue(params.to);
   const participantParam = firstValue(params.participant);
   const participantId = isUserId(participantParam) ? participantParam : null;
+  // Seçili kayıt (?entry=<kayıt id>): kayıt detay paneli (06 · GNL-3.1-T4, Zeynep) bu parametreyi okuyup açılır.
+  const entryParam = firstValue(params.entry);
+  const entryId = participantId && isUserId(entryParam) ? entryParam : null;
 
   // Adreste tarih yoksa açık sprint (AC1); biri verildiyse yalnız o kullanılır.
   const range: DateRange =
@@ -63,12 +66,13 @@ async function AttendanceContent({ searchParams }: Pick<PageProps<"/attendance">
 
   // Paneli açan ve kapatan bağlantılar adresteki filtreleri olduğu gibi korur; tarih yoksa varsayılan
   // aralık (açık sprint) geçerli kalır.
-  const attendanceHref = (participant: string | null) => {
+  const attendanceHref = (participant: string | null, entry: string | null = null) => {
     const query = new URLSearchParams();
     if (squadId !== null) query.set("squad", String(squadId));
     if (isIsoDate(fromParam)) query.set("from", fromParam);
     if (isIsoDate(toParam)) query.set("to", toParam);
     if (participant) query.set("participant", participant);
+    if (participant && entry) query.set("entry", entry);
     const text = query.toString();
     return text ? `${ATTENDANCE_PATH}?${text}` : ATTENDANCE_PATH;
   };
@@ -93,7 +97,11 @@ async function AttendanceContent({ searchParams }: Pick<PageProps<"/attendance">
             // AC7
             <p>Seçilen aralıkta gösterilecek kayıt yok.</p>
           ) : (
-            <AttendanceTable grid={grid} selectedUserId={participantId} participantHref={attendanceHref} />
+            <AttendanceTable
+              grid={grid}
+              selectedUserId={participantId}
+              participantHref={(userId) => attendanceHref(userId)}
+            />
           )}
         </div>
         {history ? (
@@ -102,6 +110,8 @@ async function AttendanceContent({ searchParams }: Pick<PageProps<"/attendance">
             range={range}
             history={history}
             closeHref={attendanceHref(null)}
+            selectedEntryId={entryId}
+            entryHref={(id) => attendanceHref(participantId, id)}
           />
         ) : null}
       </div>

@@ -11,12 +11,17 @@ type Props = {
   history: History;
   /** Paneli kapatan adres: filtreler korunur, yalnız katılımcı seçimi kalkar. */
   closeHref: string;
+  /** Detayı açık kayıt (?entry); yoksa null. */
+  selectedEntryId: string | null;
+  /** Kaydın detayını açan adres: filtreler ve katılımcı korunur, ?entry=<kayıt id> eklenir. */
+  entryHref: (entryId: string) => string;
 };
 
 // 20 · GNL-3.4-T3 · Katılımcı kayıt geçmişi (AC5): katılım tablosunda adına tıklanan katılımcının seçili
 // aralıktaki kayıt günleri ve kayıtları.
-// Kayda tıklanınca açılacak detay paneli GNL-3.1-T4'te (06) yapılıyor; o gelince her kayıt ona bağlanır.
-export default function ParticipantHistory({ name, range, history, closeHref }: Props) {
+// Kayda tıklanınca adres ?entry=<kayıt id> olur; kayıt detay paneli (06 · GNL-3.1-T4) bu parametreyi okuyup açılır
+// (Zeynep'le anlaşılan biçim). Panel gelene kadar bağlantı yalnız adresi ve seçili kaydı değiştirir.
+export default function ParticipantHistory({ name, range, history, closeHref, selectedEntryId, entryHref }: Props) {
   const days = groupByDay(history.entries);
 
   return (
@@ -51,11 +56,18 @@ export default function ParticipantHistory({ name, range, history, closeHref }: 
               <ul className={styles.entries}>
                 {entries.map((entry) => (
                   <li key={entry.id} className={styles.entry}>
-                    <div className={styles.meta}>
-                      <span className={styles.kind}>{kindLabel(entry.kind)}</span>
-                      <time dateTime={entry.created_at}>{formatTime(entry.created_at)}</time>
-                    </div>
-                    <p className={styles.body}>{bodyPreview(entry)}</p>
+                    <Link
+                      href={entryHref(entry.id)}
+                      scroll={false}
+                      className={entry.id === selectedEntryId ? `${styles.entryLink} ${styles.selected}` : styles.entryLink}
+                      aria-current={entry.id === selectedEntryId ? "true" : undefined}
+                    >
+                      <div className={styles.meta}>
+                        <span className={styles.kind}>{kindLabel(entry.kind)}</span>
+                        <time dateTime={entry.created_at}>{formatTime(entry.created_at)}</time>
+                      </div>
+                      <p className={styles.body}>{bodyPreview(entry)}</p>
+                    </Link>
                   </li>
                 ))}
               </ul>
