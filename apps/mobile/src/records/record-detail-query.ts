@@ -13,7 +13,6 @@ const IMAGE_BUCKET = 'entry-images';
 const SIGNED_URL_SECONDS = 60 * 60;
 
 type ImageRow = { id: string; storage_path: string; position: number };
-type RecordWithImagesRow = RecordRow & { entry_images: ImageRow[] };
 
 async function signImages(rows: ImageRow[]): Promise<RecordImage[]> {
   if (rows.length === 0) {
@@ -40,15 +39,21 @@ async function signImages(rows: ImageRow[]): Promise<RecordImage[]> {
   });
 }
 
-/** Kaydı id ile getirir; bulunamazsa (erişim yok ya da yok) null döner. */
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Kaydı id ile getirir; bulunamazsa (erişim yok, kayıt yok ya da adres bozuk) null döner. */
 export async function fetchRecord(id: string): Promise<RecordDetail | null> {
+  // Bozuk bir bağlantı veritabanına gitmeden "bulunamadı" olur (yoksa 22P02 hatası "yüklenemedi" gösterir).
+  if (!UUID_PATTERN.test(id)) {
+    return null;
+  }
   const { data, error } = await supabase
     .schema('gunluk')
     .from('entries')
-    .select(`${RECORD_COLUMNS}, entry_images(id, storage_path, position)`)
+    .select(RECORD_COLUMNS)
     .eq('id', id)
     .maybeSingle()
-    .overrideTypes<RecordWithImagesRow | null, { merge: false }>();
+    .overrideTypes<RecordRow | null, { merge: false }>();
 
   if (error) {
     throw error;
@@ -56,6 +61,28 @@ export async function fetchRecord(id: string): Promise<RecordDetail | null> {
   if (!data) {
     return null;
   }
-  const { entry_images: imageRows, ...row } = data;
-  return { ...toSummary(row), images: await signImages(imageRows ?? []) };
+  return { ...toSummary(data), images: await fetchImages(id) };
+}
+
+/**
+ * Kaydın görselleri. Ayrı sorgu: görsel izni ya da dosya imzası sorun çıkarırsa kayıt yine açılır,
+ * yalnız görseller gösterilmez (ör. okuma izni migration'ı dev'e henüz uygulanmamışsa: 42501).
+ */
+async function fetchImages(entryId: string): Promise<RecordImage[]> {
+  try {
+    const { data, error } = await supabase
+      .schema('gunluk')
+      .from('entry_images')
+      .select('id, storage_path, position')
+      .eq('entry_id', entryId)
+      .order('position')
+      .overrideTypes<ImageRow[], { merge: false }>();
+    if (error) {
+      throw error;
+    }
+    return await signImages(data ?? []);
+  } catch (error) {
+    console.error('Kayıt görselleri yüklenemedi', error);
+    return [];
+  }
 }

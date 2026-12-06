@@ -15,7 +15,8 @@ export default function MyRecordsEmptyState({ onCreateRecord }: Props) {
         onPress={onCreateRecord}
         disabled={!onCreateRecord}
         accessibilityRole="button"
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+        accessibilityState={{ disabled: !onCreateRecord }}
+        style={({ pressed }) => [styles.button, pressed && styles.pressed, !onCreateRecord && styles.disabled]}
       >
         <Text style={styles.buttonText}>Kayıt oluştur</Text>
       </Pressable>
@@ -51,6 +52,10 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
+  },
+  // Form ekranı (10 · GNL-1.1-T2) bağlanana kadar buton pasif görünür.
+  disabled: {
+    opacity: 0.4,
   },
   buttonText: {
     color: '#fff',
