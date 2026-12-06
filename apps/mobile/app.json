@@ -23,7 +23,16 @@
     },
     "scheme": "gunluk",
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Günlük kaydına görsel eklemek için kameraya erişim izni gerekiyor.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
+        }
+      ]
     ]
   }
 }
