@@ -40,7 +40,15 @@ export type TalepDetayi = TalepOzeti & {
   kimGorebilir: KimGorebilir;
   // Talebi üstlenen sorumluların adları (request_claims)
   ustlenenler: string[];
+  // Talep sahibinin kullanıcı kimliği (requests.user_id)
+  sahipId: string;
+  // Sahipten başka biri mesaj yazdı mı? (request_messages'tan hesaplanır; tabloda sütun yok.)
+  // Üstlenmek yanıt sayılmaz. "Düzenle" ve "İptal et" ilk yanıttan sonra görünmez (GNL-2.4).
+  ilkYanitGeldi: boolean;
 };
+
+// Örnek taleplerin sahibi. Gerçek veride sahip requests.user_id, kullanıcı oturumdan gelir.
+export const ORNEK_KULLANICI_ID = 'ornek-kullanici';
 
 export const ORNEK_TALEPLER: TalepDetayi[] = [
   {
@@ -55,6 +63,8 @@ export const ORNEK_TALEPLER: TalepDetayi[] = [
     aciklama: 'Örnek talep 1 için yazılmış örnek açıklama metni.',
     kimGorebilir: 'responsible_only',
     ustlenenler: ['Örnek sorumlu A'],
+    sahipId: ORNEK_KULLANICI_ID,
+    ilkYanitGeldi: true,
   },
   {
     id: 'ornek-talep-2',
@@ -68,6 +78,8 @@ export const ORNEK_TALEPLER: TalepDetayi[] = [
     aciklama: 'Örnek talep 2 için yazılmış örnek açıklama metni.',
     kimGorebilir: 'program',
     ustlenenler: ['Örnek sorumlu B', 'Örnek sorumlu C'],
+    sahipId: ORNEK_KULLANICI_ID,
+    ilkYanitGeldi: true,
   },
   {
     id: 'ornek-talep-3',
@@ -81,6 +93,8 @@ export const ORNEK_TALEPLER: TalepDetayi[] = [
     aciklama: 'Örnek talep 3 için yazılmış örnek açıklama metni.',
     kimGorebilir: 'responsible_only',
     ustlenenler: ['Örnek sorumlu A'],
+    sahipId: ORNEK_KULLANICI_ID,
+    ilkYanitGeldi: false,
   },
   {
     id: 'ornek-talep-4',
@@ -94,6 +108,8 @@ export const ORNEK_TALEPLER: TalepDetayi[] = [
     aciklama: 'Örnek talep 4 için yazılmış örnek açıklama metni.',
     kimGorebilir: 'program',
     ustlenenler: [],
+    sahipId: ORNEK_KULLANICI_ID,
+    ilkYanitGeldi: false,
   },
   {
     id: 'ornek-talep-5',
@@ -107,5 +123,23 @@ export const ORNEK_TALEPLER: TalepDetayi[] = [
     aciklama: 'Örnek talep 5 için yazılmış örnek açıklama metni.',
     kimGorebilir: 'responsible_only',
     ustlenenler: [],
+    sahipId: ORNEK_KULLANICI_ID,
+    ilkYanitGeldi: false,
+  },
+  {
+    // Üstlenilmiş ve sorumlu yanıt yazmış: "İptal et" görünmemeli.
+    id: 'ornek-talep-6',
+    takipNo: 'TLP-00006',
+    baslik: 'Örnek talep 6',
+    turAdi: 'Örnek tür 2',
+    altTurAdi: null,
+    durum: 'claimed',
+    sonGuncelleme: '2026-12-05T15:10:00Z',
+    olusturulma: '2026-12-04T12:00:00Z',
+    aciklama: 'Örnek talep 6 için yazılmış örnek açıklama metni.',
+    kimGorebilir: 'responsible_only',
+    ustlenenler: ['Örnek sorumlu B'],
+    sahipId: ORNEK_KULLANICI_ID,
+    ilkYanitGeldi: true,
   },
 ];

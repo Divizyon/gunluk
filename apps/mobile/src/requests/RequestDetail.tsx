@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { KIM_GOREBILIR_SECENEKLERI } from './audience';
 import {
@@ -16,9 +16,16 @@ type Props = {
   // Durumlar dışarıdan verilebilir; tablo hazır olunca gerçek liste buradan geçecek.
   durumlar?: TalepDurumu[];
   onGeri: () => void;
+  // Verilmezse "İptal et" düğmesi görünmez. Kimin görebileceğine çağıran karar verir (iptalEdilebilir).
+  onIptal?: () => void;
 };
 
-export default function RequestDetail({ talep, durumlar = TALEP_DURUMLARI, onGeri }: Props) {
+export default function RequestDetail({
+  talep,
+  durumlar = TALEP_DURUMLARI,
+  onGeri,
+  onIptal,
+}: Props) {
   if (talep === null) {
     return (
       <View style={styles.kapsayici}>
@@ -77,7 +84,29 @@ export default function RequestDetail({ talep, durumlar = TALEP_DURUMLARI, onGer
           <Text style={styles.ikincil}>Henüz üstlenen yok</Text>
         )}
       </Alan>
+
+      {onIptal && <IptalDugmesi onOnay={onIptal} />}
     </ScrollView>
+  );
+}
+
+// Onay penceresi: "Vazgeç" hiçbir şey yapmaz, "İptal et" talebi iptal eder.
+function IptalDugmesi({ onOnay }: { onOnay: () => void }) {
+  function onayIste() {
+    Alert.alert(
+      'Talebi iptal et',
+      'Bu talebi iptal etmek istiyor musun? İptal edilen talep sorumluların listesinden kalkar ve bu işlem geri alınamaz.',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'İptal et', style: 'destructive', onPress: onOnay },
+      ],
+    );
+  }
+
+  return (
+    <Pressable style={styles.iptal} onPress={onayIste} accessibilityRole="button">
+      <Text style={styles.iptalYazi}>Talebi iptal et</Text>
+    </Pressable>
   );
 }
 
@@ -122,6 +151,15 @@ const styles = StyleSheet.create({
   etiket: { fontSize: 13, fontWeight: '600', color: '#666' },
   deger: { fontSize: 15 },
   ikincil: { fontSize: 13, color: '#666' },
+  iptal: {
+    marginTop: 24,
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#c62828',
+    alignItems: 'center',
+  },
+  iptalYazi: { fontSize: 15, fontWeight: '600', color: '#c62828' },
   yok: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
   yokBaslik: { fontSize: 18, fontWeight: '700' },
   yokAciklama: { fontSize: 14, color: '#555', textAlign: 'center' },
