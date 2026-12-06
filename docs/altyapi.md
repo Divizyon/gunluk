@@ -18,7 +18,7 @@ Sorumlu: DevOps (Kerem Şahin). Dal ve PR kuralları [`gelistirme-standartlari.m
 
 **Demo şu an eski bir kopya.** `main`'e henüz release yapılmadı, bu yüzden demo adresinde Vercel kurulurken yayınlanmış eski bir sürüm (1 Aralık civarı) duruyor. İlk release PR'ı (`dev` → `main`) birleşince demo `main`'i göstermeye başlar.
 
-**Bağlantı ayarları hazır, kod henüz kullanmıyor.** Supabase adresi ve publishable key Vercel'de Preview ve Production ortamlarına eklendi; geliştiricilere `.env.local` için Slack'ten iletildi (T16). Web ve mobil kodunda Supabase'e bağlanan ilk kod gelince bağlantı gerçekten kullanılmaya başlar.
+**Supabase bağlantısı.** Supabase adresi ve publishable key Vercel'de Preview ve Production ortamlarında, EAS'ta `preview` ve `production` ortamlarında tanımlı; geliştiricilere `.env.local` için Slack'ten iletildi (T16). Mobil uygulama Supabase'i kullanıyor: e-posta koduyla giriş ve oturum (`apps/mobile/src/lib/supabase.ts`). Web'de henüz Supabase'e bağlanan kod yok.
 
 **Mobil build (EAS).** Proje Expo'da program hesabında: `divizyon-yazilim-gelisim-programi/gunluk`. Profiller `apps/mobile/eas.json`'da: `dev` (ekibin denemesi) ve `demo` (gösterim); ikisi de telefona doğrudan kurulan Android APK üretir ve aynı ortak Supabase'e bağlanır. Supabase adresi ve publishable key EAS'ın ortam değişkenlerinde (`preview` ve `production`); `.env.local` build'e girmez. Uygulama kimliği `dev.divizyon.gunluk`, imza anahtarı Expo'da saklanır. İlk build 6 Aralık'ta alındı ve Android telefonda açıldı. iOS build'i için Apple Developer hesabı gerekiyor; hesap yok, iOS şimdilik yok.
 
