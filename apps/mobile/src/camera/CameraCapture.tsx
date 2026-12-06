@@ -43,6 +43,8 @@ export default function CameraCapture({ onCapture, onClose }: Props) {
         ref={cameraRef}
         style={StyleSheet.absoluteFill}
         facing="back"
+        // Uygulama dikeye kilitli; iOS'ta telefon yan tutulunca yatay fotoğraf çekilsin (Android kendisi algılar).
+        responsiveOrientationWhenOrientationLocked
         onCameraReady={() => setReady(true)}
         onMountError={(event) => {
           console.error('Kamera açılamadı', event.message);
