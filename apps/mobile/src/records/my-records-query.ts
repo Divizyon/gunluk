@@ -5,7 +5,7 @@
 // da açar (GNL-1.8). RLS tek başına "yalnızca benimkiler" demez; filtreyi biz koyarız (AC1).
 //
 // Sütunlar divizyon-veri'de birleşmiş migration'lara göre. Henüz olmayanlar:
-//   entry_date (divizyon-veri #31): gelince sıralamanın başına eklenir; şimdilik gün created_at'ten.
+//   entry_date (divizyon-veri #31): gelince sıralamanın başına eklenir; gün gösterimi entry_date'i kullanır.
 //   deleted_at (GNL-1.13): gelince .is('deleted_at', null) eklenir.
 
 import { supabase } from '../lib/supabase';
@@ -26,6 +26,14 @@ export type RecordRow = {
   body: string;
   /** divizyon-veri #91 (GNL-1.12-T1) ile gelir; o migration dev'e uygulanana kadar satırda yok. */
   edited_at?: string | null;
+  /**
+   * divizyon-veri #31 (GNL-1.2-T2) ile gelen dört alan; o migration dev'e uygulanana kadar satırda yok.
+   * Sunucu hepsini ekleme anında yazar, istemci göndermez.
+   */
+  entry_date?: string | null;
+  program_day_id?: number | null;
+  sprint_id?: number | null;
+  is_off_program?: boolean | null;
 };
 
 /**
@@ -54,10 +62,14 @@ export function toSummary(row: RecordRow): RecordSummary {
   }
   return {
     id: row.id,
-    recordDate: istanbulDate(row.created_at),
+    // entry_date (#31) kaydın günüdür; kolon gelene kadar gün created_at'ten türetilir.
+    recordDate: row.entry_date ?? istanbulDate(row.created_at),
     createdAt: row.created_at,
-    // Program günü sırası ortak veride program günleri gelince eklenecek (GNL-1.2); şimdilik gösterilmez.
+    // Program günü sırası yalnız detayda çözülür (record-context.ts); listede kart başına sorgu yapılmaz.
     programDay: null,
+    programDayId: row.program_day_id ?? null,
+    sprintId: row.sprint_id ?? null,
+    isOffProgram: row.is_off_program === true,
     kind: row.kind,
     body: row.body,
     editedAt: row.edited_at ?? null,
