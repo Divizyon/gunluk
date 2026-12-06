@@ -211,6 +211,7 @@ const styles = StyleSheet.create({
   },
   sayac: {
     fontSize: 14,
+    lineHeight: 20,
     color: RENK.ikincil,
     paddingVertical: 12,
   },
