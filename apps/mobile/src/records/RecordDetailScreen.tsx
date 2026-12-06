@@ -10,13 +10,7 @@ import {
 } from 'react-native';
 
 import type { RecordDetail } from './record-types';
-import {
-  KIND_LABELS,
-  VISIBILITY_DESCRIPTIONS,
-  VISIBILITY_LABELS,
-  formatProgramDay,
-  formatRecordDate,
-} from './record-labels';
+import { KIND_LABELS, formatProgramDay, formatRecordDate } from './record-labels';
 import { fetchRecord } from './record-detail-query';
 
 type Props = {
@@ -29,9 +23,10 @@ type State =
   | { status: 'not_found' }
   | { status: 'error' };
 
-// 21 · GNL-1.10-T3 (AC4): karta dokununca tam metin, görseller ve görünürlük bilgisiyle detay açılır.
+// 21 · GNL-1.10-T3 (AC4): karta dokununca tam metin ve görsellerle detay açılır.
+// Görünürlük bilgisi yok: PO revizyonuyla (6 Aralık, GNL-1.8) her kayıt programa kayıtlı herkese açık.
 // Diğer story'ler bu ekrana ekleme yapar: tarih-saat/sprint/Program dışı (23), tür etiketi (24),
-// görünürlük değiştirme (28), düzenle ve sil.
+// düzenle ve sil.
 export default function RecordDetailScreen({ recordId }: Props) {
   const [state, setState] = useState<State>({ status: 'loading' });
   // "Tekrar dene" bu sayacı artırır; yükleme effect'i yeniden çalışır.
@@ -117,12 +112,6 @@ export default function RecordDetailScreen({ recordId }: Props) {
           ))}
         </View>
       ) : null}
-
-      <View style={styles.visibilityBox}>
-        <Text style={styles.boxTitle}>Görünürlük</Text>
-        <Text style={styles.visibilityLabel}>{VISIBILITY_LABELS[record.visibility]}</Text>
-        <Text style={styles.secondary}>{VISIBILITY_DESCRIPTIONS[record.visibility]}</Text>
-      </View>
     </ScrollView>
   );
 }
@@ -172,25 +161,6 @@ const styles = StyleSheet.create({
     aspectRatio: 1,
     borderRadius: 12,
     backgroundColor: '#eef0f3',
-  },
-  visibilityBox: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: '#d9dce1',
-    padding: 16,
-    gap: 4,
-  },
-  boxTitle: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#5b6270',
-    textTransform: 'uppercase',
-  },
-  visibilityLabel: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#1c1f24',
   },
   center: {
     flex: 1,

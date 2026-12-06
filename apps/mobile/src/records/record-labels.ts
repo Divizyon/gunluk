@@ -1,27 +1,16 @@
-import type { RecordKind, RecordVisibility } from './record-types';
+import type { RecordKind } from './record-types';
 
-// Etiket metinleri: tür divizyon-veri gunluk.entry_kind yorumlarından (Günün işi, Deneyim, Kazanım),
-// görünürlük 06 · GNL-1.8-T1 AC1'den (PO revizyonu, 5 Aralık).
-// Etiketin görsel bileşenini 24 · GNL-1.3-T3 (tür) ve 27 · GNL-1.8-T3 (görünürlük) yapacak;
-// bu harita o task'lara kadar kartın düz metin göstermesi içindir.
+// Etiket metinleri: tür divizyon-veri gunluk.entry_kind yorumlarından (Günün işi, Deneyim, Kazanım).
+// Etiketin görsel bileşenini 24 · GNL-1.3-T3 yapacak; bu harita o task'a kadar kartın düz metin
+// göstermesi içindir. Görünürlük etiketi yok: PO revizyonu (6 Aralık, GNL-1.8 AC3) kartta kapsam
+// etiketi istemiyor.
 export const KIND_LABELS: Record<RecordKind, string> = {
   work_done: 'Günün işi',
   experience: 'Deneyim',
   learning: 'Kazanım',
 };
 
-export const VISIBILITY_LABELS: Record<RecordVisibility, string> = {
-  people: 'Kişi bazında',
-  squad: 'Squad bazında',
-  program: 'Program',
-};
 
-/** Görünürlüğün kimleri kapsadığı (GNL-1.8 AC1); detay ekranında etiketin yanında gösterilir. */
-export const VISIBILITY_DESCRIPTIONS: Record<RecordVisibility, string> = {
-  people: 'Seçtiğin kişiler görür',
-  squad: "Seçtiğin squad'lardaki herkes görür",
-  program: 'Programa erişimi olan herkes görür',
-};
 
 const MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 
