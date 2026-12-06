@@ -8,14 +8,16 @@ import { IkincilButon } from '../../giris/GirisBilesenleri';
 import { RENK } from '../../giris/tema';
 import { useOturum } from '../../oturum/OturumSaglayici';
 
-// Kayıtlar sekmesi (alt sekme çubuğu: (tabs)/_layout.tsx). GEÇİCİ ANA EKRAN: girişin çalıştığını göstermek için. Asıl ana ekran ve "Kayıt oluştur"
+// Kayıtlar sekmesi (alt sekme çubuğu: (tabs)/_layout.tsx).
+// GEÇİCİ ANA EKRAN: girişin çalıştığını göstermek için. Asıl ana ekran ve "Kayıt oluştur"
 // butonu 10 · GNL-1.1-T2'de (Şamil) gelir; çıkış Profil ekranına taşınınca bu dosya değişir.
 export default function AnaEkran() {
   const { kullanici, cikisYap } = useOturum();
   const [cikisAcik, setCikisAcik] = useState(false);
 
   return (
-    <SafeAreaView style={styles.ekran}>
+    // Alttaki boşluğu sekme çubuğu bırakır; burada yalnız üst ve yanlar.
+    <SafeAreaView style={styles.ekran} edges={['top', 'left', 'right']}>
       <View style={styles.icerik}>
         <Text style={styles.baslik} accessibilityRole="header">
           {UYGULAMA_ADI}
