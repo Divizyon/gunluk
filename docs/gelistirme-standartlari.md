@@ -13,7 +13,7 @@ feature/CU-xxx  ──(PR, squash)──▶  dev  ──(release PR, merge commi
 
 | Dal | Ne için | Nereye çıkar | Kim birleştirir |
 |---|---|---|---|
-| `feature/CU-...` | Bir ClickUp task'ı (ya da birbirine bağlı birkaç task) üzerinde çalışmak | Lokal + PR önizlemesi (ortak Supabase) | — |
+| `feature/CU-...` | Bir ClickUp task'ı (ya da birbirine bağlı birkaç task) üzerinde çalışmak | Lokal (ortak Supabase) | — |
 | `dev` | Biten işlerin bir arada test edildiği yer | Test ortamı (ortak Supabase) | Tech Lead (yoksa DevOps), onay ve yeşil CI'dan sonra |
 | `main` | Program ekibinin gördüğü demo | Demo (Vercel) | Tech Lead |
 
