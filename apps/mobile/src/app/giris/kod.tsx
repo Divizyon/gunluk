@@ -17,12 +17,11 @@ import type { GirisHatasi } from '../../giris/giris-islemleri';
 import {
   TEKRAR_GONDERME_SANIYE,
   epostayiGizle,
+  KOD_UZUNLUGU,
   kodGonder,
   koduDogrula,
 } from '../../giris/giris-islemleri';
 import { RENK } from '../../giris/tema';
-
-const KOD_UZUNLUGU = 6;
 
 // 40 · Giriş ekranı, adım 2: kod. Tasarım: Giris-Kod, -Dogrulaniyor, -Yanlis, -Suresi-Doldu, Giris-Cok-Deneme.
 export default function KodEkrani() {
@@ -95,8 +94,8 @@ export default function KodEkrani() {
             Kodu gir
           </Text>
           <Text style={s.aciklama}>
-            <Text style={styles.kalin}>{epostayiGizle(eposta)}</Text> adresine 6 haneli bir kod
-            gönderdik.
+            <Text style={styles.kalin}>{epostayiGizle(eposta)}</Text> adresine {KOD_UZUNLUGU} haneli bir
+            kod gönderdik.
           </Text>
 
           {hata === 'baglanti' ? (
@@ -109,7 +108,7 @@ export default function KodEkrani() {
           ) : null}
 
           <Text style={s.etiket} nativeID="kod-etiketi">
-            6 haneli kod
+            {KOD_UZUNLUGU} haneli kod
           </Text>
           <TextInput
             value={kod}
