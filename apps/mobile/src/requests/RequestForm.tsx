@@ -5,13 +5,13 @@ import {
   KIM_GOREBILIR_SECENEKLERI,
   VARSAYILAN_KIM_GOREBILIR,
   type KimGorebilir,
-} from '../constants/kim-gorebilir';
+} from './audience';
 import {
   ACIKLAMA_EN_FAZLA,
   BASLIK_EN_FAZLA,
   TALEP_TURLERI,
   type TalepTuru,
-} from '../constants/talep';
+} from './request-types';
 
 export type YeniTalep = {
   turId: string;
@@ -28,7 +28,7 @@ type Props = {
   onGonder: (talep: YeniTalep) => void;
 };
 
-export default function TalepFormu({ turler = TALEP_TURLERI, onGonder }: Props) {
+export default function RequestForm({ turler = TALEP_TURLERI, onGonder }: Props) {
   const [turId, setTurId] = useState<string | null>(null);
   const [altTurId, setAltTurId] = useState<string | null>(null);
   const [baslik, setBaslik] = useState('');

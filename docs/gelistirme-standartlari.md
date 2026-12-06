@@ -1,6 +1,6 @@
 # Geliştirme Standartları
 
-Bu belge, Günlük reposunda kodun nasıl yazılıp nasıl birleştirildiğini anlatır: dallar, PR'lar ve repoda açık olan kurallar. Takıldığında önce sondaki **Sorun giderme** bölümüne bak.
+Bu belge, Günlük reposunda kodun nasıl yazılıp nasıl birleştirildiğini anlatır: dallar, commit mesajları, PR'lar ve repoda açık olan kurallar. Takıldığında önce sondaki **Sorun giderme** bölümüne bak.
 
 Sorumlu: DevOps (Kerem Şahin). Kurallarda bir değişiklik gerekiyorsa DevOps'a yaz.
 
@@ -13,8 +13,8 @@ feature/CU-xxx  ──(PR, squash)──▶  dev  ──(release PR, merge commi
 
 | Dal | Ne için | Nereye çıkar | Kim birleştirir |
 |---|---|---|---|
-| `feature/CU-...` | Tek bir ClickUp task'ı üzerinde çalışmak | Lokal + PR önizlemesi (dev Supabase) | — |
-| `dev` | Biten işlerin bir arada test edildiği yer | Test ortamı (dev Supabase) | Tech Lead (yoksa DevOps), onay ve yeşil CI'dan sonra |
+| `feature/CU-...` | Bir ClickUp task'ı (ya da birbirine bağlı birkaç task) üzerinde çalışmak | Lokal + PR önizlemesi (ortak Supabase) | — |
+| `dev` | Biten işlerin bir arada test edildiği yer | Test ortamı (ortak Supabase) | Tech Lead (yoksa DevOps), onay ve yeşil CI'dan sonra |
 | `main` | Program ekibinin gördüğü demo | Demo (Vercel) | Tech Lead |
 
 `dev` reponun **varsayılan dalıdır**: repoyu klonladığında ve PR açtığında GitHub otomatik olarak `dev`'i seçer. `main`'e doğrudan PR açma.
@@ -33,6 +33,8 @@ feature/CU-xxx  ──(PR, squash)──▶  dev  ──(release PR, merge commi
    git push -u origin feature/CU-z8r3fe7zu5-kisa-aciklama
    ```
 4. **`dev`'e PR aç.** Başlık: `CU-z8r3fe7zu5 · Ne yapıldı`. Açıklamaya ClickUp linkini ve nasıl test ettiğini yaz.
+
+   **Bir PR'da kaç task?** Birbirine bağlı task'lar (örneğin aynı ekranın parçaları) aynı dalda commit'lenip **tek PR** ile gönderilebilir. O zaman açıklamaya PR'daki her task'ın ClickUp linkini yaz ve her commit mesajının başına ilgili task'ın ID'sini koy. Bağlı olmayan bir task'a geçerken önce elindeki işi PR'a gönder; bağımsız işler ayrı PR'a gider.
 5. **CI'ı bekle.** PR açılınca CI kendiliğinden çalışır (lint, tip kontrolü, build, test). Kırmızıysa düzelt ve yeniden push et.
 6. **Onay al.** Tech Lead'ler (CODEOWNERS) inceleyici olarak otomatik eklenir; en az birinin onayı gerekir. Açılan tüm yorumlar çözülmüş olmalı.
 7. **Birleştirme:** Tech Lead **Squash and merge** ile birleştirir; Tech Lead olmadığında DevOps birleştirir. Kendi PR'ını birleştirmezsin. Dalın otomatik silinir.
@@ -50,7 +52,36 @@ Repoda yalnızca şu adlarla dal açılabilir:
 
 Açıklama kısmında küçük harf, Türkçe karakter yok, kelimeler arasında `-` kullan. ClickUp ID'si dalı task'a bağlar; ID'siz dal açılamaz.
 
-## 4. Repoda açık kurallar
+## 4. Commit mesajı
+
+Biçim: **`CU-<id> · Ne yapıldı`**. Dil Türkçe; mesaj neyin değiştiğini söyler.
+
+| ✔ İyi | ✘ Kabul edilmez |
+|---|---|
+| `CU-z8r3fe7zuc · Ortam değişkenleri tablosu eklendi` | `update`, `son hali`, `düzeltme`, `asdf` |
+| `CU-z8r3fe7zu8 · CI adım sırası düzeltildi` | `Dosya güncellendi` (ID yok, ne değiştiği belli değil) |
+
+- Bir commit tek mantıksal değişiklik içerir. Dalında küçük ve sık commit atabilirsin.
+- PR'da birden fazla task varsa her commit'in başına o commit'in task ID'sini yaz.
+- Commit'e anahtar, şifre, log ya da build çıktısı girmez.
+
+**Neden:** `dev`'e squash ile girerken PR başlığı commit başlığı olur. Aynı biçim hem dalda hem `dev`'de her değişikliği ClickUp task'ına bağlar.
+
+## 5. PR büyüklüğü
+
+- Bir PR tek bir işi anlatır: bir task ya da birbirine bağlı birkaç task.
+- İnceleyen kişi PR'ı tek oturumda okuyabilmeli. Değişen satır sayısı **400'ü geçiyorsa** PR'ı bölmeyi düşün. `package-lock.json` ve otomatik üretilen dosyalar bu sayıya girmez.
+- Bitmemiş iş için **Draft PR** aç ve erken geri bildirim iste. Hazır olunca "Ready for review" de.
+
+**Neden:** Küçük PR daha dikkatli incelenir ve daha hızlı birleşir. Büyük PR'da hatalar gözden kaçar.
+
+## 6. Sürüm ve etiket
+
+Şimdilik sürüm numarası ve git etiketi (tag) **kullanılmıyor**. `main`'in her release PR'ı bir sürüm sayılır; hangi işlerin girdiği release PR'ının açıklamasında yazar.
+
+**Neden:** Ürün henüz prototip aşamasında. Etiket, mağazaya ya da canlıya çıkışla birlikte gerekecek; o zaman bu bölüm güncellenir.
+
+## 7. Repoda açık kurallar
 
 Bu kurallar GitHub'da **ruleset** olarak tanımlıdır ve admin'ler dahil **herkes için** geçerlidir.
 
@@ -66,14 +97,14 @@ Bu kurallar GitHub'da **ruleset** olarak tanımlıdır ve admin'ler dahil **herk
 | Dal silinemez, force push yok | ✔ | ✔ | Geçmiş kaybolmasın |
 
 **Neden iki farklı birleştirme yöntemi?**
-- `dev`'e **squash**: Dalındaki 15 küçük commit `dev`'e tek bir commit olarak girer. `dev`'in geçmişinde her commit bir ClickUp task'ına karşılık gelir.
+- `dev`'e **squash**: Dalındaki 15 küçük commit `dev`'e tek bir commit olarak girer. `dev`'in geçmişinde her commit bir PR'a, yani bir task'a ya da birbirine bağlı birkaç task'a karşılık gelir.
 - `main`'e **merge commit**: `dev` ile `main` aynı geçmişi paylaşmaya devam eder. Burada squash kullanılsaydı iki dalın geçmişi ayrılır ve her release'te çakışma çıkardı.
 
 **Güvenlik:** Repo herkese açıktır (public). GitHub, koda yanlışlıkla konmuş bir anahtarı ya da şifreyi **push sırasında yakalar ve reddeder** (push protection). Anahtarlar her zaman `.env.local` dosyasına konur; bu dosya git'e girmez.
 
 **CI ve CODEOWNERS:** CI'ın ne yaptığı ve ortamlar [`altyapi.md`](altyapi.md) dosyasında. Kimin onayının gerektiği `.github/CODEOWNERS` dosyasında yazılı; şu an tüm repo için Tech Lead'ler.
 
-## 5. Sorun giderme
+## 8. Sorun giderme
 
 ### "Dalımı push edemiyorum": `GH013: Repository rule violations` / `Cannot create ref`
 **Neden:** Dal adı kurala uymuyor (örnek: `deneme`, `ahmet-calisma`, `feature/login`).
