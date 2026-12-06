@@ -56,7 +56,7 @@ git push -u origin feature/CU-<id>-geri-al-<konu>
 Şema ve migration'lar `divizyon-veri` reposunda ([ADR-0012](adr/0012-semalar-divizyon-veride.md)). Bir migration geri alınacaksa:
 - Eski migration silinmez, değiştirilmez. Geri alma **yeni bir migration** ile yapılır, `divizyon-veri`'de PR olarak.
 - Supabase panelinden elle tablo ya da veri değişikliği yapılmaz.
-- `demo` veritabanındaki her değişiklik program ekibinin onayıyla yapılır.
+- Veritabanı tek ve ortak: yerel, test ve demo aynı Supabase projesine (`divizyon-yazilim-gelisim`) bağlı ([`altyapi.md`](altyapi.md)). Ayrı bir `demo` veritabanı yok; bu yüzden migration uygulamak dahil her değişiklik herkesi etkiler ve program ekibinin onayıyla yapılır.
 
 ## 3. Secret döndürme: anahtar sızınca
 
@@ -66,15 +66,15 @@ Gizli olan değerler [`ortam-degiskenleri.md`](ortam-degiskenleri.md) tablosunda
 
 **Sıra önemli:** eski anahtar, yenisi her yerde çalışmadan iptal edilmez; yoksa uygulama kapanır.
 
-1. **Haber ver.** Tech Lead'e ve DevOps'a hemen yaz: ne sızdı, nereye, ne zaman.
-2. **Yeni anahtarı üret.** Supabase → ilgili proje (`dev` ya da `demo`) → **Settings → API Keys** → yeni bir secret key oluştur. Yeni anahtar eskisinin yanına eklenir; eskisi bu adımda çalışmaya devam eder. SMTP şifresi sızdıysa SMTP sağlayıcısında yeni şifre üret.
-3. **Yeni anahtarı yerine koy.** `SUPABASE_SECRET_KEY` için Vercel → **gunluk** → **Settings → Environment Variables** → ilgili ortamdaki değeri güncelle. SMTP şifresi için Supabase → **Authentication → SMTP**.
-4. **Yeniden deploy et.** Vercel değişkeni yalnızca yeni yayınlarda okur: **Deployments**'ta ilgili ortamın son yayınının sağındaki **⋮** menüsünden **Redeploy**.
+1. **Haber ver.** Tech Lead'e ve DevOps'a hemen yaz: ne sızdı, nereye, ne zaman. Supabase projesi Divizyon'un diğer ürünleriyle ortak olduğu için Supabase anahtarı sızdıysa projede yönetici (Owner ya da Admin) yetkisi olan kişiye de haber ver.
+2. **Yeni anahtarı üret.** Supabase → `divizyon-yazilim-gelisim` projesi → **Settings → API Keys** → yeni bir secret key oluştur. Bu adım Supabase'de yönetici yetkisi isteyebilir; yetkin yoksa (Developer rolü) yönetici yetkisi olan kişiden yapmasını iste. Yeni anahtar eskisinin yanına eklenir; eskisi bu adımda çalışmaya devam eder. SMTP şifresi sızdıysa SMTP sağlayıcısında yeni şifre üret.
+3. **Yeni anahtarı yerine koy.** `SUPABASE_SECRET_KEY` için Vercel → **gunluk** → **Settings → Environment Variables** → Preview ve Production'daki değeri güncelle (ikisi de aynı projeye bağlı olduğu için değer aynıdır). SMTP şifresi için Supabase → **Authentication → SMTP**.
+4. **Yeniden deploy et.** Vercel değişkeni yalnızca yeni yayınlarda okur: **Deployments**'ta Preview ve Production'ın son yayınının sağındaki **⋮** menüsünden **Redeploy**.
 5. **Çalıştığını kontrol et.** Uygulama açılıyor, giriş çalışıyor.
-6. **Eski anahtarı iptal et.** Supabase → **Settings → API Keys**'te eski secret key'i sil. Silme geri alınamaz; o yüzden 5. adım bitmeden yapılmaz.
+6. **Eski anahtarı iptal et.** Supabase → **Settings → API Keys**'te eski secret key'i sil (2. adımdaki gibi yönetici yetkisi isteyebilir). Silme geri alınamaz; o yüzden 5. adım bitmeden yapılmaz.
 7. **Kayıt düş.** Ne sızdı, ne zaman fark edildi, ne yapıldı. ClickUp'ta kısa bir kayıt aç.
 
-> Henüz denenmedi: Supabase projeleri T16 ile bağlanacak. Bağlanınca bu adımlar `dev` projesinde bir kez denenip ekran adları doğrulanacak.
+> Henüz denenmedi: `SUPABASE_SECRET_KEY` henüz Vercel'e eklenmedi, çünkü onu kullanan sunucu kodu yok (T16). Eklenince ekran adları bir kez doğrulanacak. Proje ortak olduğu için deneme amacıyla anahtar silinmez.
 
 Push protection, GitHub'a anahtar içeren push'u çoğunlukla **daha push sırasında** reddeder ([`gelistirme-standartlari.md`](gelistirme-standartlari.md), Sorun giderme). Ama her anahtar türünü tanımaz; reddetmemesi anahtarın güvende olduğu anlamına gelmez.
 
@@ -86,7 +86,7 @@ Push protection, GitHub'a anahtar içeren push'u çoğunlukla **daha push sıras
 | Dependabot güvenlik uyarısı | Repo → **Security → Dependabot** | Dependabot düzeltme PR'ı açtıysa önce o birleştirilir. Açamadıysa nedenine bakılır (aşağıdaki örnek) |
 | Secret scanning uyarısı | Repo → **Security → Secret scanning** | Bölüm 3'teki adımlar uygulanır, sonra uyarı kapatılır |
 
-**Açık uyarı: `minimatch` (orta seviye).** Açık sürüm bizim değil, Expo'nun kullandığı bir paketin içinde (`expo` → `@expo/fingerprint` → `minimatch` 10.x). Düzeltme 11. sürümde, ama Expo eski sürümü sabitlediği için Dependabot güncelleyemiyor. Paket yalnızca build sırasında çalışıyor, kullanıcıdan gelen veriyi işlemiyor; risk düşük. Expo güncellendiğinde uyarı kendiliğinden kapanır.
+**Açık uyarılar: `minimatch` (üç uyarı: 2 orta, 1 düşük).** Üçü de aynı pakette ve aynı sebepten. Açık sürüm bizim değil, Expo'nun kullandığı bir paketin içinde (`expo` → `@expo/fingerprint` → `minimatch` 10.x). Düzeltmeler 11. sürümde, ama Expo eski sürümü sabitlediği için Dependabot güncelleyemiyor. Paket yalnızca build sırasında çalışıyor, kullanıcıdan gelen veriyi işlemiyor; risk düşük. Expo güncellendiğinde uyarılar kendiliğinden kapanır. Aynı paketten yeni bir uyarı gelirse karar aynıdır; başka bir paketten gelirse ayrıca bakılır.
 
 ## 5. GitHub tarafında kurulu olanlar
 
