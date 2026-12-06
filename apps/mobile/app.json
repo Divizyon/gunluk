@@ -20,6 +20,10 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "scheme": "gunluk",
+    "plugins": [
+      "expo-router"
+    ]
   }
 }

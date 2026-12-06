@@ -11,7 +11,7 @@ Divizyon Yazılım Disiplini Gelişim Programı 2026–2027 · Squad 01
 | | |
 |---|---|
 | **Olgunluk** | Hedef: S4 Demo ürün (temel akış uçtan uca çalışıyor). Şu an: kurulum aşaması, 1. iterasyon |
-| **Demo ortamı** | `<demo adresi>` · web panel, Vercel'de. Adres T15 tamamlanınca buraya yazılır |
+| **Demo ortamı** | https://gunluk.divizyon.dev · web panel, Vercel'de. Henüz `main`'i göstermiyor; ayrıntı [`docs/altyapi.md`](docs/altyapi.md) |
 | **Mobil test build'i** | `<EAS build linki>` · T17 tamamlanınca buraya yazılır |
 | **Lisans** | MIT |
 
@@ -70,7 +70,7 @@ Gerekenler: Git, nvm (macOS / Linux: [nvm](https://github.com/nvm-sh/nvm), Windo
    copy apps\web\.env.example apps\web\.env.local
    copy apps\mobile\.env.example apps\mobile\.env.local
    ```
-   Değerleri TL'den al. Supabase bağlantısı gelene kadar dosyalar boş kalabilir. Hangi değişkenin ne olduğu: [`docs/ortam-degiskenleri.md`](docs/ortam-degiskenleri.md).
+   Değerler (Supabase adresi ve publishable key) #günlük-sprinti kanalında paylaşıldı; bulamazsan TL'den iste. Secret key paylaşılmaz. Hangi değişkenin ne olduğu: [`docs/ortam-degiskenleri.md`](docs/ortam-degiskenleri.md).
 4. Bağımlılıkları kur:
    ```bash
    npm ci
@@ -78,7 +78,7 @@ Gerekenler: Git, nvm (macOS / Linux: [nvm](https://github.com/nvm-sh/nvm), Windo
 
 
 
-5. Veritabanı: Yerel veritabanı kurulmaz. Herkes ortak `dev` Supabase projesine bağlanır, örnek (sentetik) veri orada hazırdır. Şema ve örnek veri `divizyon-veri` reposunda yönetilir. Şema değişince tipleri yeniden üretmek için `npm run gen:types` komutu **Supabase gelince** eklenecek (T35); şimdilik bu komut yok.
+5. Veritabanı: Yerel veritabanı kurulmaz. Herkes ortak Supabase projesine (`divizyon-yazilim-gelisim`) bağlanır, örnek (sentetik) veri orada hazırdır. Şema ve örnek veri `divizyon-veri` reposunda yönetilir. Şema değişince tipleri yeniden üretmek için `npm run gen:types` komutu **Supabase gelince** eklenecek (T35); şimdilik bu komut yok.
 6. Web paneli başlat:
    ```bash
    npm run dev -w apps/web
@@ -97,6 +97,7 @@ Telefon bilgisayara bağlanamazsa (okul ya da kurum ağlarında sık olur) tüne
 
 - **Windows'ta `nvm use` "exit status 1" ya da "Access is denied" veriyor:** Komut İstemi'ni **Yönetici olarak çalıştır** ve komutu orada tekrarla.
 - **Windows'ta `C:\Users\<kullanıcı-adın>\AppData\Local\nvm could not be found` hatası:** Kullanıcı adında Türkçe karakter (Ş, ü, ç…) varsa çıkar. nvm-windows'u kaldırıp yeniden kur ve kurulumda nvm klasörü olarak `C:\nvm`, Node.js klasörü olarak `C:\nvm4w\nodejs` seç; Türkçe karakter ve boşluk içermeyen bir yol olsun.
+- **macOS / Linux'ta `nvm: command not found`:** nvm kurulu değil ya da terminal onu yüklemiyor. [nvm kurulum adımlarını](https://github.com/nvm-sh/nvm#installing-and-updating) uygula, terminali kapatıp yeniden aç ve `nvm --version` ile kontrol et.
 
 Bir adımda takılırsan çözümü bu dosyaya PR ile ekle. README'nin amacı, projeyi ilk kez gören birinin ek yardım almadan kurabilmesi.
 
@@ -127,12 +128,13 @@ feature/CU-<clickup-id>-kisa-aciklama → PR → dev (squash) → release PR →
 
 | Ortam | Ne için? | Nasıl güncellenir? |
 |---|---|---|
-| Yerel | Geliştirme | `npm ci`, ortak `dev` Supabase projesine publishable key ile bağlanılır |
+| Yerel | Geliştirme | `npm ci`, ortak Supabase projesine publishable key ile bağlanılır |
 | PR önizlemesi | Birleştirmeden önce PO ve QA kontrolü | Her PR'da Vercel otomatik açar |
 | Test (`dev` dalı) | Ekibin birleştirilen işi birlikte denediği ortam | PR `dev`'e birleşince otomatik |
 | Demo (`main` dalı) | Program ekibine ve review'lara gösterilen sürüm | Release PR'ı `main`'e birleşince otomatik |
-| `dev` Supabase projesi | Ortak geliştirme veritabanı, yalnızca sentetik veri | `divizyon-veri`'de birleştirme sonrası migration otomatik |
-| `demo` Supabase projesi | Demo veritabanı | Program ekibi onayıyla |
+| Ortak Supabase projesi | Tek veritabanı: yerel, PR önizlemesi, test ve demo buna bağlanır; yalnızca sentetik veri | `divizyon-veri`'de birleştirme sonrası migration otomatik |
+
+Adresler ve ayrıntılar: [`docs/altyapi.md`](docs/altyapi.md).
 
 ## Bilinen hatalar ve teknik borç
 
@@ -150,7 +152,7 @@ Biçim: `- açıklama (CU-xxx)`
 | Product Owner | Şükran Akkaya (Epic 1), Edanur Koç (Epic 2), Aziz Eren Sekmen (Epic 3) |
 | DevOps | Kerem Şahin |
 | QA | Şule Gönüllü |
-| Developer | Zeynep Işık, Osman Şamil Erdem, Nursima Erkoç, Batuhan Ünlüler, Müslüme Bakım, Emine Tunç, Gözde Zeliha Gürbüz |
+| Developer | Zeynep Işık, Osman Şamil Erdem, Nursima Erkoç, Batuhan Ünlüler, Müslüme Bakım, Emine Tunç, Gözde Zeliha Gürbüz, Sueda Kurnaz |
 
 ## Repo düzeni
 

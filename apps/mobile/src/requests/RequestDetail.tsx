@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { KIM_GOREBILIR_SECENEKLERI } from '../constants/kim-gorebilir';
+import { KIM_GOREBILIR_SECENEKLERI } from './audience';
 import {
   TALEP_DURUMLARI,
   type TalepDetayi as TalepDetayiVerisi,
   type TalepDurumu,
-} from '../constants/taleplerim';
-import { tarihYaz } from '../utils/tarih';
+} from './my-requests';
+import { tarihYaz } from '../utils/format-date';
 
 type Props = {
   // null: talep yok ya da görme yetkisi yok. Asıl korumayı veritabanı (RLS, can_see_request) yapar;
@@ -18,7 +18,7 @@ type Props = {
   onGeri: () => void;
 };
 
-export default function TalepDetayi({ talep, durumlar = TALEP_DURUMLARI, onGeri }: Props) {
+export default function RequestDetail({ talep, durumlar = TALEP_DURUMLARI, onGeri }: Props) {
   if (talep === null) {
     return (
       <View style={styles.kapsayici}>

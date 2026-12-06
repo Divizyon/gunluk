@@ -1,0 +1,87 @@
+import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { IkincilButon } from './GirisBilesenleri';
+import { RENK } from './tema';
+
+type Tur = 'rol-yok' | 'yazma-izni-yok';
+
+const METINLER: Record<Tur, { baslik: string; aciklama: string }> = {
+  // Tasarım: Giris-Rol-Yok
+  'rol-yok': {
+    baslik: 'Hesabına henüz rol atanmamış',
+    aciklama:
+      'Giriş yaptın ama Günlük’ü kullanmak için bir rolün olması gerekiyor. Program ekibi rolünü tanımlayınca buradan devam edebilirsin.',
+  },
+  // Tasarım: Giris-Yazma-Izni-Yok
+  'yazma-izni-yok': {
+    baslik: 'Kayıt oluşturma katılımcılara açık',
+    aciklama:
+      'Hesabınla Günlük’e giriş yaptın ama yeni kayıt oluşturamazsın. Ekibinin kayıtlarını web panelinden takip edebilirsin.',
+  },
+};
+
+type Props = {
+  tur: Tur;
+  onCikis: () => void;
+};
+
+/**
+ * Girişten sonra izin yoksa gösterilen bilgilendirme ekranı.
+ * Örnek (10 · GNL-1.1-T2, AC1):
+ *   if (!(await izinVarMi('entries', 'create'))) return <IzinYokEkrani tur="yazma-izni-yok" onCikis={...} />;
+ */
+export default function IzinYokEkrani({ tur, onCikis }: Props) {
+  const metin = METINLER[tur];
+  return (
+    <SafeAreaView style={styles.ekran}>
+      <View style={styles.orta}>
+        <View style={styles.simge} />
+        <Text style={styles.baslik} accessibilityRole="header">
+          {metin.baslik}
+        </Text>
+        <Text style={styles.aciklama}>{metin.aciklama}</Text>
+      </View>
+      <IkincilButon baslik="Çıkış yap" onPress={onCikis} />
+      <Text style={styles.not}>Bir sorun olduğunu düşünüyorsan program ekibine yaz.</Text>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  ekran: {
+    flex: 1,
+    backgroundColor: RENK.zemin,
+    paddingHorizontal: 24,
+    paddingBottom: 24,
+  },
+  orta: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: 14,
+  },
+  simge: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: RENK.yumusak,
+  },
+  baslik: {
+    marginTop: 10,
+    fontSize: 26,
+    lineHeight: 32,
+    fontWeight: '700',
+    color: RENK.metin,
+  },
+  aciklama: {
+    fontSize: 15,
+    lineHeight: 23,
+    color: RENK.ikincil,
+  },
+  not: {
+    marginTop: 12,
+    fontSize: 14,
+    textAlign: 'center',
+    color: RENK.ikincil,
+  },
+});

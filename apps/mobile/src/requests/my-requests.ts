@@ -3,7 +3,7 @@
 // tablo ve Supabase istemcisi hazır olunca bu liste tablodan okunacak.
 // Örnek talepler SAHTE veridir; gerçek talepler GNL-2.6-T1 ile gelecek.
 
-import type { KimGorebilir } from './kim-gorebilir';
+import type { KimGorebilir } from './audience';
 
 export type TalepDurumKodu = 'open' | 'claimed' | 'answered' | 'closed' | 'cancelled';
 

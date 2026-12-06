@@ -14,15 +14,15 @@ Tablo [`altyapi.md`](altyapi.md) ve [README](../README.md#pipeline-ve-ortamlar) 
 
 | Ortam | Ne için | Veritabanı | Nasıl güncellenir | Hangi testler | Durum |
 |---|---|---|---|---|---|
-| Yerel | Geliştirme | `dev` Supabase | `npm run dev:web` / `npm run dev:mobile` (mobil: Expo Go ile QR) | Birim testleri, Playwright (web), elle ilk kontrol | Hazır |
-| PR önizlemesi (yalnızca web) | Birleştirmeden önce PO ve QA kontrolü | `dev` Supabase | Her PR'da Vercel otomatik açar, linki PR'a yorum olarak ekler | Web panelde senaryo ve keşif testi, PO kabul kontrolü | T15 bekliyor |
-| Test (`dev` dalı) | Birleşen işlerin birlikte denenmesi | `dev` Supabase | PR `dev`'e birleşince otomatik | Regresyon, rol / yetki testi, uçtan uca akışlar | T15 bekliyor |
-| Demo (`main` dalı) | Program ekibine ve review'lara gösterilen sürüm | `demo` Supabase | Release PR'ı `main`'e birleşince otomatik | Sunum öncesi kısa duman testi (giriş ve temel akış) | T15 bekliyor |
+| Yerel | Geliştirme | Ortak Supabase | `npm run dev:web` / `npm run dev:mobile` (mobil: Expo Go ile QR) | Birim testleri, Playwright (web), elle ilk kontrol | Hazır |
+| PR önizlemesi (yalnızca web) | Birleştirmeden önce PO ve QA kontrolü | Ortak Supabase | Her PR'da Vercel otomatik açar, linki PR'a yorum olarak ekler | Web panelde senaryo ve keşif testi, PO kabul kontrolü | Hazır |
+| Test (`dev` dalı) | Birleşen işlerin birlikte denenmesi | Ortak Supabase | PR `dev`'e birleşince otomatik | Regresyon, rol / yetki testi, uçtan uca akışlar | Hazır |
+| Demo (`main` dalı) | Program ekibine ve review'lara gösterilen sürüm | Ortak Supabase | Release PR'ı `main`'e birleşince otomatik | Sunum öncesi kısa duman testi (giriş ve temel akış) | Adres açık, henüz `main`'i göstermiyor |
 | Mobil test build'i (EAS) | Telefona kurulabilen test sürümü | T17'de belirlenecek | Tech Lead EAS'te tetikler | Gerçek cihazda mobil kontrol listesi, regresyon | T17 bekliyor |
 
-**Supabase projeleri:**
-- `dev`: ortak geliştirme veritabanı, yalnızca sentetik (sahte) veri. Yerel, PR önizlemesi ve Test ortamı buna bağlanır.
-- `demo`: demo veritabanı. Değişiklik program ekibinin onayıyla yapılır; testte buraya veri yazılmaz.
+**Supabase:** Tek ortak proje var (`divizyon-yazilim-gelisim`), yalnızca sentetik (sahte) veri. Yerel, PR önizlemesi, Test ve Demo aynı veritabanına bağlanır; ayrı bir `demo` projesi yok (5 Aralık kararı).
+
+Ortam adresleri [`altyapi.md`](altyapi.md) dosyasında.
 
 PR önizlemesi yalnızca web panel için vardır. Mobil değişiklikler birleşmeden önce yerelde Expo Go ile, birleştikten sonra EAS test build'inde denenir.
 
@@ -107,8 +107,8 @@ Test senaryoları [`test-senaryosu-sablonu.md`](test-senaryosu-sablonu.md) ile y
 ## 4. Test verisi
 
 - **Yalnızca sentetik (uydurma) veri** kullanılır; gerçek kişi verisi hiçbir ortamda kullanılmaz. Ekran görüntülerinde ve hata kayıtlarında da gerçek veri olmaz.
-- Testler `dev` Supabase projesindeki sentetik veriyle yapılır. Şema ve örnek veri `divizyon-veri` reposunda yönetilir.
-- `demo` Supabase'e test verisi yazılmaz.
+- Testler ortak Supabase projesindeki sentetik veriyle yapılır. Şema ve örnek veri `divizyon-veri` reposunda yönetilir.
+- Demo da aynı veritabanını kullandığı için testte yazılan veri demoda görünebilir. Nasıl ayrılacağı açık konu (aşağıdaki tabloya bak).
 
 ### Rol bazlı kurallar
 
@@ -200,13 +200,13 @@ Ekip README'deki [Ekip ve roller](../README.md#ekip-ve-roller) tablosundadır.
 | Konu | Durum | Karar veren |
 |---|---|---|
 | Birim test aracı | Seçilmedi; seçilince bu belgeye ve `package.json` `test` komutlarına eklenir | QA + Tech Lead |
-| Test ve demo ortam adresleri | T15'te yazılacak | DevOps |
+| Demo sırasında test verisinin görünmemesi | Tek ortak veritabanı var; test verisinin demodan nasıl ayrılacağına karar verilmedi | QA + PO |
 | Mobil test build'i linki ve hangi Supabase'e bağlanacağı | T17'de yazılacak | Tech Lead |
 | ClickUp Bug listesinin yeri ve bağlantısı | Liste açılınca bu belgeye bağlantı eklenir | QA |
 | README "Bilinen hatalar" bölümünün Bug listesine bağlanması (T30) | Ayrı PR ile yapılacak | QA |
 | GitHub `hata.yml` şablonu | Hatalar ClickUp'ta tutulduğu için kullanım şekli netleşmedi; ortam seçeneklerinde Mobil test build'i (EAS) yok | Tech Lead + QA |
 | Mobil otomasyon aracı | Şimdilik yok, mobil elle test edilir | QA + Tech Lead |
-| Her rol için sentetik test hesapları | `dev` Supabase'de hazırlanacak | QA + `divizyon-veri` sorumlusu |
+| Her rol için sentetik test hesapları | Ortak Supabase'de hazırlanacak | QA + `divizyon-veri` sorumlusu |
 
 ---
 

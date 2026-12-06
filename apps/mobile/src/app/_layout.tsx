@@ -1,0 +1,55 @@
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+
+import { RENK } from '../giris/tema';
+import { OturumSaglayici, useOturum } from '../oturum/OturumSaglayici';
+
+// Uygulamanın kökü. Oturum varsa uygulama ekranları, yoksa giriş ekranları açılır (Stack.Protected).
+// Yeni ekran ekleyen: oturum gerektiren route'u ilk Protected grubuna, girişten önce açılanı ikinciye yaz.
+export default function KokDuzen() {
+  return (
+    <OturumSaglayici>
+      <Gezinti />
+      <StatusBar style="dark" />
+    </OturumSaglayici>
+  );
+}
+
+function Gezinti() {
+  const { oturum, yukleniyor } = useOturum();
+
+  // Kayıtlı oturum telefondan okunurken giriş ekranı bir an görünüp kaybolmasın.
+  if (yukleniyor) {
+    return (
+      <View style={styles.yukleniyor}>
+        <ActivityIndicator color={RENK.metin} />
+      </View>
+    );
+  }
+
+  const girisVar = oturum !== null;
+
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: RENK.zemin } }}>
+      <Stack.Protected guard={girisVar}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="requests/index" />
+        <Stack.Screen name="requests/[id]" />
+      </Stack.Protected>
+      <Stack.Protected guard={!girisVar}>
+        <Stack.Screen name="giris/index" />
+        <Stack.Screen name="giris/kod" />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
+const styles = StyleSheet.create({
+  yukleniyor: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: RENK.zemin,
+  },
+});

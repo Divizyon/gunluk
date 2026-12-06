@@ -1,7 +1,7 @@
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { TALEP_DURUMLARI, type TalepDurumu, type TalepOzeti } from '../constants/taleplerim';
-import { tarihYaz } from '../utils/tarih';
+import { TALEP_DURUMLARI, type TalepDurumu, type TalepOzeti } from './my-requests';
+import { tarihYaz } from '../utils/format-date';
 
 type Props = {
   talepler: TalepOzeti[];
@@ -13,7 +13,7 @@ type Props = {
   onTalepSec?: (talep: TalepOzeti) => void;
 };
 
-export default function TaleplerimListesi({
+export default function MyRequestsList({
   talepler,
   durumlar = TALEP_DURUMLARI,
   onTalepOlustur,
