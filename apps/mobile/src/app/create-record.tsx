@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -10,8 +11,22 @@ import { izinVarMi } from '../oturum/izin';
 import { useOturum } from '../oturum/OturumSaglayici';
 import RecordForm from '../records/RecordForm';
 import RecordHeader from '../records/RecordHeader';
+import type { SaveResult } from '../records/record-rules';
+import { saveEntry } from '../records/save-entry';
+import { showToast } from '../ui/toast';
 
 type PermissionState = 'checking' | 'allowed' | 'denied' | 'error';
+
+// Kaydet: kaydı yazar; başarıda "Kaydedildi" der ve Akış'a döner, yeni kayıt listenin en üstünde görünür (AC5).
+// Hatada form açık kalır, metin korunur (AC6).
+async function handleSave(record: Parameters<typeof saveEntry>[0]): Promise<SaveResult> {
+  const result = await saveEntry(record);
+  if (result.ok) {
+    showToast('Kaydedildi');
+    router.dismissTo('/');
+  }
+  return result;
+}
 
 // Native başlık kapalı; kapat (X) düğmeli kendi başlığımızı çiziyoruz (üst güvenli alan bir kez uygulanır; alt boşluğu RecordForm yönetir).
 function Frame({ children }: { children: ReactNode }) {
@@ -80,7 +95,7 @@ export default function CreateRecordScreen() {
 
   return (
     <Frame>
-      <RecordForm />
+      <RecordForm onSave={handleSave} />
     </Frame>
   );
 }
