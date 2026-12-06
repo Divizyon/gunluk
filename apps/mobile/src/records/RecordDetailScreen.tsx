@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import type { RecordDetail } from './record-types';
-import { KIND_LABELS, formatProgramDay, formatRecordDate } from './record-labels';
+import { KIND_LABELS, formatEditedAt, formatProgramDay, formatRecordDate } from './record-labels';
 import { fetchRecord } from './record-detail-query';
 
 type Props = {
@@ -94,6 +94,11 @@ export default function RecordDetailScreen({ recordId }: Props) {
       <View style={styles.tags}>
         <Text style={styles.tag}>{KIND_LABELS[record.kind]}</Text>
       </View>
+
+      {/* 32 · GNL-1.12-T3 (AC4): düzenlenen kayıtta etiket ve son düzenleme zamanı. */}
+      {record.editedAt ? (
+        <Text style={styles.secondary}>Düzenlendi · {formatEditedAt(record.editedAt)}</Text>
+      ) : null}
 
       <Text style={styles.body} selectable>
         {record.body}

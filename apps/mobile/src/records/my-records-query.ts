@@ -24,9 +24,16 @@ export type RecordRow = {
   created_at: string;
   kind: RecordKind;
   body: string;
+  /** divizyon-veri #91 (GNL-1.12-T1) ile gelir; o migration dev'e uygulanana kadar satırda yok. */
+  edited_at?: string | null;
 };
 
-export const RECORD_COLUMNS = 'id, created_at, kind, body';
+/**
+ * Tüm kolonlar: edited_at (#91) dev'e uygulanınca kendiliğinden gelir, öncesinde sorgu hata vermez.
+ * Açık liste ('id, created_at, kind, body, edited_at') kolon dev'de yokken 42703 ile düşer; #91 dev'e
+ * uygulandıktan sonra açık listeye dönülebilir.
+ */
+export const RECORD_COLUMNS: string = '*';
 
 /** Türkiye 2016'dan beri yaz saati uygulamıyor: İstanbul her zaman UTC+3. */
 const ISTANBUL_OFFSET_MS = 3 * 60 * 60 * 1000;
@@ -53,6 +60,7 @@ export function toSummary(row: RecordRow): RecordSummary {
     programDay: null,
     kind: row.kind,
     body: row.body,
+    editedAt: row.edited_at ?? null,
   };
 }
 
