@@ -6,12 +6,7 @@ import {
   VARSAYILAN_KIM_GOREBILIR,
   type KimGorebilir,
 } from './audience';
-import {
-  ACIKLAMA_EN_FAZLA,
-  BASLIK_EN_FAZLA,
-  TALEP_TURLERI,
-  type TalepTuru,
-} from './request-types';
+import { ACIKLAMA_EN_FAZLA, BASLIK_EN_FAZLA, type TalepTuru } from './request-types';
 
 export type YeniTalep = {
   turId: string;
@@ -22,13 +17,13 @@ export type YeniTalep = {
 };
 
 type Props = {
-  // Tür listesi dışarıdan verilebilir; tablo hazır olunca gerçek liste buradan geçecek.
-  turler?: TalepTuru[];
+  // Tür ve alt tür listesi tablodan okunup verilir (request-types-query.ts).
+  turler: TalepTuru[];
   // Kaydetme işlemi (GNL-2.1-T2) henüz yok; formu kullanan yer bu fonksiyonu verir.
   onGonder: (talep: YeniTalep) => void;
 };
 
-export default function RequestForm({ turler = TALEP_TURLERI, onGonder }: Props) {
+export default function RequestForm({ turler, onGonder }: Props) {
   const [turId, setTurId] = useState<string | null>(null);
   const [altTurId, setAltTurId] = useState<string | null>(null);
   const [baslik, setBaslik] = useState('');

@@ -1,15 +1,14 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { UYGULAMA_ADI } from '@gunluk/shared';
 
-import CikisOnayi from '../giris/CikisOnayi';
-import { IkincilButon } from '../giris/GirisBilesenleri';
-import { RENK } from '../giris/tema';
-import { useOturum } from '../oturum/OturumSaglayici';
+import CikisOnayi from '../../giris/CikisOnayi';
+import { IkincilButon } from '../../giris/GirisBilesenleri';
+import { RENK } from '../../giris/tema';
+import { useOturum } from '../../oturum/OturumSaglayici';
 
-// GEÇİCİ ANA EKRAN: girişin çalıştığını göstermek için. Asıl ana ekran ve "Kayıt oluştur"
+// Kayıtlar sekmesi (alt sekme çubuğu: (tabs)/_layout.tsx). GEÇİCİ ANA EKRAN: girişin çalıştığını göstermek için. Asıl ana ekran ve "Kayıt oluştur"
 // butonu 10 · GNL-1.1-T2'de (Şamil) gelir; çıkış Profil ekranına taşınınca bu dosya değişir.
 export default function AnaEkran() {
   const { kullanici, cikisYap } = useOturum();
@@ -23,8 +22,6 @@ export default function AnaEkran() {
         </Text>
         <Text style={styles.metin}>Giriş yaptın: {kullanici?.email}</Text>
       </View>
-      {/* GEÇİCİ: talep ekranlarına giriş. Asıl yer Talepler sekmesi; gezinme kurulunca kalkar. */}
-      <IkincilButon baslik="Yeni talep" onPress={() => router.push('/requests/new')} />
       <IkincilButon baslik="Çıkış yap" tehlikeli onPress={() => setCikisAcik(true)} />
       <CikisOnayi
         gorunur={cikisAcik}

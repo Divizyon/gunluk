@@ -33,8 +33,8 @@ function Gezinti() {
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: RENK.zemin } }}>
       <Stack.Protected guard={girisVar}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="requests/new" />
+        {/* Alt sekme çubuğu: Kayıtlar ve Talepler ((tabs)/_layout.tsx) */}
+        <Stack.Screen name="(tabs)" />
       </Stack.Protected>
       <Stack.Protected guard={!girisVar}>
         <Stack.Screen name="giris/index" />
