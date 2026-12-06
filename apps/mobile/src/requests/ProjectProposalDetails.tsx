@@ -5,17 +5,17 @@ import { isProjectProposal, PROJECT_PROPOSAL_FIELDS, type ProjectProposal } from
 
 type Props = {
   /** Talebin türü (request_types.code). Proje önerisi değilse bölüm hiç çizilmez. */
-  requestTypeId: string;
+  requestTypeCode: string;
   /** fetchProjectProposal'ın sonucu; henüz yüklenmediyse ya da satır yoksa null. */
   proposal: ProjectProposal | null;
 };
 
 // 22 · GNL-2.3-T3 · Talep detayındaki "Proje önerisi" bölümü.
 // Detay ekranı (18 · GNL-2.6-T3) bu bileşeni açıklamanın altına ekler:
-//   <ProjectProposalDetails requestTypeId={talep.typeId} proposal={proposal} />
+//   <ProjectProposalDetails requestTypeCode={talep.typeCode} proposal={proposal} />
 // Diğer türlerde ve alanlar yokken hiçbir şey göstermez (AC4, "Dikkat" maddesi).
-export default function ProjectProposalDetails({ requestTypeId, proposal }: Props) {
-  if (!isProjectProposal(requestTypeId) || proposal === null) {
+export default function ProjectProposalDetails({ requestTypeCode, proposal }: Props) {
+  if (!isProjectProposal(requestTypeCode) || proposal === null) {
     return null;
   }
 

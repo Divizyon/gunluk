@@ -5,8 +5,11 @@
 
 import { supabase } from '../lib/supabase';
 
-/** Proje önerisi türünün kodu (gunluk.request_types.code; request-types.ts'teki id ile aynı). */
-export const PROJECT_PROPOSAL_TYPE_ID = 'project_proposal';
+/**
+ * Proje önerisi türünün kodu (gunluk.request_types.code; formda RequestType.code).
+ * Tür id'si uuid'dir ve ortama göre değişir; türe özel davranış her zaman koda bakar.
+ */
+export const PROJECT_PROPOSAL_TYPE_CODE = 'project_proposal';
 
 /** Proje önerisinin dört alanı. Dördü de zorunlu, en fazla 500 karakter (veritabanı kısıtı). */
 export type ProjectProposal = {
@@ -35,8 +38,8 @@ type ProjectProposalRow = {
 const PROJECT_PROPOSAL_COLUMNS = 'problem, target_audience, why_now, team_need';
 
 /** Bölüm yalnız proje önerisi türünde gösterilir ("Diğer türdeki taleplerde bu bölüm görünmesin"). */
-export function isProjectProposal(requestTypeId: string): boolean {
-  return requestTypeId === PROJECT_PROPOSAL_TYPE_ID;
+export function isProjectProposal(requestTypeCode: string | null | undefined): boolean {
+  return requestTypeCode === PROJECT_PROPOSAL_TYPE_CODE;
 }
 
 export function toProjectProposal(row: ProjectProposalRow): ProjectProposal {
