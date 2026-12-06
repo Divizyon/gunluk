@@ -19,6 +19,9 @@ export default function MyRecordsScreen({ onSelectRecord, onCreateRecord }: Prop
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>('loading');
   const [pageLoading, setPageLoading] = useState(false);
+  // Sonraki sayfa yüklenemezse listenin altında "Tekrar dene" gösterilir. Kullanıcı listenin sonundaysa
+  // liste değişmediği için onEndReached bir daha tetiklenmez; yeniden deneme bu butonla yapılır.
+  const [pageError, setPageError] = useState(false);
   // onEndReached art arda tetiklenebildiği için aynı sayfanın iki kez istenmesini engeller.
   const requestInFlight = useRef(false);
 
@@ -55,13 +58,15 @@ export default function MyRecordsScreen({ onSelectRecord, onCreateRecord }: Prop
     }
     requestInFlight.current = true;
     setPageLoading(true);
+    setPageError(false);
     try {
       const page = await fetchMyRecords({ cursor: nextCursor });
       setRecords((previous) => [...previous, ...page.records]);
       setNextCursor(page.nextCursor);
     } catch (error) {
-      // Liste ekranda kalır; kullanıcı tekrar aşağı kaydırınca yeniden denenir.
+      // Yüklenen kayıtlar ekranda kalır; altta hata ve "Tekrar dene" çıkar.
       console.error('Kayıtlarım sonraki sayfa yüklenemedi', error);
+      setPageError(true);
     } finally {
       requestInFlight.current = false;
       setPageLoading(false);
@@ -105,7 +110,24 @@ export default function MyRecordsScreen({ onSelectRecord, onCreateRecord }: Prop
       ItemSeparatorComponent={Separator}
       onEndReached={loadNextPage}
       onEndReachedThreshold={0.5}
-      ListFooterComponent={pageLoading ? <ActivityIndicator style={styles.footerLoading} /> : undefined}
+      ListFooterComponent={
+        pageLoading ? (
+          <ActivityIndicator style={styles.footerLoading} />
+        ) : pageError ? (
+          <View style={styles.footerError}>
+            <Text style={styles.footerErrorText}>Kayıtlar yüklenemedi</Text>
+            <Pressable
+              onPress={() => void loadNextPage()}
+              accessibilityRole="button"
+              accessibilityLabel="Kayıtlar yüklenemedi, tekrar dene"
+              hitSlop={8}
+              style={styles.footerRetry}
+            >
+              <Text style={styles.retryText}>Tekrar dene</Text>
+            </Pressable>
+          </View>
+        ) : undefined
+      }
     />
   );
 }
@@ -123,6 +145,22 @@ const styles = StyleSheet.create({
   },
   footerLoading: {
     marginVertical: 16,
+  },
+  footerError: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginVertical: 8,
+  },
+  footerErrorText: {
+    fontSize: 15,
+    color: '#2b2f36',
+  },
+  // Dokunma alanı en az 44 px: 12 + 20 + 12.
+  footerRetry: {
+    paddingVertical: 12,
+    paddingHorizontal: 8,
   },
   center: {
     flex: 1,
@@ -143,6 +181,7 @@ const styles = StyleSheet.create({
   },
   retryText: {
     fontSize: 15,
+    lineHeight: 20,
     fontWeight: '600',
     color: '#1c1f24',
   },

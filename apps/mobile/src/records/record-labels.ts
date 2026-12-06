@@ -1,13 +1,15 @@
 import type { RecordKind } from './record-types';
 
-// Etiket metinleri: tür divizyon-veri gunluk.entry_kind yorumlarından (Günün işi, Deneyim, Kazanım).
-// Etiketin görsel bileşenini 24 · GNL-1.3-T3 yapacak; bu harita o task'a kadar kartın düz metin
-// göstermesi içindir. Görünürlük etiketi yok: PO revizyonu (6 Aralık, GNL-1.8 AC3) kartta kapsam
-// etiketi istemiyor.
+// Etiket metinleri GNL-1.3'teki beş tür adıyla aynı: kayıt formundaki tür seçimi de bu adları kullanıyor
+// (record-kinds.ts, #48 zinciri). Etiketin görsel bileşenini 24 · GNL-1.3-T3 yapacak; bu harita o task'a kadar
+// kartın düz metin göstermesi içindir. Görünürlük etiketi yok: PO revizyonu (6 Aralık, GNL-1.8 AC3) kartta
+// kapsam etiketi istemiyor.
 export const KIND_LABELS: Record<RecordKind, string> = {
-  work_done: 'Günün işi',
+  work_done: 'Yapılan iş',
   experience: 'Deneyim',
-  learning: 'Kazanım',
+  interaction: 'Etkileşim',
+  memory: 'Anı',
+  learning: 'Öğrenme',
 };
 
 
