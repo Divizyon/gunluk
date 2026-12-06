@@ -86,7 +86,7 @@ Push protection, GitHub'a anahtar içeren push'u çoğunlukla **daha push sıras
 | Dependabot güvenlik uyarısı | Repo → **Security → Dependabot** | Dependabot düzeltme PR'ı açtıysa önce o birleştirilir. Açamadıysa nedenine bakılır (aşağıdaki örnek) |
 | Secret scanning uyarısı | Repo → **Security → Secret scanning** | Bölüm 3'teki adımlar uygulanır, sonra uyarı kapatılır |
 
-**Açık uyarı: `minimatch` (orta seviye).** Açık sürüm bizim değil, Expo'nun kullandığı bir paketin içinde (`expo` → `@expo/fingerprint` → `minimatch` 10.x). Düzeltme 11. sürümde, ama Expo eski sürümü sabitlediği için Dependabot güncelleyemiyor. Paket yalnızca build sırasında çalışıyor, kullanıcıdan gelen veriyi işlemiyor; risk düşük. Expo güncellendiğinde uyarı kendiliğinden kapanır.
+**Açık uyarılar: `minimatch` (üç uyarı: 2 orta, 1 düşük).** Üçü de aynı pakette ve aynı sebepten. Açık sürüm bizim değil, Expo'nun kullandığı bir paketin içinde (`expo` → `@expo/fingerprint` → `minimatch` 10.x). Düzeltmeler 11. sürümde, ama Expo eski sürümü sabitlediği için Dependabot güncelleyemiyor. Paket yalnızca build sırasında çalışıyor, kullanıcıdan gelen veriyi işlemiyor; risk düşük. Expo güncellendiğinde uyarılar kendiliğinden kapanır. Aynı paketten yeni bir uyarı gelirse karar aynıdır; başka bir paketten gelirse ayrıca bakılır.
 
 ## 5. GitHub tarafında kurulu olanlar
 
