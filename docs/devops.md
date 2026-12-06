@@ -66,12 +66,12 @@ Gizli olan değerler [`ortam-degiskenleri.md`](ortam-degiskenleri.md) tablosunda
 
 **Sıra önemli:** eski anahtar, yenisi her yerde çalışmadan iptal edilmez; yoksa uygulama kapanır.
 
-1. **Haber ver.** Tech Lead'e ve DevOps'a hemen yaz: ne sızdı, nereye, ne zaman. Supabase projesi Divizyon'un diğer ürünleriyle ortak olduğu için Supabase anahtarı sızdıysa projeyi yöneten Program İzleme Tech Lead'ine de haber ver.
-2. **Yeni anahtarı üret.** Supabase → `divizyon-yazilim-gelisim` projesi → **Settings → API Keys** → yeni bir secret key oluştur. Yeni anahtar eskisinin yanına eklenir; eskisi bu adımda çalışmaya devam eder. SMTP şifresi sızdıysa SMTP sağlayıcısında yeni şifre üret.
+1. **Haber ver.** Tech Lead'e ve DevOps'a hemen yaz: ne sızdı, nereye, ne zaman. Supabase projesi Divizyon'un diğer ürünleriyle ortak olduğu için Supabase anahtarı sızdıysa projede yönetici (Owner ya da Admin) yetkisi olan kişiye de haber ver.
+2. **Yeni anahtarı üret.** Supabase → `divizyon-yazilim-gelisim` projesi → **Settings → API Keys** → yeni bir secret key oluştur. Bu adım Supabase'de yönetici yetkisi isteyebilir; yetkin yoksa (Developer rolü) yönetici yetkisi olan kişiden yapmasını iste. Yeni anahtar eskisinin yanına eklenir; eskisi bu adımda çalışmaya devam eder. SMTP şifresi sızdıysa SMTP sağlayıcısında yeni şifre üret.
 3. **Yeni anahtarı yerine koy.** `SUPABASE_SECRET_KEY` için Vercel → **gunluk** → **Settings → Environment Variables** → Preview ve Production'daki değeri güncelle (ikisi de aynı projeye bağlı olduğu için değer aynıdır). SMTP şifresi için Supabase → **Authentication → SMTP**.
 4. **Yeniden deploy et.** Vercel değişkeni yalnızca yeni yayınlarda okur: **Deployments**'ta Preview ve Production'ın son yayınının sağındaki **⋮** menüsünden **Redeploy**.
 5. **Çalıştığını kontrol et.** Uygulama açılıyor, giriş çalışıyor.
-6. **Eski anahtarı iptal et.** Supabase → **Settings → API Keys**'te eski secret key'i sil. Silme geri alınamaz; o yüzden 5. adım bitmeden yapılmaz.
+6. **Eski anahtarı iptal et.** Supabase → **Settings → API Keys**'te eski secret key'i sil (2. adımdaki gibi yönetici yetkisi isteyebilir). Silme geri alınamaz; o yüzden 5. adım bitmeden yapılmaz.
 7. **Kayıt düş.** Ne sızdı, ne zaman fark edildi, ne yapıldı. ClickUp'ta kısa bir kayıt aç.
 
 > Henüz denenmedi: `SUPABASE_SECRET_KEY` henüz Vercel'e eklenmedi, çünkü onu kullanan sunucu kodu yok (T16). Eklenince ekran adları bir kez doğrulanacak. Proje ortak olduğu için deneme amacıyla anahtar silinmez.
