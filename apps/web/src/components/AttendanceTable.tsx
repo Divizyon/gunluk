@@ -1,0 +1,54 @@
+import { type AttendanceGrid, formatDayLabel } from "@/lib/attendance-grid";
+import styles from "./AttendanceTable.module.css";
+
+// Katılım tablosu (GNL-3.4 AC2, AC3): satırlarda katılımcı ve ekip, sütunlarda program günleri.
+// Kayıt var: dolu işaret; kayıt yok: boş işaret; o gün ekipte değil: işaretsiz.
+export default function AttendanceTable({ grid }: { grid: AttendanceGrid }) {
+  return (
+    <div className={styles.scroll}>
+      <table className={styles.table}>
+        <thead>
+          <tr>
+            <th scope="col" className={styles.person}>
+              Katılımcı
+            </th>
+            <th scope="col">Ekip</th>
+            {grid.days.map((day) => (
+              <th scope="col" key={day} className={styles.day}>
+                <time dateTime={day}>{formatDayLabel(day)}</time>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {grid.rows.map((row) => (
+            <tr key={row.key}>
+              <th scope="row" className={styles.person}>
+                {row.name}
+              </th>
+              <td>{row.squadName}</td>
+              {row.cells.map((cell, i) => (
+                <td key={grid.days[i]} className={styles.cell}>
+                  <Mark value={cell} day={grid.days[i]} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Mark({ value, day }: { value: boolean | null; day: string }) {
+  if (value === null) {
+    return <span className={styles.none} aria-label={`${formatDayLabel(day)}: ekipte değil`} />;
+  }
+  return (
+    <span
+      className={value ? styles.filled : styles.empty}
+      role="img"
+      aria-label={`${formatDayLabel(day)}: ${value ? "kayıt var" : "kayıt yok"}`}
+    />
+  );
+}
