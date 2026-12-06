@@ -1,6 +1,7 @@
 // GEÇİCİ TİPLER: veritabanından üretilen tipler @gunluk/shared'e gelince (T35) bu dosya onlara bağlanır.
-// Değerler divizyon-veri migration'larından: gunluk.entry_kind (20261208130200_gunluk_kayit) ve
-// gunluk.entry_visibility (20261209010000_gunluk_kayit_gorunurluk, PO revizyonu 5 Aralık).
+// Değerler divizyon-veri migration'larından: gunluk.entry_kind (20261208130200_gunluk_kayit).
+// Görünürlük yok: PO revizyonu (6 Aralık, GNL-1.8) ile kişi/squad kapsamı kaldırıldı, programa kayıtlı
+// herkes her kaydı görür; kartta kapsam etiketi gösterilmez.
 // Kod adları İngilizce olduğu için veritabanı değerleri olduğu gibi kullanılır; ekrandaki Türkçe
 // etiketler ayrı bir haritada durur.
 
@@ -9,10 +10,6 @@ import type { ImageSourcePropType } from 'react-native';
 /** Günün işi, Deneyim, Kazanım */
 export const RECORD_KINDS = ['work_done', 'experience', 'learning'] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
-
-/** Kişi bazında, Squad bazında, Program */
-export const RECORD_VISIBILITIES = ['people', 'squad', 'program'] as const;
-export type RecordVisibility = (typeof RECORD_VISIBILITIES)[number];
 
 /** Kayıtlarım listesinde bir kartın ihtiyaç duyduğu alanlar. */
 export type RecordSummary = {
@@ -24,7 +21,6 @@ export type RecordSummary = {
   /** Program günü sırası; program dışı günde null. */
   programDay: number | null;
   kind: RecordKind;
-  visibility: RecordVisibility;
   body: string;
 };
 

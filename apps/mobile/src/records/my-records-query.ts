@@ -9,29 +9,24 @@
 //   deleted_at (GNL-1.13): gelince .is('deleted_at', null) eklenir.
 
 import { supabase } from '../lib/supabase';
-import {
-  RECORD_KINDS,
-  RECORD_VISIBILITIES,
-  type RecordKind,
-  type RecordPage,
-  type RecordSummary,
-  type RecordVisibility,
-} from './record-types';
+import { RECORD_KINDS, type RecordKind, type RecordPage, type RecordSummary } from './record-types';
 import { createCursor, cursorFilter } from './my-records-cursor';
 
 /** Bir sayfadaki kayıt sayısı (GNL-1.10 AC6). */
 export const PAGE_SIZE = 50;
 
-/** gunluk.entries'ten okunan sütunlar (K-09). */
+/**
+ * gunluk.entries'ten okunan sütunlar (K-09). visibility bilerek yok: PO revizyonuyla (6 Aralık)
+ * kolon kaldırılıyor; seçilmediği için sorgu migration'dan önce de sonra da çalışır.
+ */
 export type RecordRow = {
   id: string;
   created_at: string;
   kind: RecordKind;
-  visibility: RecordVisibility;
   body: string;
 };
 
-export const RECORD_COLUMNS = 'id, created_at, kind, visibility, body';
+export const RECORD_COLUMNS = 'id, created_at, kind, body';
 
 /** Türkiye 2016'dan beri yaz saati uygulamıyor: İstanbul her zaman UTC+3. */
 const ISTANBUL_OFFSET_MS = 3 * 60 * 60 * 1000;
@@ -47,8 +42,8 @@ export function istanbulDate(timestamp: string): string {
 
 export function toSummary(row: RecordRow): RecordSummary {
   // Veritabanına yeni bir değer eklenip burası güncellenmezse kart boş kalmasın, hata görünsün.
-  if (!RECORD_KINDS.includes(row.kind) || !RECORD_VISIBILITIES.includes(row.visibility)) {
-    throw new Error(`Bilinmeyen kayıt değeri: ${row.kind} / ${row.visibility}`);
+  if (!RECORD_KINDS.includes(row.kind)) {
+    throw new Error(`Bilinmeyen kayıt türü: ${row.kind}`);
   }
   return {
     id: row.id,
@@ -57,7 +52,6 @@ export function toSummary(row: RecordRow): RecordSummary {
     // Program günü sırası ortak veride program günleri gelince eklenecek (GNL-1.2); şimdilik gösterilmez.
     programDay: null,
     kind: row.kind,
-    visibility: row.visibility,
     body: row.body,
   };
 }
