@@ -1,0 +1,57 @@
+/* Gün sayısı arttıkça tablo yatayda kayar; sayfa taşmaz. */
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.table th,
+.table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid #e5e5e5;
+  white-space: nowrap;
+}
+
+.table thead th {
+  font-weight: 600;
+}
+
+.person {
+  font-weight: 400;
+}
+
+.table thead .person {
+  font-weight: 600;
+}
+
+.day,
+.cell {
+  text-align: center;
+}
+
+.filled,
+.empty {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+/* Dolu: kayıt var. Boş: kayıt yok (yalnız çerçeve). Renk dışında doluluk farkıyla da ayrılır. */
+.filled {
+  background: #1c1f24;
+}
+
+.empty {
+  border: 2px solid #8a8f98;
+}
+
+.none {
+  display: inline-block;
+  width: 14px;
+}
