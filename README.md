@@ -12,7 +12,7 @@ Divizyon Yazılım Disiplini Gelişim Programı 2026–2027 · Squad 01
 |---|---|
 | **Olgunluk** | Hedef: S4 Demo ürün (temel akış uçtan uca çalışıyor). Şu an: kurulum aşaması, 1. iterasyon |
 | **Demo ortamı** | https://gunluk.divizyon.dev · web panel, Vercel'de. Henüz `main`'i göstermiyor; ayrıntı [`docs/altyapi.md`](docs/altyapi.md) |
-| **Mobil test build'i** | `<EAS build linki>` · T17 tamamlanınca buraya yazılır |
+| **Mobil test build'i** | Android: [EAS build listesi](https://expo.dev/accounts/divizyon-yazilim-gelisim-programi/projects/gunluk/builds) · ayrıntı [`docs/altyapi.md`](docs/altyapi.md). iOS henüz yok |
 | **Lisans** | MIT |
 
 ## Teknolojiler
