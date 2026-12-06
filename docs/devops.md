@@ -10,7 +10,7 @@ Deploy için elle bir şey yapılmaz; **birleştirme deploy'u başlatır.**
 
 | Ne olunca | Ne olur | Nerede görülür |
 |---|---|---|
-| PR açılınca ya da PR'a push gelince | Vercel o PR için bir önizleme kurar | PR'daki Vercel yorumu ve **Vercel** kontrolü |
+| PR açılınca ya da PR'a push gelince | Vercel yayın yapmaz: PR önizlemesi 6 Aralık'ta kapatıldı (günlük 100 yayın sınırı, [`apps/web/vercel.json`](../apps/web/vercel.json)) | — |
 | PR `dev`'e birleşince | Test ortamı güncellenir | Test adresi ([`altyapi.md`](altyapi.md)) |
 | Release PR'ı (`dev` → `main`) birleşince | Demo güncellenir (Vercel'de "Production") | Demo adresi ([`altyapi.md`](altyapi.md)) |
 | Mobil | EAS ile build alınır | **T17 ile eklenecek** |
