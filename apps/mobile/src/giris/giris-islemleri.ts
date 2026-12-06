@@ -16,7 +16,7 @@ export const TEKRAR_GONDERME_SANIYE = 60;
  * E-postayla gelen giriş kodunun hane sayısı. Supabase Auth'taki "Email OTP Length" ayarıyla aynı olmalı;
  * karar: kod 8 haneli (tasarımdaki 6 haneli ekranlar buna göre güncellenecek).
  */
-export const KOD_UZUNLUGU = 8;
+export const CODE_LENGTH = 8;
 
 function hatayiCevir(hata: unknown, islem: string): GirisHatasi {
   console.error(`Giriş: ${islem} başarısız`, hata);
@@ -45,7 +45,7 @@ function hatayiCevir(hata: unknown, islem: string): GirisHatasi {
 }
 
 /**
- * E-postaya giriş kodu gönderir (hane sayısı: KOD_UZUNLUGU). Kayıtlı olmayan e-posta için hesap açılmaz (shouldCreateUser: false);
+ * E-postaya giriş kodu gönderir (hane sayısı: CODE_LENGTH). Kayıtlı olmayan e-posta için hesap açılmaz (shouldCreateUser: false);
  * hesaplar ortak girişte program ekibi tarafından açılır.
  */
 export async function kodGonder(eposta: string): Promise<GirisSonucu> {

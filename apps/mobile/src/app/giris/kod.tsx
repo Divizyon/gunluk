@@ -17,7 +17,7 @@ import type { GirisHatasi } from '../../giris/giris-islemleri';
 import {
   TEKRAR_GONDERME_SANIYE,
   epostayiGizle,
-  KOD_UZUNLUGU,
+  CODE_LENGTH,
   kodGonder,
   koduDogrula,
 } from '../../giris/giris-islemleri';
@@ -70,7 +70,7 @@ export default function KodEkrani() {
     }
   }
 
-  const kodTamam = kod.length === KOD_UZUNLUGU;
+  const kodTamam = kod.length === CODE_LENGTH;
   const kodHatali = hata === 'gecersiz-kod' || hata === 'bilinmeyen';
 
   return (
@@ -94,7 +94,7 @@ export default function KodEkrani() {
             Kodu gir
           </Text>
           <Text style={s.aciklama}>
-            <Text style={styles.kalin}>{epostayiGizle(eposta)}</Text> adresine {KOD_UZUNLUGU} haneli bir
+            <Text style={styles.kalin}>{epostayiGizle(eposta)}</Text> adresine {CODE_LENGTH} haneli bir
             kod gönderdik.
           </Text>
 
@@ -108,12 +108,12 @@ export default function KodEkrani() {
           ) : null}
 
           <Text style={s.etiket} nativeID="kod-etiketi">
-            {KOD_UZUNLUGU} haneli kod
+            {CODE_LENGTH} haneli kod
           </Text>
           <TextInput
             value={kod}
             onChangeText={(metin) => {
-              const rakamlar = metin.replace(/\D/g, '').slice(0, KOD_UZUNLUGU);
+              const rakamlar = metin.replace(/\D/g, '').slice(0, CODE_LENGTH);
               setKod(rakamlar);
               if (hata) setHata(null);
             }}
@@ -121,7 +121,7 @@ export default function KodEkrani() {
             keyboardType="number-pad"
             textContentType="oneTimeCode"
             autoComplete="one-time-code"
-            maxLength={KOD_UZUNLUGU}
+            maxLength={CODE_LENGTH}
             autoFocus
             editable={!dogrulaniyor}
             accessibilityLabelledBy="kod-etiketi"

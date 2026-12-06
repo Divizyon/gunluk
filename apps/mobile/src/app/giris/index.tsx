@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AlanHatasi, AnaButon, UyariKutusu, girisStilleri as s } from '../../giris/GirisBilesenleri';
 import type { GirisHatasi } from '../../giris/giris-islemleri';
-import { epostaGecerliMi, KOD_UZUNLUGU, kodGonder } from '../../giris/giris-islemleri';
+import { epostaGecerliMi, CODE_LENGTH, kodGonder } from '../../giris/giris-islemleri';
 import { RENK } from '../../giris/tema';
 
 // 40 · Giriş ekranı, adım 1: e-posta. Tasarım: Giris-Eposta, -Dolu, -Gonderiliyor, -Kayitsiz, Giris-Baglanti-Yok.
@@ -55,7 +55,7 @@ export default function EpostaEkrani() {
             Giriş yap
           </Text>
           <Text style={s.aciklama}>
-            Divizyon’a kayıtlı e-posta adresini yaz. Sana {KOD_UZUNLUGU} haneli bir kod gönderelim.
+            Divizyon’a kayıtlı e-posta adresini yaz. Sana {CODE_LENGTH} haneli bir kod gönderelim.
           </Text>
 
           <Text style={s.etiket} nativeID="eposta-etiketi">
