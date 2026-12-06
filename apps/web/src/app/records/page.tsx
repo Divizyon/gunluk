@@ -1,26 +1,26 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import ErisimYok from "@/components/AccessDenied";
-import { kayitlarErisiminiDenetle } from "@/lib/panel-access";
+import AccessDenied from "@/components/AccessDenied";
+import { checkRecordsAccess } from "@/lib/panel-access";
 
 export const metadata: Metadata = {
   title: "Kayıtlar",
 };
 
 // Oturum isteğe bağlı olduğu için yetki kontrolü Suspense içinde yapılır (cacheComponents).
-export default function KayitlarPage() {
+export default function RecordsPage() {
   return (
     <Suspense fallback={<p>Yükleniyor…</p>}>
-      <KayitlarIcerigi />
+      <RecordsContent />
     </Suspense>
   );
 }
 
-async function KayitlarIcerigi() {
-  const erisim = await kayitlarErisiminiDenetle();
+async function RecordsContent() {
+  const access = await checkRecordsAccess();
 
-  if (erisim.durum === "yetkisiz") {
-    return <ErisimYok />;
+  if (access.status === "denied") {
+    return <AccessDenied />;
   }
 
   // Listeleme GNL-3.1'in sonraki task'larında gelecek.

@@ -2,13 +2,13 @@ import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { supabaseAyarlari } from "./env";
+import { getSupabaseEnv } from "./env";
 
 // Sunucu bileşenleri, Server Function'lar ve Route Handler'lar için Supabase istemcisi.
 // Her istekte yeni istemci oluşturulur; istekler arasında paylaşılmaz.
 export async function createClient() {
   const cookieStore = await cookies();
-  const { url, publishableKey } = supabaseAyarlari();
+  const { url, publishableKey } = getSupabaseEnv();
 
   return createServerClient(url, publishableKey, {
     cookies: {
