@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
 import { OturumSaglayici, useOturum } from '../oturum/OturumSaglayici';
+import ToastHost from '../ui/ToastHost';
 
 // Uygulamanın kökü. Oturum varsa uygulama ekranları, yoksa giriş ekranları açılır (Stack.Protected).
 // Yeni ekran ekleyen: oturum gerektiren route'u ilk Protected grubuna, girişten önce açılanı ikinciye yaz.
@@ -11,6 +12,7 @@ export default function KokDuzen() {
   return (
     <OturumSaglayici>
       <Gezinti />
+      <ToastHost />
       <StatusBar style="dark" />
     </OturumSaglayici>
   );

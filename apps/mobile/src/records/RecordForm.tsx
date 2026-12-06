@@ -10,30 +10,52 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AnaButon } from '../giris/GirisBilesenleri';
+import { AnaButon, UyariKutusu } from '../giris/GirisBilesenleri';
 import { RENK } from '../giris/tema';
 import EntryKindSelector from './EntryKindSelector';
 import { formatToday } from './record-date';
 import type { EntryKind } from './record-kinds';
-import { BODY_MAX_LENGTH, canSave, formatCount, isNearLimit } from './record-rules';
+import {
+  BODY_MAX_LENGTH,
+  canSave,
+  formatCount,
+  isNearLimit,
+  type SaveFailure,
+  type SaveResult,
+} from './record-rules';
 import { useToday } from './use-today';
 
 type RecordFormProps = {
   /**
-   * Kaydetme akışı ayrı task'ta (22 · GNL-1.1-T3); verilmezse "Kaydet" bir şey yapmaz.
-   * Tarih gönderilmez: entry_date'i veritabanı İstanbul'daki bugün olarak doldurur (11 · GNL-1.2-T3).
+   * Kaydı yazar ve sonucu döner (22 · GNL-1.1-T3). Başarıda ekranı kapatmak çağıranın işidir; hatada metin ve tür
+   * formda kalır, "Tekrar dene" aynı kaydı yeniden gönderir.
+   * Tarih gönderilmez: kaydın tarihi her zaman bugündür (11 · GNL-1.2-T3).
    */
-  onSave?: (record: { kind: EntryKind; body: string }) => void;
+  onSave: (record: { kind: EntryKind; body: string }) => Promise<SaveResult>;
 };
 
 const HINT = 'Ne üzerinde çalıştın, nereye kadar geldin?';
+
+// Hata metni (tasarım sistemi §8): ne oldu + ne yapmalı; teknik terim ve kod yok.
+const FAILURE_MESSAGES: Record<SaveFailure, string> = {
+  offline: 'Bağlantı yok. Yazdığın metin silinmedi; bağlantın gelince tekrar dene.',
+  rejected: 'Kayıt kaydedilemedi. Yazdığın metin silinmedi; biraz sonra tekrar dene.',
+};
+
+type SaveState =
+  | { phase: 'idle' }
+  | { phase: 'saving' }
+  | { phase: 'saved' }
+  | { phase: 'failed'; failure: SaveFailure };
 
 export default function RecordForm({ onSave }: RecordFormProps) {
   // Tür ve metin ayrı durumlardır: tür değişince yazılan metin korunur (GNL-1.3-T2 · AC4).
   const [kind, setKind] = useState<EntryKind | null>(null);
   const [body, setBody] = useState('');
   const [focused, setFocused] = useState(false);
+  const [save, setSave] = useState<SaveState>({ phase: 'idle' });
   const saveDisabled = !canSave(body, kind);
+  const busy = save.phase === 'saving' || save.phase === 'saved';
   const todayLabel = formatToday(useToday());
   const insets = useSafeAreaInsets();
   const [keyboardHeight, setKeyboardHeight] = useState(0);
@@ -57,6 +79,24 @@ export default function RecordForm({ onSave }: RecordFormProps) {
   }, []);
 
   const footerBottom = keyboardHeight > 0 ? keyboardHeight + 16 : insets.bottom + 16;
+
+  // Kaydet ve Tekrar dene aynı işi yapar: o anki tür ve metni gönderir. İş sürerken ikinci dokunuş yok sayılır.
+  const submit = async () => {
+    if (kind === null || busy) return;
+    Keyboard.dismiss();
+    setSave({ phase: 'saving' });
+    const result = await onSave({ kind, body });
+    setSave(result.ok ? { phase: 'saved' } : { phase: 'failed', failure: result.failure });
+  };
+
+  const buttonLabel =
+    save.phase === 'saving'
+      ? 'Kaydediliyor…'
+      : save.phase === 'saved'
+        ? 'Kaydedildi'
+        : save.phase === 'failed'
+          ? 'Tekrar dene'
+          : 'Kaydet';
 
   return (
     <View style={styles.root}>
@@ -103,13 +143,12 @@ export default function RecordForm({ onSave }: RecordFormProps) {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: footerBottom }]}>
-        <AnaButon
-          baslik="Kaydet"
-          pasif={saveDisabled}
-          onPress={() => {
-            if (kind !== null) onSave?.({ kind, body });
-          }}
-        />
+        {save.phase === 'failed' ? (
+          <View testID="save-error">
+            <UyariKutusu>{FAILURE_MESSAGES[save.failure]}</UyariKutusu>
+          </View>
+        ) : null}
+        <AnaButon baslik={buttonLabel} pasif={saveDisabled} mesgul={busy} onPress={() => void submit()} />
       </View>
     </View>
   );
