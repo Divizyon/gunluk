@@ -14,7 +14,7 @@ export const TEKRAR_GONDERME_SANIYE = 60;
 
 /**
  * E-postayla gelen giriş kodunun hane sayısı. Supabase Auth'taki "Email OTP Length" ayarıyla aynı olmalı;
- * dev projesi 8 haneli kod gönderiyor (tasarımda 6 yazıyordu, 40 · GNL-1.1-T3 revizesinde netleşecek).
+ * karar: kod 8 haneli (tasarımdaki 6 haneli ekranlar buna göre güncellenecek).
  */
 export const KOD_UZUNLUGU = 8;
 
