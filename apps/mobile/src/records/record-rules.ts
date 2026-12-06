@@ -1,6 +1,7 @@
-// Kayıt metni kuralları (GNL-1.1: AC3 ve AC4).
-// Asıl koruma veritabanındaki kısıtlardır (gunluk.entries: boş olamaz, en fazla 2.000 karakter);
+// Kayıt metni ve türü kuralları (GNL-1.1: AC3 ve AC4, GNL-1.3-T2: AC2).
+// Asıl koruma veritabanındaki kısıtlardır (gunluk.entries: tür ve metin boş olamaz, metin en fazla 2.000 karakter);
 // buradaki kontrol yalnızca kullanıcıya anında geri bildirim vermek içindir.
+import type { EntryKind } from './record-kinds';
 
 /** Kayıt metninin en fazla karakter sayısı. */
 export const BODY_MAX_LENGTH = 2000;
@@ -23,7 +24,7 @@ export function hasContent(body: string): boolean {
   return /\S/.test(body);
 }
 
-/** "Kaydet" butonu yalnızca metin doluysa ve sınırı aşmıyorsa aktiftir. */
-export function canSave(body: string): boolean {
-  return hasContent(body) && body.length <= BODY_MAX_LENGTH;
+/** "Kaydet" butonu yalnızca tür seçiliyse (GNL-1.3-T2 · AC2), metin doluysa ve sınırı aşmıyorsa aktiftir. */
+export function canSave(body: string, kind: EntryKind | null): boolean {
+  return kind !== null && hasContent(body) && body.length <= BODY_MAX_LENGTH;
 }
