@@ -1,12 +1,13 @@
 import { useCameraPermissions } from 'expo-camera';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { RENK } from '../giris/tema';
 import { getCameraAccess } from './camera-access';
 import CameraCapture, { type CapturedPhoto } from './CameraCapture';
 import CameraPermissionNotice from './CameraPermissionNotice';
+import CaptureReview from './CaptureReview';
 
 type Props = {
   onImageCaptured: (photo: CapturedPhoto) => void;
@@ -19,6 +20,7 @@ type ModalContent = 'none' | 'camera' | 'notice';
 export default function AddImageButton({ onImageCaptured, disabled = false }: Props) {
   const [, requestPermission, getPermission] = useCameraPermissions();
   const [view, setView] = useState<ModalContent>('none');
+  const [pendingPhoto, setPendingPhoto] = useState<CapturedPhoto | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,10 +44,23 @@ export default function AddImageButton({ onImageCaptured, disabled = false }: Pr
   }
 
   function close() {
+    setPendingPhoto(null);
     setView('none');
   }
 
+  // Çekilen fotoğraf forma gitmez; önce önizlemede onaylanır.
   function handleCapture(photo: CapturedPhoto) {
+    setPendingPhoto(photo);
+  }
+
+  function retake() {
+    setPendingPhoto(null);
+  }
+
+  function acceptPhoto() {
+    if (!pendingPhoto) return;
+    const photo = pendingPhoto;
+    setPendingPhoto(null);
     setView('none');
     onImageCaptured(photo);
   }
@@ -73,12 +88,22 @@ export default function AddImageButton({ onImageCaptured, disabled = false }: Pr
         visible={view !== 'none'}
         animationType="slide"
         presentationStyle="fullScreen"
-        onRequestClose={close}
+        onRequestClose={pendingPhoto ? retake : close}
       >
         {/* Modal kendi ağacında güvenli alan bilgisini almak için sağlayıcı ister. */}
         <SafeAreaProvider>
           {view === 'camera' ? (
-            <CameraCapture onCapture={handleCapture} onClose={close} />
+            // Kamera önizlemenin altında bağlı kalır; "Yeniden çek" canlı kameraya anında döner.
+            <View style={styles.fill}>
+              <CameraCapture
+                onCapture={handleCapture}
+                onClose={close}
+                paused={pendingPhoto !== null}
+              />
+              {pendingPhoto ? (
+                <CaptureReview photo={pendingPhoto} onUse={acceptPhoto} onRetake={retake} />
+              ) : null}
+            </View>
           ) : view === 'notice' ? (
             <CameraPermissionNotice onDismiss={close} />
           ) : null}
@@ -89,6 +114,7 @@ export default function AddImageButton({ onImageCaptured, disabled = false }: Pr
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   button: {
     minHeight: 48,
     borderRadius: 12,
