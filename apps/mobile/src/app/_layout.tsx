@@ -34,6 +34,7 @@ function Gezinti() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: RENK.zemin } }}>
       <Stack.Protected guard={girisVar}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="create-record" />
         <Stack.Screen name="my-records/index" />
         <Stack.Screen name="my-records/[id]" />
       </Stack.Protected>

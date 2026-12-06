@@ -5,12 +5,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { UYGULAMA_ADI } from '@gunluk/shared';
 
 import CikisOnayi from '../giris/CikisOnayi';
-import { IkincilButon } from '../giris/GirisBilesenleri';
+import { AnaButon, IkincilButon } from '../giris/GirisBilesenleri';
 import { RENK } from '../giris/tema';
 import { useOturum } from '../oturum/OturumSaglayici';
 
-// GEÇİCİ ANA EKRAN: girişin çalıştığını göstermek için. Asıl ana ekran ve "Kayıt oluştur"
-// butonu 10 · GNL-1.1-T2'de (Şamil) gelir; çıkış Profil ekranına taşınınca bu dosya değişir.
+// GEÇİCİ ANA EKRAN: girişin çalıştığını göstermek için. "Kayıt oluştur" butonu 10 · GNL-1.1-T2'de
+// eklendi (AC2); asıl ana ekran ve Profil ekranı gelince bu dosya değişir.
 // "Kayıtlarım" butonu da geçici: alt sekme çubuğu gelince oraya taşınır.
 export default function AnaEkran() {
   const { kullanici, cikisYap } = useOturum();
@@ -23,6 +23,9 @@ export default function AnaEkran() {
           {UYGULAMA_ADI}
         </Text>
         <Text style={styles.metin}>Giriş yaptın: {kullanici?.email}</Text>
+      </View>
+      <View style={styles.createRecordButton}>
+        <AnaButon baslik="Kayıt oluştur" onPress={() => router.push('/create-record')} />
       </View>
       <IkincilButon baslik="Kayıtlarım" onPress={() => router.push('/my-records')} />
       <IkincilButon baslik="Çıkış yap" tehlikeli onPress={() => setCikisAcik(true)} />
@@ -48,6 +51,9 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     gap: 8,
+  },
+  createRecordButton: {
+    marginBottom: 8,
   },
   baslik: {
     fontSize: 26,
