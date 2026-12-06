@@ -7,7 +7,7 @@
 // Üretilen DB tipleri henüz yok; satır tipi elle yazıldı, tipler gelince onlarla değiştirilir.
 
 import { supabase } from '../lib/supabase';
-import type { TalepTuru } from './request-types';
+import type { RequestType } from './request-types';
 
 export const REQUEST_TYPE_COLUMNS =
   'id, code, name, sort_order, is_active, subtypes:request_subtypes(id, name, sort_order, is_active)';
@@ -28,23 +28,23 @@ export type RequestTypeRow = {
   subtypes: RequestSubtypeRow[] | null;
 };
 
-function siraIleKarsilastir(a: { sort_order: number; name: string }, b: { sort_order: number; name: string }) {
+function compareBySortOrder(a: { sort_order: number; name: string }, b: { sort_order: number; name: string }) {
   return a.sort_order - b.sort_order || a.name.localeCompare(b.name, 'tr');
 }
 
 /** Tablo satırlarını forma çevirir: yalnız aktifler, sort_order'a göre. */
-export function toRequestTypes(rows: RequestTypeRow[]): TalepTuru[] {
+export function toRequestTypes(rows: RequestTypeRow[]): RequestType[] {
   return rows
-    .filter((tur) => tur.is_active)
-    .sort(siraIleKarsilastir)
-    .map((tur) => ({
-      id: tur.id,
-      kod: tur.code,
-      ad: tur.name,
-      altTurler: (tur.subtypes ?? [])
-        .filter((alt) => alt.is_active)
-        .sort(siraIleKarsilastir)
-        .map((alt) => ({ id: alt.id, ad: alt.name })),
+    .filter((type) => type.is_active)
+    .sort(compareBySortOrder)
+    .map((type) => ({
+      id: type.id,
+      code: type.code,
+      name: type.name,
+      subtypes: (type.subtypes ?? [])
+        .filter((subtype) => subtype.is_active)
+        .sort(compareBySortOrder)
+        .map((subtype) => ({ id: subtype.id, name: subtype.name })),
     }));
 }
 
@@ -52,7 +52,7 @@ export function toRequestTypes(rows: RequestTypeRow[]): TalepTuru[] {
  * Aktif talep türlerini alt türleriyle getirir.
  * Hata olursa fırlatır; ekran kullanıcıya iç ayrıntı içermeyen mesaj ve "Tekrar dene" gösterir.
  */
-export async function fetchRequestTypes(): Promise<TalepTuru[]> {
+export async function fetchRequestTypes(): Promise<RequestType[]> {
   const { data, error } = await supabase
     .schema('gunluk')
     .from('request_types')

@@ -15,9 +15,10 @@ const METINLER: Record<Tur, { baslik: string; aciklama: string }> = {
   },
   // Tasarım: Giris-Yazma-Izni-Yok
   'yazma-izni-yok': {
-    baslik: 'Kayıt oluşturma katılımcılara açık',
+    // Bu ekranı yalnızca Direktörlük görür; katılımcı, mentor ve program ekibi kayıt oluşturabilir.
+    baslik: 'Direktörlük hesabıyla kayıt oluşturulmuyor',
     aciklama:
-      'Hesabınla Günlük’e giriş yaptın ama yeni kayıt oluşturamazsın. Ekibinin kayıtlarını web panelinden takip edebilirsin.',
+      'Günlük’te kayıt oluşturma katılımcılara, mentorlara ve program ekibine açık. Kayıtları web panelinden takip edebilirsin.',
   },
 };
 

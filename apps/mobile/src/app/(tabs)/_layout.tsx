@@ -5,7 +5,7 @@ import { RENK } from '../../giris/tema';
 // Alt sekme çubuğu (12 · GNL-2.1-T4, AC1: Talepler, kayıt bölümünden ayrı bir sekmede).
 // Yeni sekme ekleyen: (tabs) altına dosyayı koyup buraya bir Tabs.Screen yazar.
 // Simge paketi kurulu olmadığı için sekmeler yalnız yazıyla görünür.
-export default function SekmeDuzeni() {
+export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
@@ -18,7 +18,7 @@ export default function SekmeDuzeni() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Kayıtlar' }} />
-      <Tabs.Screen name="talepler" options={{ title: 'Talepler' }} />
+      <Tabs.Screen name="requests" options={{ title: 'Talepler' }} />
     </Tabs>
   );
 }

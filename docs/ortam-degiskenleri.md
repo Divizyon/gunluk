@@ -25,7 +25,7 @@ SMTP bilgileri uygulama koduna hiç girmez; giriş e-postalarını Supabase gön
 
 | Ortam | Supabase projesi | Web | Mobil |
 |---|---|---|---|
-| dev | dev | Vercel: `dev` dalı ve PR önizlemeleri | EAS `dev` profili |
+| dev | dev | Vercel: `dev` dalı | EAS `dev` profili |
 | demo | demo | Vercel: `main` (production) | EAS `demo` profili |
 
 ## Yerelde kurulum
