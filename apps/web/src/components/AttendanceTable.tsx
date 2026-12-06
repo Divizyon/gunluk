@@ -1,9 +1,19 @@
+import Link from "next/link";
 import { type AttendanceGrid, formatDayLabel } from "@/lib/attendance-grid";
 import styles from "./AttendanceTable.module.css";
 
 // Katılım tablosu (GNL-3.4 AC2, AC3): satırlarda katılımcı ve ekip, sütunlarda program günleri.
 // Kayıt var: dolu işaret; kayıt yok: boş işaret; o gün ekipte değil: işaretsiz.
-export default function AttendanceTable({ grid }: { grid: AttendanceGrid }) {
+// Katılımcı adına tıklanınca kayıt geçmişi paneli açılır (GNL-3.4 AC5); seçili katılımcının satırları işaretlenir.
+type Props = {
+  grid: AttendanceGrid;
+  /** Paneli açık olan katılımcı; yoksa null. */
+  selectedUserId: string | null;
+  /** Katılımcının geçmiş panelini açan adres (filtreler korunur). */
+  participantHref: (userId: string) => string;
+};
+
+export default function AttendanceTable({ grid, selectedUserId, participantHref }: Props) {
   return (
     <div className={styles.scroll}>
       <table className={styles.table}>
@@ -22,9 +32,15 @@ export default function AttendanceTable({ grid }: { grid: AttendanceGrid }) {
         </thead>
         <tbody>
           {grid.rows.map((row) => (
-            <tr key={row.key}>
+            <tr key={row.key} className={row.userId === selectedUserId ? styles.selected : undefined}>
               <th scope="row" className={styles.person}>
-                {row.name}
+                <Link
+                  href={participantHref(row.userId)}
+                  scroll={false}
+                  aria-current={row.userId === selectedUserId ? "true" : undefined}
+                >
+                  {row.name}
+                </Link>
               </th>
               <td>{row.squadName}</td>
               {row.cells.map((cell, i) => (
