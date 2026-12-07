@@ -13,6 +13,8 @@ export type AttendanceFilterValues = {
 };
 
 type Props = {
+  /** Açık kayıt geçmişi paneli; filtre değişince panel kapanmaz, yeni aralığa göre yenilenir. */
+  participantId: string | null;
   path: string;
   squads: Squad[];
   values: AttendanceFilterValues;
@@ -20,7 +22,7 @@ type Props = {
 
 // Ekip ve tarih aralığı filtresi (GNL-3.4 AC1). Değişiklik adresi günceller; tablo sunucuda yeniden
 // hazırlanır ama sayfa yenilenmez (AC6). Filtreler adreste durduğu için bağlantı paylaşılabilir.
-export default function AttendanceFilters({ path, squads, values }: Props) {
+export default function AttendanceFilters({ participantId, path, squads, values }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -29,6 +31,7 @@ export default function AttendanceFilters({ path, squads, values }: Props) {
     if (next.squadId !== null) params.set("squad", String(next.squadId));
     if (next.from) params.set("from", next.from);
     if (next.to) params.set("to", next.to);
+    if (participantId) params.set("participant", participantId);
     const query = params.toString();
     startTransition(() => {
       router.replace(query ? `${path}?${query}` : path, { scroll: false });
