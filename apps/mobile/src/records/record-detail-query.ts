@@ -1,0 +1,88 @@
+// 21 · GNL-1.10-T3 · Kayıt detayı: kaydı id ile, görselleriyle birlikte getirir.
+// Okuma izni RLS'tedir (gunluk.can_read_entry, divizyon-veri 20261209281400); görünmeyen kayıt null döner.
+// Görsel satırları ve entry-images dosyaları aynı kuraldan geçer: kaydı okuyan görselini de okur.
+// Dosyalar yalnızca imzalı URL ile alınır (AGENTS.md); bucket özeldir.
+
+import { supabase } from '../lib/supabase';
+import type { RecordDetail, RecordImage } from './record-types';
+import { RECORD_COLUMNS, toSummary, type RecordRow } from './my-records-query';
+
+const IMAGE_BUCKET = 'entry-images';
+
+/** İmzalı URL'nin geçerlilik süresi (saniye). Ekran açıkken görsellerin yeniden yüklenebilmesi için 1 saat. */
+const SIGNED_URL_SECONDS = 60 * 60;
+
+type ImageRow = { id: string; storage_path: string; position: number };
+
+async function signImages(rows: ImageRow[]): Promise<RecordImage[]> {
+  if (rows.length === 0) {
+    return [];
+  }
+  const sorted = [...rows].sort((a, b) => a.position - b.position);
+  const { data, error } = await supabase.storage
+    .from(IMAGE_BUCKET)
+    .createSignedUrls(
+      sorted.map((r) => r.storage_path),
+      SIGNED_URL_SECONDS,
+    );
+  if (error) {
+    throw error;
+  }
+  // createSignedUrls istek sırasını korur; tek bir dosya imzalanamazsa o görsel atlanır, ekran açılır.
+  return sorted.flatMap((row, i) => {
+    const signed = data[i];
+    if (!signed || signed.error || !signed.signedUrl) {
+      console.error('Kayıt görseli imzalanamadı', row.storage_path, signed?.error);
+      return [];
+    }
+    return [{ id: row.id, source: { uri: signed.signedUrl } }];
+  });
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Kaydı id ile getirir; bulunamazsa (erişim yok, kayıt yok ya da adres bozuk) null döner. */
+export async function fetchRecord(id: string): Promise<RecordDetail | null> {
+  // Bozuk bir bağlantı veritabanına gitmeden "bulunamadı" olur (yoksa 22P02 hatası "yüklenemedi" gösterir).
+  if (!UUID_PATTERN.test(id)) {
+    return null;
+  }
+  const { data, error } = await supabase
+    .schema('gunluk')
+    .from('entries')
+    .select(RECORD_COLUMNS)
+    .eq('id', id)
+    .maybeSingle()
+    .overrideTypes<RecordRow | null, { merge: false }>();
+
+  if (error) {
+    throw error;
+  }
+  if (!data) {
+    return null;
+  }
+  return { ...toSummary(data), images: await fetchImages(id) };
+}
+
+/**
+ * Kaydın görselleri. Ayrı sorgu: görsel izni ya da dosya imzası sorun çıkarırsa kayıt yine açılır,
+ * yalnız görseller gösterilmez (ör. okuma izni migration'ı dev'e henüz uygulanmamışsa: 42501).
+ */
+async function fetchImages(entryId: string): Promise<RecordImage[]> {
+  try {
+    const { data, error } = await supabase
+      .schema('gunluk')
+      .from('entry_images')
+      .select('id, storage_path, position')
+      .eq('entry_id', entryId)
+      .order('position')
+      .overrideTypes<ImageRow[], { merge: false }>();
+    if (error) {
+      throw error;
+    }
+    return await signImages(data ?? []);
+  } catch (error) {
+    console.error('Kayıt görselleri yüklenemedi', error);
+    return [];
+  }
+}
