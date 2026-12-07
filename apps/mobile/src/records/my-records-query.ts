@@ -60,13 +60,24 @@ export function toSummary(row: RecordRow): RecordSummary {
 type MyRecordsOptions = {
   /** Önceki sayfanın `nextCursor` değeri; ilk sayfa için verilmez. */
   cursor?: string | null;
+  /**
+   * Yalnız bu türdeki kayıtlar (34 · GNL-1.11-T1, AC2). Verilmezse ya da null ise bütün türler ("Tümü").
+   * Sayfalama filtreyle birlikte çalışır: imleç, aynı filtreyle alınmış bir önceki sayfanın imleci olmalı.
+   * Ekran türü değiştirince imleci sıfırlayıp ilk sayfadan başlar (35 · GNL-1.11-T2).
+   */
+  kind?: RecordKind | null;
 };
 
 /**
  * Oturumdaki kullanıcının kayıtlarından bir sayfa getirir.
  * Hata olursa fırlatır; ekran hata durumunu ve "Tekrar dene"yi gösterir.
  */
-export async function fetchMyRecords({ cursor = null }: MyRecordsOptions = {}): Promise<RecordPage> {
+export async function fetchMyRecords({ cursor = null, kind = null }: MyRecordsOptions = {}): Promise<RecordPage> {
+  // Bilinmeyen tür sessizce "Tümü"ye dönmesin; tip dışı bir değer gelirse hata görünsün.
+  if (kind !== null && !RECORD_KINDS.includes(kind)) {
+    throw new Error(`Bilinmeyen kayıt türü: ${String(kind)}`);
+  }
+
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) {
     throw sessionError;
@@ -81,6 +92,11 @@ export async function fetchMyRecords({ cursor = null }: MyRecordsOptions = {}): 
     .from('entries')
     .select(RECORD_COLUMNS)
     .eq('user_id', userId);
+
+  // Tür filtresi (GNL-1.11, AC2). Sıralama ve imleç aynı kalır; filtre yalnız hangi satırların sayılacağını daraltır.
+  if (kind !== null) {
+    query = query.eq('kind', kind);
+  }
 
   if (cursor !== null) {
     query = query.or(cursorFilter(cursor));
