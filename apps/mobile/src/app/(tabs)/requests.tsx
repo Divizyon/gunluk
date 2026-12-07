@@ -79,6 +79,7 @@ export default function RequestsTab() {
       `Başlık: ${request.title}`,
       `Açıklama: ${request.description}`,
       `Kim görebilir: ${audience?.label ?? '-'}`,
+      `Ekler: ${request.attachments.length}`,
     ].join('\n');
 
     Alert.alert('Gönderilecek talep (deneme)', summary);
