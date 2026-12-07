@@ -5,7 +5,8 @@ import { type AttendanceRow, istanbulToday } from "@/lib/attendance-grid";
 
 // 19 · GNL-3.4-T2 · Katılım tablosu verisi.
 // Katılım: gunluk.squad_attendance (divizyon-veri #86, GNL-3.4-T1). Fonksiyon yalnız
-// gunluk/entries_all_read izni olanlara veri döner; ekran da aynı izinle açılır (checkRecordsAccess).
+// gunluk/entries_all_read izni olanlara veri döner. Ekran ise panel izniyle açılır (checkRecordsAccess,
+// gunluk/panel_records: program ekibi ve mentor; PO kararı 7 Aralık, Direktörlük kişi bazlı veri görmez).
 // Ekip ve sprint listeleri ortak şemadan; oturum açan herkes okuyabilir.
 
 export type Squad = { id: number; name: string };

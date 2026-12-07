@@ -9,18 +9,22 @@ Sorumlu: DevOps (Kerem Şahin). Dal ve PR kuralları [`gelistirme-standartlari.m
 | Ortam | Ne için | Adres | Veritabanı | Nasıl güncellenir | Durum |
 |---|---|---|---|---|---|
 | Yerel | Geliştirme | Web: `http://localhost:3000` · Mobil: Expo Go ile QR | Ortak Supabase | Kendi bilgisayarında `npm run dev:web` / `npm run dev:mobile` | Hazır |
-| PR önizlemesi | Birleştirmeden önce PO ve QA kontrolü | Her PR'a Vercel yorum olarak ekler | Ortak Supabase | Her PR'da otomatik | Hazır |
+| PR önizlemesi | — | — | — | — | Kapalı (6 Aralık): Vercel'in günlük 100 yayın sınırı 4 ürün arasında ortak; `feature/` ve `dependabot/` dallarında yayın yapılmaz ([`apps/web/vercel.json`](../apps/web/vercel.json)). Web değişiklikleri birleşmeden önce yerelde, birleştikten sonra Test'te denenir |
 | Test (`dev` dalı) | Birleşen işlerin birlikte denenmesi | https://gunluk-git-dev-divizyons-projects.vercel.app | Ortak Supabase | PR `dev`'e birleşince otomatik | Hazır |
 | Demo (`main` dalı) | Program ekibine ve review'lara gösterilen sürüm | https://gunluk.divizyon.dev · aynı yayın: https://gunluk-nu.vercel.app | Ortak Supabase | Release PR'ı `main`'e birleşince otomatik | Adres açık, ama henüz `main`'i göstermiyor (aşağıya bak) |
-| Mobil test build'i | Telefona kurulabilen test sürümü | `<EAS build linki>` (T17'de yazılacak) | T17'de belirlenecek | Tech Lead EAS'te tetikler | T17 bekliyor |
+| Mobil test build'i | Telefona kurulabilen test sürümü (Android APK) | [EAS build listesi](https://expo.dev/accounts/divizyon-yazilim-gelisim-programi/projects/gunluk/builds) · en yeni `dev` build'inin sayfasında kurulum linki var | Ortak Supabase | Tech Lead EAS'te tetikler (`eas build -p android --profile dev`) | Android hazır, iOS yok (aşağıya bak) |
 
 **Demo adresi kalıcı, test adresi geçici.** Demo `gunluk.divizyon.dev` adresinde. Test ortamının da `divizyon.dev` altında bir adresi olabilir; program ekibi belirleyince bu tablo güncellenir.
 
 **Demo şu an eski bir kopya.** `main`'e henüz release yapılmadı, bu yüzden demo adresinde Vercel kurulurken yayınlanmış eski bir sürüm (1 Aralık civarı) duruyor. İlk release PR'ı (`dev` → `main`) birleşince demo `main`'i göstermeye başlar.
 
-**Bağlantı ayarları hazır, kod henüz kullanmıyor.** Supabase adresi ve publishable key Vercel'de Preview ve Production ortamlarına eklendi; geliştiricilere `.env.local` için Slack'ten iletildi (T16). Web ve mobil kodunda Supabase'e bağlanan ilk kod gelince bağlantı gerçekten kullanılmaya başlar.
+**Supabase bağlantısı.** Supabase adresi ve publishable key Vercel'de Preview ve Production ortamlarında, EAS'ta `preview` ve `production` ortamlarında tanımlı; geliştiricilere `.env.local` için Slack'ten iletildi (T16). Mobil uygulama Supabase'i kullanıyor: e-posta koduyla giriş ve oturum (`apps/mobile/src/lib/supabase.ts`). Web'de henüz Supabase'e bağlanan kod yok.
 
-**Supabase:** Tek ortak proje var (`divizyon-yazilim-gelisim`). Yerel, PR önizlemesi, test ve demo aynı veritabanına bağlanır; ayrı bir `demo` projesi yok (5 Aralık kararı).
+**Mobil build (EAS).** Proje Expo'da program hesabında: `divizyon-yazilim-gelisim-programi/gunluk`. Profiller `apps/mobile/eas.json`'da: `dev` (ekibin denemesi) ve `demo` (gösterim); ikisi de telefona doğrudan kurulan Android APK üretir ve aynı ortak Supabase'e bağlanır. Supabase adresi ve publishable key EAS'ın ortam değişkenlerinde (`preview` ve `production`); `.env.local` build'e girmez. Uygulama kimliği `dev.divizyon.gunluk`, imza anahtarı Expo'da saklanır. İlk build 6 Aralık'ta alındı ve Android telefonda açıldı. iOS build'i için Apple Developer hesabı gerekiyor; hesap yok, iOS şimdilik yok.
+
+**Expo Go ile EAS build farkı.** Geliştirirken Expo Go kullanılır: kod bilgisayardan canlı gelir, bilgisayar kapanınca uygulama açılmaz. EAS build tek başına çalışan uygulamadır; PO, QA ve demo için linkle dağıtılır.
+
+**Supabase:** Tek ortak proje var (`divizyon-yazilim-gelisim`). Yerel, test ve demo aynı veritabanına bağlanır; ayrı bir `demo` projesi yok (5 Aralık kararı).
 - Veritabanında yalnızca sentetik (sahte) veri bulunur. Herkes yerelde buna bağlanır; yerelde veritabanı kurulmaz.
 - Test ve demo aynı veriyi gösterir: testte eklenen kayıt demoda da görünür.
 - Şema, RLS ve migration'lar bu repoda değil, `divizyon-veri` reposunda.
