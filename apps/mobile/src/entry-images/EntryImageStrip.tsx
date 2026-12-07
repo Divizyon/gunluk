@@ -6,17 +6,18 @@ import { formatProgress, type EntryImage } from './entry-image-state';
 type Props = {
   images: readonly EntryImage[];
   onRetry: (key: number) => void;
+  onRemove: (key: number) => void;
 };
 
 // "Tekrar dene" tek satıra sığacak genişlik.
 const TILE = 96;
 
 /**
- * Formdaki görsellerin yatay şeridi (GNL-1.5-T4): her görselde kendi yükleme durumu.
- * Hazırlanıyor: dönen gösterge · Yükleniyor: çubuk ve yüzde · Yüklenemedi: "Tekrar dene".
- * "Kaldır" 15'te (GNL-1.6-T1) bu şeride eklenecek.
+ * Formdaki görsellerin yatay şeridi. Her görselde kendi durumu (GNL-1.5-T4) ve "Kaldır" (GNL-1.6-T1).
+ * Hazırlanıyor: dönen gösterge · Yükleniyor: çubuk ve yüzde · Yüklenemedi: "Tekrar dene"
+ * Kaldırılıyor: dönen gösterge · Kaldırılamadı: "Tekrar dene" (dosya silinmeden görsel listeden çıkmaz).
  */
-export default function EntryImageStrip({ images, onRetry }: Props) {
+export default function EntryImageStrip({ images, onRetry, onRemove }: Props) {
   if (images.length === 0) return null;
 
   return (
@@ -27,7 +28,13 @@ export default function EntryImageStrip({ images, onRetry }: Props) {
       testID="entry-image-strip"
     >
       {images.map((image, index) => (
-        <ImageTile key={image.key} image={image} position={index + 1} onRetry={onRetry} />
+        <ImageTile
+          key={image.key}
+          image={image}
+          position={index + 1}
+          onRetry={onRetry}
+          onRemove={onRemove}
+        />
       ))}
     </ScrollView>
   );
@@ -37,23 +44,28 @@ function ImageTile({
   image,
   position,
   onRetry,
+  onRemove,
 }: {
   image: EntryImage;
   position: number;
   onRetry: (key: number) => void;
+  onRemove: (key: number) => void;
 }) {
-  const label = `Görsel ${position}: ${statusLabel(image)}`;
+  const failedText =
+    image.status === 'failed' ? 'Yüklenemedi' : image.status === 'removeFailed' ? 'Kaldırılamadı' : null;
 
   return (
-    <View style={styles.tile} accessible={image.status !== 'failed'} accessibilityLabel={label}>
+    <View style={styles.tile}>
       <Image
         source={{ uri: image.preparedUri ?? image.sourceUri }}
         style={styles.thumb}
         resizeMode="cover"
+        accessible
+        accessibilityLabel={`Görsel ${position}: ${statusLabel(image)}`}
         onError={(event) => console.error('Görsel önizlemesi gösterilemedi', event.nativeEvent.error)}
       />
 
-      {image.status === 'preparing' ? (
+      {image.status === 'preparing' || image.status === 'removing' ? (
         <View style={styles.overlay}>
           <ActivityIndicator color={RENK.yuzey} />
         </View>
@@ -72,19 +84,32 @@ function ImageTile({
         </View>
       ) : null}
 
-      {image.status === 'failed' ? (
+      {failedText ? (
         <View style={[styles.overlay, styles.failed]}>
-          <Text style={styles.failedText}>Yüklenemedi</Text>
+          <Text style={styles.failedText}>{failedText}</Text>
           <Pressable
             onPress={() => onRetry(image.key)}
             accessibilityRole="button"
-            accessibilityLabel={`Görsel ${position} yüklenemedi. Tekrar dene`}
+            accessibilityLabel={`Görsel ${position} ${failedText.toLocaleLowerCase('tr')}. Tekrar dene`}
             hitSlop={8}
             style={({ pressed }) => [styles.retry, pressed && styles.pressed]}
           >
             <Text style={styles.retryText}>Tekrar dene</Text>
           </Pressable>
         </View>
+      ) : null}
+
+      {image.status !== 'removing' ? (
+        <Pressable
+          onPress={() => onRemove(image.key)}
+          accessibilityRole="button"
+          accessibilityLabel={`Görsel ${position}: Kaldır`}
+          // Görünür düğme 28 px; dokunma alanı 44 px.
+          hitSlop={8}
+          style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
+        >
+          <Text style={styles.removeText}>✕</Text>
+        </Pressable>
       ) : null}
     </View>
   );
@@ -100,6 +125,10 @@ function statusLabel(image: EntryImage): string {
       return 'yüklendi';
     case 'failed':
       return 'yüklenemedi';
+    case 'removing':
+      return 'kaldırılıyor';
+    case 'removeFailed':
+      return 'kaldırılamadı';
   }
 }
 
@@ -140,7 +169,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   fill: { height: '100%', backgroundColor: RENK.vurgu },
-  failed: { backgroundColor: 'rgba(163, 50, 59, 0.85)' },
+  // Metin sağ üstteki Kaldır düğmesinin (4 + 28 dp) altında kalsın.
+  failed: { backgroundColor: 'rgba(163, 50, 59, 0.85)', paddingTop: 32 },
   failedText: { fontSize: 12, lineHeight: 16, fontWeight: '700', color: RENK.yuzey },
   retry: {
     minHeight: 32,
@@ -150,5 +180,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   retryText: { fontSize: 12, fontWeight: '700', color: RENK.hata },
+  remove: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(33, 33, 33, 0.75)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  removeText: { fontSize: 14, lineHeight: 16, fontWeight: '700', color: RENK.yuzey },
   pressed: { opacity: 0.7 },
 });
