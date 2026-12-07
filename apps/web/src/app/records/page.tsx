@@ -5,6 +5,7 @@ import AccessDenied from "@/components/AccessDenied";
 import Pagination from "@/components/Pagination";
 import RecordsTable from "@/components/RecordsTable";
 import { checkRecordsAccess } from "@/lib/panel-access";
+import { parseRecordsFilters, recordsSearchParams, type RecordsFilters } from "@/lib/records-filters";
 import { fetchRecordsPage, parsePage } from "@/lib/records-query";
 import styles from "./page.module.css";
 
@@ -14,11 +15,13 @@ export const metadata: Metadata = {
 
 const RECORDS_PATH = "/records";
 
-function pageHref(page: number): string {
-  return page > 1 ? `${RECORDS_PATH}?page=${page}` : RECORDS_PATH;
+/** Sayfa bağlantısı; arama ve filtreler korunur (GNL-3.2-T1). */
+function recordsHref(filters: RecordsFilters, page = 1): string {
+  const query = recordsSearchParams(filters, page).toString();
+  return query ? `${RECORDS_PATH}?${query}` : RECORDS_PATH;
 }
 
-// Oturum ve ?page isteğe bağlı olduğu için ikisi de Suspense içinde okunur (cacheComponents).
+// Oturum ve URL sorgusu (?page, arama ve filtreler) isteğe bağlı olduğu için Suspense içinde okunur (cacheComponents).
 export default function RecordsPage({ searchParams }: PageProps<"/records">) {
   return (
     <Suspense fallback={<p>Yükleniyor…</p>}>
@@ -37,8 +40,11 @@ async function RecordsContent({ searchParams }: Pick<PageProps<"/records">, "sea
   // Mentor yalnız kendi ekibinin kayıtlarını görür (GNL-3.3-T1, AC2)
   const mentorSquads = access.scope.kind === "squads" ? access.scope.squads : null;
 
-  const page = parsePage((await searchParams).page);
-  const result = await fetchRecordsPage(page, mentorSquads?.map((s) => s.id));
+  const params = await searchParams;
+  const page = parsePage(params.page);
+  const filters = parseRecordsFilters(params);
+  const result = await fetchRecordsPage(page, filters, mentorSquads?.map((s) => s.id));
+  const pageHref = (target: number) => recordsHref(filters, target);
 
   // Son sayfadan büyük bir sayfa istendiyse son sayfaya gönder
   if (result.total > 0 && result.rows.length === 0) {
