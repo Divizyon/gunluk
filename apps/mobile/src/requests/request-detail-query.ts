@@ -11,14 +11,17 @@ import { supabase } from '../lib/supabase';
 import type { Audience } from './audience';
 import type { RequestDetails } from './my-requests';
 import { toSummary, type RequestRow } from './my-requests-query';
+import { fetchProjectProposal, isProjectProposal, type ProjectProposal } from './project-proposal';
 
 /** gunluk.requests'ten detay için okunan sütunlar; tür ve alt tür adları ilişkiden gelir. */
 export const REQUEST_DETAIL_COLUMNS =
   'id, tracking_no, title, status, updated_at, created_at, description, audience, ' +
-  'type:request_types(name), status_info:request_statuses(name, description), ' +
+  'type:request_types(name, code), status_info:request_statuses(name, description), ' +
   'subtype:request_subtypes(name)';
 
-export type RequestDetailRow = RequestRow & {
+export type RequestDetailRow = Omit<RequestRow, 'type'> & {
+  // Detayda türün kodu da okunur (proje önerisi bölümü koda bakar).
+  type: { name: string; code: string } | null;
   created_at: string;
   description: string;
   audience: string;
@@ -48,7 +51,11 @@ export function isRequestId(value: string): boolean {
  * Satırı ve üstlenenleri ekranın kullandığı biçime çevirir. Üstlenenler üstlenme sırasıyla gelir;
  * adı okunamayan üstlenen null olarak gelir ve "—" gösterilir.
  */
-export function toDetails(row: RequestDetailRow, claimers: (ClaimerRow | null)[]): RequestDetails {
+export function toDetails(
+  row: RequestDetailRow,
+  claimers: (ClaimerRow | null)[],
+  projectProposal: ProjectProposal | null = null,
+): RequestDetails {
   if (!isAudience(row.audience)) {
     throw new Error(`Bilinmeyen "Kim görebilir" değeri: ${row.audience}`);
   }
@@ -59,6 +66,9 @@ export function toDetails(row: RequestDetailRow, claimers: (ClaimerRow | null)[]
     createdAt: row.created_at,
     audience: row.audience,
     claimedBy: claimers.map((c) => (c ? `${c.name} ${c.surname}`.trim() : UNKNOWN_CLAIMER)),
+    // toSummary tür ilişkisi boşsa zaten fırlatır; buraya gelindiyse type doludur.
+    typeCode: row.type?.code ?? '',
+    projectProposal,
   };
 }
 
@@ -125,5 +135,11 @@ export async function fetchRequestDetail(id: string): Promise<RequestDetails | n
     });
   }
 
-  return toDetails(row, claimers);
+  // 22 · GNL-2.3-T3: proje önerisinin dört alanı yalnız bu türde okunur (diğer türlerde istek atılmaz).
+  // RLS talebi görebilene alanları da açar; hata olursa ekran "Tekrar dene" gösterir.
+  const projectProposal = isProjectProposal(row.type?.code)
+    ? await fetchProjectProposal(id)
+    : null;
+
+  return toDetails(row, claimers, projectProposal);
 }

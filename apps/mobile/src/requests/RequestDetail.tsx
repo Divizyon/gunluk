@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AUDIENCE_OPTIONS } from './audience';
 import type { RequestDetails } from './my-requests';
+import ProjectProposalDetails from './ProjectProposalDetails';
 import { formatDate } from '../utils/format-date';
 
 type Props = {
@@ -45,6 +46,11 @@ export default function RequestDetail({ request, onBack }: Props) {
       <Field label="Açıklama">
         <Text style={styles.value}>{request.description}</Text>
       </Field>
+      {/* 22 · GNL-2.3-T3: yalnız proje önerisinde dört alan; diğer türlerde bileşen hiçbir şey çizmez. */}
+      <ProjectProposalDetails
+        requestTypeCode={request.typeCode}
+        proposal={request.projectProposal}
+      />
       <Field label="Tür">
         <Text style={styles.value}>{request.typeName}</Text>
       </Field>
