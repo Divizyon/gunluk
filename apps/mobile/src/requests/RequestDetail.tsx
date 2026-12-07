@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import RequestAttachments from './attachments/RequestAttachments';
 import { AUDIENCE_OPTIONS } from './audience';
@@ -12,9 +12,13 @@ type Props = {
   // yetkisi olmayana talep hiç gelmez, ekran yalnızca bunu kullanıcıya söyler.
   request: RequestDetails | null;
   onBack: () => void;
+  // Verilmezse "İptal et" düğmesi görünmez. Kimin görebileceğine çağıran karar verir (request.canEdit).
+  onCancel?: () => void;
+  // İptal isteği sürerken düğme pasif olur; iki kez basılamaz.
+  cancelling?: boolean;
 };
 
-export default function RequestDetail({ request, onBack }: Props) {
+export default function RequestDetail({ request, onBack, onCancel, cancelling = false }: Props) {
   if (request === null) {
     return (
       <View style={styles.container}>
@@ -82,7 +86,35 @@ export default function RequestDetail({ request, onBack }: Props) {
       </Field>
       {/* Ekler (GNL-2.2-T4, AC5): talebi görebilen herkese görünür; yetkiyi veritabanı korur. Eki yoksa bölüm çizilmez. */}
       <RequestAttachments requestId={request.id} />
+
+      {onCancel && <CancelButton onConfirm={onCancel} busy={cancelling} />}
     </ScrollView>
+  );
+}
+
+// Onay penceresi: "Vazgeç" hiçbir şey yapmaz, "İptal et" talebi iptal eder.
+function CancelButton({ onConfirm, busy }: { onConfirm: () => void; busy: boolean }) {
+  function askConfirmation() {
+    Alert.alert(
+      'Talebi iptal et',
+      'Bu talebi iptal etmek istiyor musun? İptal edilen talep sorumluların listesinden kalkar ve bu işlem geri alınamaz.',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'İptal et', style: 'destructive', onPress: onConfirm },
+      ],
+    );
+  }
+
+  return (
+    <Pressable
+      style={[styles.cancel, busy && styles.cancelBusy]}
+      onPress={askConfirmation}
+      disabled={busy}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: busy, busy }}
+    >
+      <Text style={styles.cancelText}>{busy ? 'İptal ediliyor…' : 'Talebi iptal et'}</Text>
+    </Pressable>
   );
 }
 
@@ -104,6 +136,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const BLUE = '#1565c0';
+const RED = '#c62828';
 
 // Dokunma alanı en az 44 px (erişilebilirlik).
 const MIN_TOUCH_SIZE = 44;
@@ -135,6 +168,18 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, fontWeight: '600', color: '#666' },
   value: { fontSize: 15 },
   secondary: { fontSize: 13, color: '#666' },
+  cancel: {
+    marginTop: 24,
+    minHeight: MIN_TOUCH_SIZE,
+    justifyContent: 'center',
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: RED,
+    alignItems: 'center',
+  },
+  cancelBusy: { opacity: 0.5 },
+  cancelText: { fontSize: 15, fontWeight: '600', color: RED },
   notFound: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
   notFoundTitle: { fontSize: 18, fontWeight: '700' },
   notFoundDescription: { fontSize: 14, color: '#555', textAlign: 'center' },

@@ -54,6 +54,7 @@ export function isRequestId(value: string): boolean {
 export function toDetails(
   row: RequestDetailRow,
   claimers: (ClaimerRow | null)[],
+  canEdit: boolean,
   projectProposal: ProjectProposal | null = null,
 ): RequestDetails {
   if (!isAudience(row.audience)) {
@@ -66,6 +67,7 @@ export function toDetails(
     createdAt: row.created_at,
     audience: row.audience,
     claimedBy: claimers.map((c) => (c ? `${c.name} ${c.surname}`.trim() : UNKNOWN_CLAIMER)),
+    canEdit,
     // toSummary tür ilişkisi boşsa zaten fırlatır; buraya gelindiyse type doludur.
     typeCode: row.type?.code ?? '',
     projectProposal,
@@ -141,5 +143,22 @@ export async function fetchRequestDetail(id: string): Promise<RequestDetails | n
     ? await fetchProjectProposal(id)
     : null;
 
-  return toDetails(row, claimers, projectProposal);
+  // "Hâlâ değiştirilip iptal edilebilir mi?" kuralı tek yerde, veritabanında (divizyon-veri #112):
+  // sahip + Açık/Üstlenildi + ilk yanıt yok. İlk yanıt = sahipten başkasının mesajı ya da talebin bir kez
+  // Yanıtlandı olması. İptal işlemi (_apply_transition) aynı tanımı kullanır; kural burada kopyalanmaz.
+  // Cevap alınamazsa bütün detay hataya düşmez: düğme gizlenir (güvenli taraf; iptali zaten veritabanı
+  // denetler). Durum yutulmaz, kaydedilir.
+  const { data: canEdit, error: canEditError } = await supabase
+    .schema('gunluk')
+    .rpc('can_edit_request', { p_request_id: id });
+
+  if (canEditError || typeof canEdit !== 'boolean') {
+    console.error('can_edit_request okunamadı; İptal et gizlendi', {
+      requestId: id,
+      error: canEditError ?? canEdit,
+    });
+    return toDetails(row, claimers, false, projectProposal);
+  }
+
+  return toDetails(row, claimers, canEdit, projectProposal);
 }

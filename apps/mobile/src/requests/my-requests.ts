@@ -27,6 +27,10 @@ export type RequestDetails = RequestSummary & {
   audience: Audience;
   // Talebi üstlenen sorumluların adları (request_claims)
   claimedBy: string[];
+  // Oturumdaki kişi bu talebi hâlâ değiştirip iptal edebilir mi? Veritabanı söyler
+  // (gunluk.can_edit_request, GNL-2.4-T1): yalnız sahip, Açık/Üstlenildi ve ilk yanıt gelmeden.
+  // "İptal et" (ve ileride "Düzenle") bununla görünür.
+  canEdit: boolean;
   // Türün kodu (request_types.code); türe özel bölümler koda bakar (ör. project_proposal).
   typeCode: string;
   // 22 · GNL-2.3-T3: proje önerisinin dört alanı; diğer türlerde ve satır yokken null.

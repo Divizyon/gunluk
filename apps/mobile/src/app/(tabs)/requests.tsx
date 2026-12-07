@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -25,8 +25,13 @@ export default function RequestsTab() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreFailed, setMoreFailed] = useState(false);
 
+  // Ekrana her dönüldüğünde de ilk sayfa yeniden okunur: detayda iptal edilen talep listede
+  // "İptal edildi" görünür. Bu sırada eski liste ekranda kalır.
+  const focused = useIsFocused();
+
   useEffect(() => {
-    // Ekran kapandıysa ya da yeni istek başladıysa eski cevap yok sayılır.
+    if (!focused) return;
+    // Ekrandan çıkıldıysa ya da yeni istek başladıysa eski cevap yok sayılır.
     let stale = false;
     fetchMyRequests().then(
       (page) => {
@@ -46,7 +51,7 @@ export default function RequestsTab() {
     return () => {
       stale = true;
     };
-  }, [attempt]);
+  }, [focused, attempt]);
 
   function retry() {
     setState({ status: 'loading' });
