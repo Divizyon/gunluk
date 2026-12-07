@@ -51,26 +51,38 @@ export function checkImageCount(count: number, limits: ImageLimits): LimitCheck 
   return { ok: false, message: `En fazla ${limits.maxImages} görsel ekleyebilirsiniz.` };
 }
 
-/** Dosyanın biçimi ve boyutu sınırlara uyuyor mu? Biçim önce denetlenir. */
+/** Biçim sınırlara uyuyor mu? Çekimde ham fotoğrafa uygulanır: uymayan çekim önizlemeye gitmez. */
+export function checkImageFormat(mimeType: string | null, limits: ImageLimits): LimitCheck {
+  const normalized = mimeType?.trim().toLowerCase() ?? '';
+  if (limits.mimeTypes.includes(normalized)) return { ok: true };
+  return {
+    ok: false,
+    message: `Bu dosya biçimi desteklenmiyor. Yalnızca ${formatMimeTypes(limits.mimeTypes)} eklenebilir.`,
+  };
+}
+
+/**
+ * Boyut sınıra uyuyor mu? Yüklenecek dosyaya (prepareImage sonrası) uygulanır: yeni telefonlarda ham
+ * fotoğraf sınırı kolayca aşar ama küçültülmüş hali sığar.
+ */
+export function checkImageSize(sizeBytes: number | null, limits: ImageLimits): LimitCheck {
+  // Boyut okunamadıysa dosya eklenmez: sınırı aşıp aşmadığı bilinemez.
+  if (sizeBytes === null || !Number.isFinite(sizeBytes) || sizeBytes < 0) {
+    return { ok: false, message: 'Görselin boyutu okunamadı. Tekrar çek.' };
+  }
+  if (sizeBytes > limits.maxBytes) {
+    return { ok: false, message: `Görsel en fazla ${formatFileSize(limits.maxBytes)} olabilir.` };
+  }
+  return { ok: true };
+}
+
+/** Yüklenecek dosyanın biçimi ve boyutu sınırlara uyuyor mu? Biçim önce denetlenir. */
 export function checkImageFile(
   file: { mimeType: string | null; sizeBytes: number | null },
   limits: ImageLimits,
 ): LimitCheck {
-  const mimeType = file.mimeType?.trim().toLowerCase() ?? '';
-  if (!limits.mimeTypes.includes(mimeType)) {
-    return {
-      ok: false,
-      message: `Bu dosya biçimi desteklenmiyor. Yalnızca ${formatMimeTypes(limits.mimeTypes)} eklenebilir.`,
-    };
-  }
-  // Boyut okunamadıysa dosya eklenmez: sınırı aşıp aşmadığı bilinemez.
-  if (file.sizeBytes === null || !Number.isFinite(file.sizeBytes) || file.sizeBytes < 0) {
-    return { ok: false, message: 'Görselin boyutu okunamadı. Tekrar çek.' };
-  }
-  if (file.sizeBytes > limits.maxBytes) {
-    return { ok: false, message: `Görsel en fazla ${formatFileSize(limits.maxBytes)} olabilir.` };
-  }
-  return { ok: true };
+  const format = checkImageFormat(file.mimeType, limits);
+  return format.ok ? checkImageSize(file.sizeBytes, limits) : format;
 }
 
 /** 10485760 -> "10 MB", 5767168 -> "5,5 MB", 10240 -> "10 KB" */
