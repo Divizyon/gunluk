@@ -13,11 +13,35 @@ Deploy için elle bir şey yapılmaz; **birleştirme deploy'u başlatır.**
 | PR açılınca ya da PR'a push gelince | Vercel yayın yapmaz: PR önizlemesi 6 Aralık'ta kapatıldı (günlük 100 yayın sınırı, [`apps/web/vercel.json`](../apps/web/vercel.json)) | — |
 | PR `dev`'e birleşince | Test ortamı güncellenir | Test adresi ([`altyapi.md`](altyapi.md)) |
 | Release PR'ı (`dev` → `main`) birleşince | Demo güncellenir (Vercel'de "Production") | Demo adresi ([`altyapi.md`](altyapi.md)) |
-| Mobil | EAS ile build alınır | **T17 ile eklenecek** |
+| Mobil | Birleştirme yayın yapmaz; Tech Lead EAS'te build alır (aşağıda) | [EAS build listesi](https://expo.dev/accounts/divizyon-yazilim-gelisim-programi/projects/gunluk/builds) |
 
 **Deploy'un bittiğini nasıl anlarım?** `dev` ya da `main`'e birleşen commit'in yanında GitHub'da **Vercel** kontrolü yeşil olur ("Deployment has completed"). Kırmızıysa **Details**'e tıkla; Vercel'deki build kaydı açılır.
 
 **Deploy kırmızı, CI yeşil:** CI ile Vercel aynı build'i yapar, fark genelde ortam değişkenidir. Vercel'de ilgili ortamda ([`ortam-degiskenleri.md`](ortam-degiskenleri.md)) değişkenin tanımlı olduğuna bak.
+
+### Mobil build (EAS)
+
+Web'in aksine mobilde birleştirme kendiliğinden yayın yapmaz. Telefona kurulan sürüm, Expo'nun bulutunda (EAS) elle build alınarak çıkar. Profiller ve hesap bilgisi [`altyapi.md`](altyapi.md)'de.
+
+| Profil | Ne için | Hangi daldan | EAS ortam değişkenleri |
+|---|---|---|---|
+| `dev` | Ekibin ve QA'nın denemesi | `dev` | `preview` |
+| `demo` | PO ve program ekibine gösterim | `main` (release'ten sonra) | `production` |
+
+1. Build'i Expo'da yetkisi olan kişi alır (Tech Lead).
+2. İlgili dalın güncel halinde, `apps/mobile` klasöründen:
+   ```bash
+   npx eas-cli build -p android --profile dev
+   ```
+   Demo için `--profile demo`. İlk kullanımda `npx eas-cli login` ile program hesabına girilir.
+3. Build Expo'nun bulutunda çalışır; ilerlemesi [EAS build listesi](https://expo.dev/accounts/divizyon-yazilim-gelisim-programi/projects/gunluk/builds)'nde görünür. Bitince build sayfasında kurulum linki ve QR kodu çıkar.
+4. Linki PO ve QA ile paylaş. Android telefonda APK kurulurken "bilinmeyen kaynaklardan yükleme" izni istenebilir.
+
+**Supabase adresi ve anahtar** build'e `.env.local`'den değil, EAS'taki ortam değişkenlerinden girer. Değer değişirse (ör. publishable key yenilenirse) yeni bir build alınmalıdır; eski build eski değerle kalır.
+
+**Geri alma:** Eski build'ler listede durur. Hatalı build'den önceki build'in linkini paylaş. Android daha yeni bir sürümün üstüne eskisini kurmaya izin vermeyebilir; o zaman önce telefondaki uygulamayı kaldır, sonra eski build'i kur.
+
+**iOS:** Apple Developer hesabı olmadığı için iOS build'i yok.
 
 ## 2. Geri alma: hatalı yayın
 
