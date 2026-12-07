@@ -23,6 +23,8 @@ export type RecordSummary = {
   programDay: number | null;
   kind: RecordKind;
   body: string;
+  /** Son düzenlenme anı (ISO 8601); hiç düzenlenmediyse null (32 · GNL-1.12-T3). */
+  editedAt: string | null;
 };
 
 /** Kayda ait bir görsel. Gerçekte özel bucket'tan imzalı URL ({ uri }) ile gelir. */
