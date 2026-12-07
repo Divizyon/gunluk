@@ -24,9 +24,12 @@ export type RecordRow = {
   created_at: string;
   kind: RecordKind;
   body: string;
+  /** Son düzenlenme zamanı; düzenlenmemiş kayıtta null (divizyon-veri #91, GNL-1.12-T1). */
+  edited_at: string | null;
 };
 
-export const RECORD_COLUMNS = 'id, created_at, kind, body';
+/** Okunan kolonlar açık liste: tabloya yeni kolon eklenince istemciye kendiliğinden gelmez (K-09). */
+export const RECORD_COLUMNS = 'id, created_at, kind, body, edited_at';
 
 /** Türkiye 2016'dan beri yaz saati uygulamıyor: İstanbul her zaman UTC+3. */
 const ISTANBUL_OFFSET_MS = 3 * 60 * 60 * 1000;
@@ -54,6 +57,7 @@ export function toSummary(row: RecordRow): RecordSummary {
     programDay: null,
     kind: row.kind,
     body: row.body,
+    editedAt: row.edited_at,
   };
 }
 
