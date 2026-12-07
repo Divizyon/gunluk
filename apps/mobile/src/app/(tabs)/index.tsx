@@ -4,27 +4,30 @@ import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { UYGULAMA_ADI } from '@gunluk/shared';
 
-import CikisOnayi from '../giris/CikisOnayi';
-import { IkincilButon } from '../giris/GirisBilesenleri';
-import { RENK } from '../giris/tema';
-import { useOturum } from '../oturum/OturumSaglayici';
+import CikisOnayi from '../../giris/CikisOnayi';
+import { AnaButon, IkincilButon } from '../../giris/GirisBilesenleri';
+import { RENK } from '../../giris/tema';
+import { useOturum } from '../../oturum/OturumSaglayici';
 
-// GEÇİCİ ANA EKRAN: girişin çalıştığını göstermek için. Asıl ana ekran ve "Kayıt oluştur"
-// butonu 10 · GNL-1.1-T2'de (Şamil) gelir; çıkış Profil ekranına taşınınca bu dosya değişir.
+// Kayıtlar sekmesi (alt sekme çubuğu: (tabs)/_layout.tsx).
+// GEÇİCİ ANA EKRAN: girişin çalıştığını göstermek için. "Kayıt oluştur" butonu 10 · GNL-1.1-T2'de
+// eklendi (AC2); asıl ana ekran ve Profil ekranı gelince bu dosya değişir.
 export default function AnaEkran() {
   const { kullanici, cikisYap } = useOturum();
   const [cikisAcik, setCikisAcik] = useState(false);
 
   return (
-    <SafeAreaView style={styles.ekran}>
+    // Alttaki boşluğu sekme çubuğu bırakır; burada yalnız üst ve yanlar.
+    <SafeAreaView style={styles.ekran} edges={['top', 'left', 'right']}>
       <View style={styles.icerik}>
         <Text style={styles.baslik} accessibilityRole="header">
           {UYGULAMA_ADI}
         </Text>
         <Text style={styles.metin}>Giriş yaptın: {kullanici?.email}</Text>
       </View>
-      {/* GEÇİCİ: talep ekranlarına giriş. Asıl yer Talepler sekmesi; gezinme kurulunca kalkar. */}
-      <IkincilButon baslik="Yeni talep" onPress={() => router.push('/requests/new')} />
+      <View style={styles.createRecordButton}>
+        <AnaButon baslik="Kayıt oluştur" onPress={() => router.push('/create-record')} />
+      </View>
       <IkincilButon baslik="Çıkış yap" tehlikeli onPress={() => setCikisAcik(true)} />
       <CikisOnayi
         gorunur={cikisAcik}
@@ -48,6 +51,9 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     gap: 8,
+  },
+  createRecordButton: {
+    marginBottom: 8,
   },
   baslik: {
     fontSize: 26,
