@@ -3,7 +3,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 
 // 05 · GNL-3.1-T3 · Kayıt listesi sorgusu: en yeni önce, 50'şerli sayfa (AC4).
-// Kaynak gunluk.panel_entries görünümü (divizyon-veri, 20261210030000_gunluk_panel_entries.sql).
+// Kaynak gunluk.panel_entries görünümü (divizyon-veri, 20261209282300_gunluk_panel_entries.sql).
 // Görünüm sorgulayanın yetkisiyle çalışır; hangi kayıtların döneceğine RLS karar verir.
 //
 // GEÇİCİ TİPLER: veritabanından üretilen tipler @gunluk/shared'e gelince (T35) bu tipler onlara bağlanır.
@@ -12,8 +12,8 @@ import { createClient } from "@/lib/supabase/server";
 /** Bir sayfadaki kayıt sayısı (AC4). */
 export const PAGE_SIZE = 50;
 
-/** Değerler gunluk.entry_kind'den (20261208130200_gunluk_kayit). */
-export const RECORD_KINDS = ["work_done", "experience", "learning"] as const;
+/** Değerler gunluk.entry_kind'den (20261208130200_gunluk_kayit; interaction ve memory divizyon-veri #84 ile eklendi). Sıra veritabanındaki gibi (GNL-1.3). */
+export const RECORD_KINDS = ["work_done", "experience", "interaction", "memory", "learning"] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
 /** gunluk.panel_entries'ten okunan kolonlar. */
