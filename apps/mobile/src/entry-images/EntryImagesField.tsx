@@ -13,8 +13,9 @@ type Props = {
 
 /**
  * Kayıt formunun görsel bölümü (GNL-1.5-T4). Görsel isteğe bağlıdır: hiç eklenmeden de kayıt kaydedilir.
- * Sınır ve biçim kontrolü "Görsel ekle"de (GNL-1.5-T3), yükleme, ilerleme ve "Kaldır" şeritte (GNL-1.6-T1).
- * Kaldırılan görselin yeri boşalır: sayı düşer, yeni görsel eklenebilir.
+ * Sayı ve biçim kontrolü "Görsel ekle"de, boyut kontrolü yüklenecek dosyada (GNL-1.5-T3); yükleme,
+ * ilerleme ve "Kaldır" şeritte (GNL-1.6-T1). Kaldırılan görselin yeri boşalır: sayı düşer, yeni görsel
+ * eklenebilir.
  */
 export default function EntryImagesField({ uploads }: Props) {
   const { limits, failed, reload } = useImageLimits();
@@ -26,8 +27,16 @@ export default function EntryImagesField({ uploads }: Props) {
       <AddImageButton
         imageCount={uploads.images.length}
         limits={limits}
-        onImageCaptured={(photo) => uploads.add(photo.uri)}
+        onImageCaptured={(photo) => {
+          // Düğme sınırlar okunmadan pasiftir; buraya limits dolu gelir.
+          if (limits) uploads.add(photo.uri, limits);
+        }}
       />
+      {uploads.notice ? (
+        <Text accessibilityRole="alert" style={styles.error}>
+          {uploads.notice}
+        </Text>
+      ) : null}
       {failed ? (
         <Text style={styles.helper} onPress={() => void reload()} accessibilityRole="button">
           Görsel ayarları okunamadı. Tekrar dene
@@ -53,6 +62,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: RENK.metin,
   },
+  error: { fontSize: 14, lineHeight: 20, color: RENK.hata },
   helper: {
     fontSize: 13,
     lineHeight: 18,
