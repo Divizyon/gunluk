@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import RequestAttachments from './attachments/RequestAttachments';
+import RequestResolutions from './RequestResolutions';
 import { AUDIENCE_OPTIONS } from './audience';
 import type { RequestDetails } from './my-requests';
 import ProjectProposalDetails from './ProjectProposalDetails';
@@ -38,6 +39,9 @@ export default function RequestDetail({ request, onBack }: Props) {
 
       <Text style={styles.trackingNo}>{request.trackingNo}</Text>
       <Text style={styles.title}>{request.title}</Text>
+
+      {/* 27 · GNL-2.8-T1: çözümler detayın en üstünde; hiç çözüm yoksa bölüm çizilmez. */}
+      <RequestResolutions requestId={request.id} />
 
       <View style={styles.statusBox}>
         <Text style={styles.statusLabel}>{request.statusLabel}</Text>
