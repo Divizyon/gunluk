@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { textPreview } from '@gunluk/shared';
 
 import type { RecordSummary } from './record-types';
-import { formatProgramDay, formatRecordDate, kindLabel as labelForKind } from './record-labels';
+import { formatEditedAt, formatProgramDay, formatRecordDate, kindLabel as labelForKind } from './record-labels';
 
 type Props = {
   record: RecordSummary;
@@ -16,13 +16,14 @@ type Props = {
 function RecordCard({ record, onPress }: Props) {
   const programDay = formatProgramDay(record.programDay);
   const kindLabel = labelForKind(record.kind);
+  const edited = record.editedAt ? `Düzenlendi · ${formatEditedAt(record.editedAt)}` : null;
   const date = formatRecordDate(record.recordDate);
 
   return (
     <Pressable
       onPress={onPress ? () => onPress(record) : undefined}
       accessibilityRole="button"
-      accessibilityLabel={`${date}, ${kindLabel} kaydı`}
+      accessibilityLabel={`${date}, ${kindLabel} kaydı${edited ? `, ${edited}` : ''}`}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <View style={styles.topRow}>
@@ -33,6 +34,9 @@ function RecordCard({ record, onPress }: Props) {
       <View style={styles.tags}>
         <Text style={styles.tag}>{kindLabel}</Text>
       </View>
+
+      {/* 32 · GNL-1.12-T3 (AC4): düzenlenen kayıtta etiket ve son düzenleme zamanı. */}
+      {edited ? <Text style={styles.edited}>{edited}</Text> : null}
 
       <Text style={styles.body}>{textPreview(record.body)}</Text>
     </Pressable>
@@ -79,6 +83,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 3,
     overflow: 'hidden',
+  },
+  edited: {
+    fontSize: 13,
+    color: '#5b6270',
   },
   body: {
     fontSize: 15,
