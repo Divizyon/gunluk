@@ -41,6 +41,7 @@ function Gezinti() {
         {/* Talep formu ve talep detayı, sekme çubuğunun üstünde açılır. */}
         <Stack.Screen name="requests/new" />
         <Stack.Screen name="requests/[id]" />
+        <Stack.Screen name="requests/edit/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={!girisVar}>
         <Stack.Screen name="giris/index" />

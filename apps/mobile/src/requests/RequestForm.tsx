@@ -15,18 +15,37 @@ export type NewRequest = {
   attachments: PickedAttachment[];
 };
 
-type Props = {
-  // Tür ve alt tür listesi tablodan okunup verilir (request-types-query.ts).
-  types: RequestType[];
-  // Kaydetme işlemi (GNL-2.1-T2) henüz yok; formu kullanan yer bu fonksiyonu verir.
-  onSubmit: (request: NewRequest) => void;
+/** Düzenlemede değişebilen alanlar (GNL-2.4-T2). Tür ve "Kim görebilir" değiştirilemez (GNL-2.4-T1). */
+export type RequestEdit = {
+  title: string;
+  description: string;
 };
 
-export default function RequestForm({ types, onSubmit }: Props) {
+type Props =
+  | {
+      mode?: 'create';
+      // Tür ve alt tür listesi tablodan okunup verilir (request-types-query.ts).
+      types: RequestType[];
+      // Kaydetme işlemi (GNL-2.1-T2) henüz yok; formu kullanan yer bu fonksiyonu verir.
+      onSubmit: (request: NewRequest) => void;
+    }
+  | {
+      // 19 · GNL-2.4-T2 · Düzenleme: form talebin mevcut başlığı ve açıklamasıyla açılır. Tür, alt tür ve
+      // "Kim görebilir" değiştirilemediği için gösterilmez. Ekler ve proje alanları (#69, #63) gelince eklenecek.
+      mode: 'edit';
+      initial: RequestEdit;
+      onSave: (changes: RequestEdit) => void;
+      // Kaydetme sürerken "Kaydet" pasif olur; iki kez basılamaz.
+      saving?: boolean;
+    };
+
+export default function RequestForm(props: Props) {
+  const editing = props.mode === 'edit';
+  const types = props.mode === 'edit' ? [] : props.types;
   const [typeId, setTypeId] = useState<string | null>(null);
   const [subtypeId, setSubtypeId] = useState<string | null>(null);
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
+  const [title, setTitle] = useState(props.mode === 'edit' ? props.initial.title : '');
+  const [description, setDescription] = useState(props.mode === 'edit' ? props.initial.description : '');
   const [audience, setAudience] = useState<Audience>(DEFAULT_AUDIENCE);
   const [attachments, setAttachments] = useState<PickedAttachment[]>([]);
 
@@ -36,7 +55,14 @@ export default function RequestForm({ types, onSubmit }: Props) {
   const typeMissing = typeId === null;
   const titleMissing = title.trim().length === 0;
   const descriptionMissing = description.trim().length === 0;
-  const canSubmit = !typeMissing && !titleMissing && !descriptionMissing;
+  // Düzenlemede tür zaten seçilidir; "Kaydet" yalnız bir şey değişince açılır.
+  const changed =
+    props.mode === 'edit' &&
+    (title.trim() !== props.initial.title || description.trim() !== props.initial.description);
+  const saving = props.mode === 'edit' && props.saving === true;
+  const canSubmit = editing
+    ? !titleMissing && !descriptionMissing && changed && !saving
+    : !typeMissing && !titleMissing && !descriptionMissing;
 
   function selectType(newTypeId: string) {
     setTypeId(newTypeId);
@@ -45,8 +71,13 @@ export default function RequestForm({ types, onSubmit }: Props) {
   }
 
   function submit() {
-    if (!canSubmit || typeId === null) return;
-    onSubmit({
+    if (!canSubmit) return;
+    if (props.mode === 'edit') {
+      props.onSave({ title: title.trim(), description: description.trim() });
+      return;
+    }
+    if (typeId === null) return;
+    props.onSubmit({
       typeId,
       subtypeId,
       title: title.trim(),
@@ -58,9 +89,9 @@ export default function RequestForm({ types, onSubmit }: Props) {
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <Text style={styles.heading}>Yeni talep</Text>
+      <Text style={styles.heading}>{editing ? 'Talebi düzenle' : 'Yeni talep'}</Text>
 
-      <FieldLabel label="Tür" missing={typeMissing} />
+      {!editing && <FieldLabel label="Tür" missing={typeMissing} />}
       <View style={styles.options}>
         {types.map((type) => (
           <Option
@@ -117,8 +148,8 @@ export default function RequestForm({ types, onSubmit }: Props) {
         {description.length}/{DESCRIPTION_MAX_LENGTH}
       </Text>
 
-      <FieldLabel label="Kim görebilir?" missing={false} />
-      {AUDIENCE_OPTIONS.map((option) => (
+      {!editing && <FieldLabel label="Kim görebilir?" missing={false} />}
+      {!editing && AUDIENCE_OPTIONS.map((option) => (
         <Pressable
           key={option.value}
           style={[styles.audience, option.value === audience && styles.optionSelected]}
@@ -131,7 +162,7 @@ export default function RequestForm({ types, onSubmit }: Props) {
         </Pressable>
       ))}
 
-      <AttachmentPicker value={attachments} onChange={setAttachments} />
+      {!editing && <AttachmentPicker value={attachments} onChange={setAttachments} />}
 
       <Pressable
         style={[styles.submit, !canSubmit && styles.submitDisabled]}
@@ -140,7 +171,7 @@ export default function RequestForm({ types, onSubmit }: Props) {
         accessibilityRole="button"
         accessibilityState={{ disabled: !canSubmit }}
       >
-        <Text style={styles.submitText}>Gönder</Text>
+        <Text style={styles.submitText}>{editing ? (saving ? 'Kaydediliyor…' : 'Kaydet') : 'Gönder'}</Text>
       </Pressable>
     </ScrollView>
   );

@@ -1,5 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -16,7 +16,14 @@ type LoadState =
   // request null: talep yok ya da görme yetkisi yok (RLS döndürmez); ekran "Talep açılamadı" der.
   | { status: 'ready'; request: RequestDetails | null };
 
-// Talep detayı (GNL-2.6-T3) ve "İptal et" (GNL-2.4-T3). Veri request-detail-query.ts ile veritabanından gelir.
+/**
+ * "Düzenle" ve "İptal et" açıkken talep bu aralıkla yeniden okunur: ekran açıkken ilk yanıt gelirse
+ * canEdit false olur ve düğmeler kalkar (GNL-2.4-T2). Kaydetme ve iptali ayrıca veritabanı da reddeder.
+ */
+const EDITABLE_RECHECK_MS = 20_000;
+
+// Talep detayı (GNL-2.6-T3), "Düzenle" (GNL-2.4-T2) ve "İptal et" (GNL-2.4-T3).
+// Veri request-detail-query.ts ile veritabanından gelir.
 export default function RequestDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
@@ -47,6 +54,28 @@ export default function RequestDetailScreen() {
       stale = true;
     };
   }, [id, attempt]);
+
+  // Düzenleme ekranından dönünce talep yeniden okunur (yeni başlık ve açıklama görünür). İlk açılışta efekt zaten okur.
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      setAttempt((n) => n + 1);
+    }, []),
+  );
+
+  // Düğmeler görünürken ekran açık kaldıkça talep sessizce yeniden okunur (yükleniyor göstergesi çıkmaz).
+  const canEdit = loadState.status === 'ready' && loadState.request?.canEdit === true;
+  useFocusEffect(
+    useCallback(() => {
+      if (!canEdit) return;
+      const timer = setInterval(() => setAttempt((n) => n + 1), EDITABLE_RECHECK_MS);
+      return () => clearInterval(timer);
+    }, [canEdit]),
+  );
 
   function retry() {
     setLoadState({ status: 'loading' });
@@ -108,7 +137,12 @@ export default function RequestDetailScreen() {
       <RequestDetail
         request={request}
         onBack={goBack}
-        // Düğmeyi veritabanının cevabı açar (can_edit_request); kural ekranda kopyalanmaz.
+        // Düğmeleri veritabanının cevabı açar (can_edit_request); kural ekranda kopyalanmaz.
+        onEdit={
+          request?.canEdit
+            ? () => router.push({ pathname: '/requests/edit/[id]', params: { id } })
+            : undefined
+        }
         onCancel={request?.canEdit ? () => void cancel() : undefined}
         cancelling={cancelling}
       />
