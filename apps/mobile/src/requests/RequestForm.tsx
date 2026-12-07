@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import type { PickedAttachment } from './attachments/attachment-types';
+import AttachmentPicker from './attachments/AttachmentPicker';
 import { AUDIENCE_OPTIONS, DEFAULT_AUDIENCE, type Audience } from './audience';
 import { DESCRIPTION_MAX_LENGTH, TITLE_MAX_LENGTH, type RequestType } from './request-types';
 
@@ -10,6 +12,7 @@ export type NewRequest = {
   title: string;
   description: string;
   audience: Audience;
+  attachments: PickedAttachment[];
 };
 
 type Props = {
@@ -25,6 +28,7 @@ export default function RequestForm({ types, onSubmit }: Props) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [audience, setAudience] = useState<Audience>(DEFAULT_AUDIENCE);
+  const [attachments, setAttachments] = useState<PickedAttachment[]>([]);
 
   const selectedType = types.find((type) => type.id === typeId);
   const subtypes = selectedType?.subtypes ?? [];
@@ -48,6 +52,7 @@ export default function RequestForm({ types, onSubmit }: Props) {
       title: title.trim(),
       description: description.trim(),
       audience,
+      attachments,
     });
   }
 
@@ -125,6 +130,8 @@ export default function RequestForm({ types, onSubmit }: Props) {
           <Text style={styles.audienceDescription}>{option.description}</Text>
         </Pressable>
       ))}
+
+      <AttachmentPicker value={attachments} onChange={setAttachments} />
 
       <Pressable
         style={[styles.submit, !canSubmit && styles.submitDisabled]}

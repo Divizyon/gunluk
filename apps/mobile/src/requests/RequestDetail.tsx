@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import RequestAttachments from './attachments/RequestAttachments';
 import { AUDIENCE_OPTIONS } from './audience';
 import type { RequestDetails } from './my-requests';
+import ProjectProposalDetails from './ProjectProposalDetails';
 import { formatDate } from '../utils/format-date';
 
 type Props = {
@@ -49,6 +51,11 @@ export default function RequestDetail({ request, onBack, onCancel, cancelling = 
       <Field label="Açıklama">
         <Text style={styles.value}>{request.description}</Text>
       </Field>
+      {/* 22 · GNL-2.3-T3: yalnız proje önerisinde dört alan; diğer türlerde bileşen hiçbir şey çizmez. */}
+      <ProjectProposalDetails
+        requestTypeCode={request.typeCode}
+        proposal={request.projectProposal}
+      />
       <Field label="Tür">
         <Text style={styles.value}>{request.typeName}</Text>
       </Field>
@@ -77,6 +84,8 @@ export default function RequestDetail({ request, onBack, onCancel, cancelling = 
           <Text style={styles.secondary}>Henüz üstlenen yok</Text>
         )}
       </Field>
+      {/* Ekler (GNL-2.2-T4, AC5): talebi görebilen herkese görünür; yetkiyi veritabanı korur. Eki yoksa bölüm çizilmez. */}
+      <RequestAttachments requestId={request.id} />
 
       {onCancel && <CancelButton onConfirm={onCancel} busy={cancelling} />}
     </ScrollView>
