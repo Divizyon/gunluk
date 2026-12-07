@@ -41,9 +41,10 @@ export function istanbulDate(timestamp: string): string {
 }
 
 export function toSummary(row: RecordRow): RecordSummary {
-  // Veritabanına yeni bir değer eklenip burası güncellenmezse kart boş kalmasın, hata görünsün.
+  // Veritabanına yeni bir tür eklenip RECORD_KINDS güncellenmezse bütün liste düşmesin: hata kaydedilir,
+  // kart yine gösterilir, etiket yerine türün kendisi yazar (kindLabel). Web panelindeki davranışla aynı.
   if (!RECORD_KINDS.includes(row.kind)) {
-    throw new Error(`Bilinmeyen kayıt türü: ${row.kind}`);
+    console.error('Kayıtlarım: bilinmeyen kayıt türü', row.kind);
   }
   return {
     id: row.id,
