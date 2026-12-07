@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import AccessDenied from "@/components/AccessDenied";
 import AttachmentList from "@/components/AttachmentList";
 import MessageThread from "@/components/MessageThread";
 import ReplyBox from "@/components/ReplyBox";
-import { requirePanelUser } from "@/lib/panel-access";
+import { checkRequestsAccess } from "@/lib/panel-access";
 import { formatRecordDate } from "@/lib/record-format";
 import { fetchRequestDetail } from "@/lib/request-detail-query";
 import { markRequestOpenedInPanel } from "@/lib/requests-query";
@@ -26,7 +27,13 @@ export default function RequestDetailPage({ params }: PageProps<"/requests/[id]"
 }
 
 async function RequestDetailContent({ params }: Pick<PageProps<"/requests/[id]">, "params">) {
-  await requirePanelUser();
+  // İnceleme isteği (#73): talep ekranlarına yalnız sorumlu grup üyeleri ve requests_all izni olanlar girer.
+  const access = await checkRequestsAccess();
+
+  if (access.status === "denied") {
+    return <AccessDenied />;
+  }
+
   const { id } = await params;
   const request = await fetchRequestDetail(id);
 
