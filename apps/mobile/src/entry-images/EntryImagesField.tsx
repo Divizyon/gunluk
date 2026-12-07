@@ -13,7 +13,8 @@ type Props = {
 
 /**
  * Kayıt formunun görsel bölümü (GNL-1.5-T4). Görsel isteğe bağlıdır: hiç eklenmeden de kayıt kaydedilir.
- * Sınır ve biçim kontrolü "Görsel ekle"de (GNL-1.5-T3), yükleme ve ilerleme şeritte.
+ * Sınır ve biçim kontrolü "Görsel ekle"de (GNL-1.5-T3), yükleme, ilerleme ve "Kaldır" şeritte (GNL-1.6-T1).
+ * Kaldırılan görselin yeri boşalır: sayı düşer, yeni görsel eklenebilir.
  */
 export default function EntryImagesField({ uploads }: Props) {
   const { limits, failed, reload } = useImageLimits();
@@ -21,7 +22,7 @@ export default function EntryImagesField({ uploads }: Props) {
   return (
     <View style={styles.section}>
       <Text style={styles.label}>Görseller (isteğe bağlı)</Text>
-      <EntryImageStrip images={uploads.images} onRetry={uploads.retry} />
+      <EntryImageStrip images={uploads.images} onRetry={uploads.retry} onRemove={uploads.remove} />
       <AddImageButton
         imageCount={uploads.images.length}
         limits={limits}
@@ -34,7 +35,9 @@ export default function EntryImagesField({ uploads }: Props) {
       ) : null}
       {uploads.pending ? (
         <Text style={styles.helper} accessibilityLiveRegion="polite">
-          Görseller yükleniyor; bitince kaydedebilirsin.
+          {uploads.images.some((image) => image.status === 'removing')
+            ? 'Görsel kaldırılıyor; bitince kaydedebilirsin.'
+            : 'Görseller yükleniyor; bitince kaydedebilirsin.'}
         </Text>
       ) : null}
     </View>

@@ -4,7 +4,15 @@
 // sonra entry-images bucket'ına <user_id>/<entry_id>/<sıra>.jpg yoluna yüklenir. Kaydı kaydetme ve
 // görselleri kayda bağlama 25'in (GNL-1.7-T2) işidir.
 
-export type EntryImageStatus = 'preparing' | 'uploading' | 'uploaded' | 'failed';
+// removing / removeFailed: yüklenmiş görsel "Kaldır" ile Storage'dan siliniyor ya da silinemedi (GNL-1.6-T1).
+// Silinemeyen görsel listede kalır ve "Tekrar dene" ile yeniden silinir; dosya silinmeden listeden çıkmaz.
+export type EntryImageStatus =
+  | 'preparing'
+  | 'uploading'
+  | 'uploaded'
+  | 'failed'
+  | 'removing'
+  | 'removeFailed';
 
 export type EntryImage = {
   /** Formdaki görselin kalıcı anahtarı; dosya adındaki sıra numarasıdır (1, 2, 3...). Tekrar kullanılmaz. */
@@ -36,12 +44,18 @@ export function formatProgress(progress: number): string {
   return `%${Math.floor(uploadProgress(progress, 1) * 100)}`;
 }
 
-/** Yükleme ya da hazırlama süren görsel var mı? Varken "Kaydet" bekler. */
+/** Hazırlama, yükleme ya da kaldırma süren görsel var mı? Varken "Kaydet" bekler. */
 export function hasPendingUploads(images: readonly EntryImage[]): boolean {
-  return images.some((image) => image.status === 'preparing' || image.status === 'uploading');
+  return images.some(
+    (image) =>
+      image.status === 'preparing' || image.status === 'uploading' || image.status === 'removing',
+  );
 }
 
-/** Kayda bağlanabilecek (yüklenmiş) görsellerin yolları, eklenme sırasıyla. */
+/**
+ * Kayda bağlanabilecek (yüklenmiş) görsellerin yolları, eklenme sırasıyla. Kaldırılmakta olan ya da
+ * kaldırılamayan görsel kullanıcı kaldırmak istediği için kayda bağlanmaz.
+ */
 export function uploadedPaths(images: readonly EntryImage[]): string[] {
   return images.filter((image) => image.status === 'uploaded').map((image) => image.storagePath);
 }
@@ -53,4 +67,9 @@ export function updateImage(
   patch: Partial<Omit<EntryImage, 'key'>>,
 ): EntryImage[] {
   return images.map((image) => (image.key === key ? { ...image, ...patch } : image));
+}
+
+/** Görseli listeden çıkarır. */
+export function removeImage(images: readonly EntryImage[], key: number): EntryImage[] {
+  return images.filter((image) => image.key !== key);
 }

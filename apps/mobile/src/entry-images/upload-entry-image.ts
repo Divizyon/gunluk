@@ -1,6 +1,6 @@
 import { File, UploadType } from 'expo-file-system';
 
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../lib/supabase';
+import { supabase, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../lib/supabase';
 import { uploadProgress } from './entry-image-state';
 
 const BUCKET = 'entry-images';
@@ -74,4 +74,16 @@ function isDuplicate(status: number, body: string): boolean {
     // Gövde JSON değilse "zaten var" yanıtı değildir.
   }
   return false;
+}
+
+/**
+ * Kayda bağlanmamış görsel dosyasını Storage'dan siler (GNL-1.6-T1, "Kaldır").
+ * İzin: yükleyen, kayda bağlanmamış kendi dosyasını siler (divizyon-veri 20261211002000).
+ * Storage silinen dosyaları döndürür; boş liste dosyanın zaten olmadığı anlamına gelir (önceki deneme
+ * silmiş, yanıt kaybolmuş). Formdaki görsel henüz kayda bağlı olmadığı için bu da "silindi" sayılır.
+ * Ağ ya da yetki hatasında fırlatır.
+ */
+export async function deleteEntryImage(path: string): Promise<void> {
+  const { error } = await supabase.storage.from(BUCKET).remove([path]);
+  if (error) throw new EntryImageUploadError(`Görsel silinemedi: ${error.message}`, null, { cause: error });
 }

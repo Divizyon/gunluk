@@ -5,15 +5,19 @@ import { supabase } from '../lib/supabase';
 import {
   entryImagePath,
   hasPendingUploads,
+  removeImage,
   updateImage,
   uploadedPaths,
   type EntryImage,
 } from './entry-image-state';
-import { uploadEntryImage } from './upload-entry-image';
+import { deleteEntryImage, uploadEntryImage } from './upload-entry-image';
 
 /**
  * Formdaki görsellerin yüklenmesi (GNL-1.5-T4). Her görsel eklenince ayrı ayrı yüklenir ve kendi
  * ilerlemesini taşır. Başarısız görsel "Tekrar dene" ile aynı yola yeniden yüklenir.
+ *
+ * "Kaldır" (GNL-1.6-T1): yüklenmiş görsel Storage'dan silinir; silinemezse listede kalır ve "Tekrar dene"
+ * ile yeniden silinir (dosya silinmeden listeden çıkmaz). Yüklenmemiş görsel hemen listeden çıkar.
  *
  * `entryId`: form açılınca üretilen kayıt kimliği; dosyalar bu kimliğin klasörüne yüklenir ve kayıt
  * aynı kimlikle eklenir (kaydetme ve kayda bağlama 25'te).
@@ -96,23 +100,70 @@ export function useEntryImageUploads(entryId: string) {
     [run],
   );
 
-  /** Başarısız görseli yeniden dener; hazırlanmışsa yalnız yükleme tekrarlanır. */
+  // Yüklenmiş görselin dosyasını siler. Başarılıysa görsel listeden çıkar, değilse "Kaldırılamadı" kalır.
+  const removeUploaded = useCallback(
+    async (key: number, path: string) => {
+      patch(key, { status: 'removing' });
+      try {
+        await deleteEntryImage(path);
+        setImages((current) => removeImage(current, key));
+      } catch (e) {
+        console.error('Görsel Storage\'dan silinemedi', e);
+        patch(key, { status: 'removeFailed' });
+      }
+    },
+    [patch],
+  );
+
+  /** Başarısız yüklemeyi ya da silinemeyen görseli yeniden dener. */
   const retry = useCallback(
     (key: number) => {
       const image = images.find((item) => item.key === key);
-      if (!image || image.status !== 'failed') return;
+      if (!image) return;
+      if (image.status === 'removeFailed') {
+        void removeUploaded(key, image.storagePath);
+        return;
+      }
+      if (image.status !== 'failed') return;
       // Durum hemen değişir: iki hızlı basış iki yükleme başlatmaz.
       patch(key, { status: image.preparedUri ? 'uploading' : 'preparing', progress: 0 });
       void run(key, image.sourceUri, image.preparedUri);
     },
-    [images, patch, run],
+    [images, patch, removeUploaded, run],
+  );
+
+  /** "Kaldır": görseli formdan çıkarır; yüklenmişse önce Storage'dan siler. */
+  const remove = useCallback(
+    (key: number) => {
+      const image = images.find((item) => item.key === key);
+      if (!image || image.status === 'removing') return;
+
+      if (image.status === 'uploaded' || image.status === 'removeFailed') {
+        void removeUploaded(key, image.storagePath);
+        return;
+      }
+
+      // Hazırlanıyor, yükleniyor ya da yüklenemedi: işlem iptal edilir, görsel hemen çıkar.
+      controllers.current.get(key)?.abort();
+      controllers.current.delete(key);
+      setImages((current) => removeImage(current, key));
+      // Yükleme iptalden hemen önce sunucuda tamamlanmış olabilir; dosya varsa silinir. Silinemezse
+      // kayda bağlanmamış dosya olarak kalır, temizliği 25'te (GNL-1.7-T2).
+      if (image.storagePath) {
+        deleteEntryImage(image.storagePath).catch((e: unknown) =>
+          console.error('İptal edilen görselin dosyası silinemedi', e),
+        );
+      }
+    },
+    [images, removeUploaded],
   );
 
   return {
     images,
     add,
     retry,
-    /** Hazırlanan ya da yüklenen görsel varken "Kaydet" bekler. */
+    remove,
+    /** Hazırlanan, yüklenen ya da kaldırılan görsel varken "Kaydet" bekler. */
     pending: hasPendingUploads(images),
     /** Kayda bağlanacak yollar (25). */
     uploadedPaths: uploadedPaths(images),
