@@ -16,6 +16,9 @@ export const metadata: Metadata = {
   title: "Talep",
 };
 
+/** Bu durumlardaki talebe mesaj yazılamaz (veritabanı tetikleyicisi 42501 ile reddeder; GNL-2.10-T2 AC5). */
+const CLOSED_STATUSES = ["closed", "cancelled"];
+
 // 11 · GNL-3.7-T1 · Talep detay sayfası
 // Oturum ve talep id'si isteğe bağlı olduğu için ikisi de Suspense içinde okunur (cacheComponents).
 export default function RequestDetailPage({ params }: PageProps<"/requests/[id]">) {
@@ -104,7 +107,12 @@ async function RequestDetailContent({ params }: Pick<PageProps<"/requests/[id]">
 
       {/* 13 · GNL-3.7-T3 · Yanıt gönderme kutusu. Kimin yazabileceğine ve kapanmış talebe yazılamamasına veritabanı karar verir. */}
       <section className={styles.section}>
-        <ReplyBox requestId={request.id} />
+        {/* QA revizesi (7 Aralık): kapanmış ya da iptal edilmiş talepte kutu gösterilmez; yazılsa da gönderilemiyordu. */}
+        {CLOSED_STATUSES.includes(request.statusCode) ? (
+          <p className={styles.closedNote}>Talebin durumu “{request.statusName}” olduğu için yanıt yazılamaz.</p>
+        ) : (
+          <ReplyBox requestId={request.id} />
+        )}
       </section>
     </main>
   );
