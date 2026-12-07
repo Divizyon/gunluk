@@ -52,6 +52,9 @@ export async function uploadEntryImage({
     },
     onProgress: ({ bytesSent, totalBytes }) => onProgress(uploadProgress(bytesSent, totalBytes)),
     signal,
+    // iOS'ta varsayılan arka plan oturumu bağlantı kopunca hata vermez, bağlantıyı günlerce bekler; yüzde
+    // takılı kalır. Ön plan oturumu hemen ya da en geç 60 sn'de hata verir, görsel "Yüklenemedi"ye düşer.
+    sessionType: 'foreground',
   });
 
   if (result.status >= 200 && result.status < 300) return;
