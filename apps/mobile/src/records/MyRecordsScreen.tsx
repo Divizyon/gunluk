@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import KindFilterBar from './KindFilterBar';
 import RecordCard from './RecordCard';
 import MyRecordsEmptyState from './MyRecordsEmptyState';
-import type { RecordSummary } from './record-types';
+import type { RecordKind, RecordSummary } from './record-types';
 import { fetchMyRecords } from './my-records-query';
 
 type Props = {
@@ -14,7 +15,11 @@ type Props = {
 type Status = 'loading' | 'ready' | 'error';
 
 // 20 · GNL-1.10-T2: Kayıtlarım listesi. Aşağı kaydırınca sonraki 50 kayıt yüklenir (AC6).
+// 35 · GNL-1.11-T2: üstte tür filtre çubuğu (Tümü + beş tür); tür seçilince liste o türle baştan yüklenir,
+// sayfalama filtreyle birlikte çalışır (34 · GNL-1.11-T1). Seçili türde kayıt yoksa "Bu türde kayıt yok" (AC3).
 export default function MyRecordsScreen({ onSelectRecord, onCreateRecord }: Props) {
+  // Seçili tür; null "Tümü" (varsayılan, AC1).
+  const [kind, setKind] = useState<RecordKind | null>(null);
   const [records, setRecords] = useState<RecordSummary[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>('loading');
@@ -24,6 +29,8 @@ export default function MyRecordsScreen({ onSelectRecord, onCreateRecord }: Prop
   const [pageError, setPageError] = useState(false);
   // onEndReached art arda tetiklenebildiği için aynı sayfanın iki kez istenmesini engeller.
   const requestInFlight = useRef(false);
+  // Her tür değişiminde artar. Eski türle başlamış bir sonraki-sayfa isteği geç dönerse yeni listeye eklenmez.
+  const generation = useRef(0);
 
   // "Tekrar dene" bu sayacı artırır; ilk sayfa effect'i yeniden çalışır.
   const [attempt, setAttempt] = useState(0);
@@ -31,8 +38,9 @@ export default function MyRecordsScreen({ onSelectRecord, onCreateRecord }: Prop
   // İlk sayfa. State yalnızca yanıt gelince güncellenir; ekran kapandıysa geç gelen yanıt yok sayılır.
   useEffect(() => {
     let cancelled = false;
+    generation.current += 1;
     requestInFlight.current = true;
-    fetchMyRecords()
+    fetchMyRecords({ kind })
       .then((page) => {
         if (cancelled) return;
         setRecords(page.records);
@@ -50,57 +58,103 @@ export default function MyRecordsScreen({ onSelectRecord, onCreateRecord }: Prop
     return () => {
       cancelled = true;
     };
-  }, [attempt]);
+  }, [attempt, kind]);
 
   const loadNextPage = useCallback(async () => {
     if (requestInFlight.current || nextCursor === null) {
       return;
     }
+    const requestGeneration = generation.current;
     requestInFlight.current = true;
     setPageLoading(true);
     setPageError(false);
     try {
-      const page = await fetchMyRecords({ cursor: nextCursor });
+      const page = await fetchMyRecords({ cursor: nextCursor, kind });
+      // Bu arada tür değiştiyse sonuç eski türe ait; yok sayılır.
+      if (requestGeneration !== generation.current) return;
       setRecords((previous) => [...previous, ...page.records]);
       setNextCursor(page.nextCursor);
     } catch (error) {
+      if (requestGeneration !== generation.current) return;
       // Yüklenen kayıtlar ekranda kalır; altta hata ve "Tekrar dene" çıkar.
       console.error('Kayıtlarım sonraki sayfa yüklenemedi', error);
       setPageError(true);
     } finally {
-      requestInFlight.current = false;
-      setPageLoading(false);
+      if (requestGeneration === generation.current) {
+        requestInFlight.current = false;
+        setPageLoading(false);
+      }
     }
-  }, [nextCursor]);
+  }, [nextCursor, kind]);
 
   const retry = useCallback(() => {
     setStatus('loading');
     setAttempt((previous) => previous + 1);
   }, []);
 
-  if (status === 'loading') {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator />
-      </View>
-    );
-  }
+  const selectKind = useCallback(
+    (next: RecordKind | null) => {
+      if (next === kind) return;
+      // Yoldaki eski tür isteklerinin sonucu bu andan itibaren yok sayılır (effect de ayrıca artırır).
+      generation.current += 1;
+      // Liste yeni türle baştan yüklenir; eski türün kayıtları ve imleci bırakılır.
+      setRecords([]);
+      setNextCursor(null);
+      setPageError(false);
+      setPageLoading(false);
+      setStatus('loading');
+      setKind(next);
+    },
+    [kind],
+  );
 
-  if (status === 'error') {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.errorText}>Kayıtların yüklenemedi.</Text>
-        <Pressable onPress={retry} accessibilityRole="button" style={styles.retryButton}>
-          <Text style={styles.retryText}>Tekrar dene</Text>
-        </Pressable>
-      </View>
-    );
-  }
-
-  if (records.length === 0) {
+  // Hiç kaydı olmayan kullanıcıya filtre gösterilmez; mevcut boş durum ve "Kayıt oluştur" görünür (GNL-1.10 AC5).
+  if (status === 'ready' && records.length === 0 && kind === null) {
     return <MyRecordsEmptyState onCreateRecord={onCreateRecord} />;
   }
 
+  return (
+    <View style={styles.container}>
+      <KindFilterBar selected={kind} onSelect={selectKind} />
+      {status === 'loading' ? (
+        <View style={styles.center}>
+          <ActivityIndicator />
+        </View>
+      ) : status === 'error' ? (
+        <View style={styles.center}>
+          <Text style={styles.errorText}>Kayıtların yüklenemedi.</Text>
+          <Pressable onPress={retry} accessibilityRole="button" style={styles.retryButton}>
+            <Text style={styles.retryText}>Tekrar dene</Text>
+          </Pressable>
+        </View>
+      ) : records.length === 0 ? (
+        // AC3: seçili türde kayıt yok.
+        <View style={styles.center}>
+          <Text style={styles.emptyFilterText}>Bu türde kayıt yok</Text>
+        </View>
+      ) : (
+        <RecordList
+          records={records}
+          onSelectRecord={onSelectRecord}
+          onEndReached={loadNextPage}
+          pageLoading={pageLoading}
+          pageError={pageError}
+        />
+      )}
+    </View>
+  );
+}
+
+type RecordListProps = {
+  records: RecordSummary[];
+  onSelectRecord?: (record: RecordSummary) => void;
+  onEndReached: () => Promise<void>;
+  pageLoading: boolean;
+  pageError: boolean;
+};
+
+function RecordList({ records, onSelectRecord, onEndReached, pageLoading, pageError }: RecordListProps) {
+  const loadNextPage = onEndReached;
   return (
     <FlatList
       data={records}
@@ -137,6 +191,13 @@ function Separator() {
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  emptyFilterText: {
+    fontSize: 15,
+    color: '#2b2f36',
+  },
   list: {
     padding: 16,
   },
