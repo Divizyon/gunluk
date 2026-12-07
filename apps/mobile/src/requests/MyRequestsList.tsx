@@ -1,38 +1,36 @@
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { TALEP_DURUMLARI, type TalepDurumu, type TalepOzeti } from './my-requests';
-import { tarihYaz } from '../utils/format-date';
+import { REQUEST_STATUSES, type RequestStatus, type RequestSummary } from './my-requests';
+import { formatDate } from '../utils/format-date';
 
 type Props = {
-  talepler: TalepOzeti[];
+  requests: RequestSummary[];
   // Durumlar dışarıdan verilebilir; tablo hazır olunca gerçek liste buradan geçecek.
-  durumlar?: TalepDurumu[];
-  // "Talep oluştur" düğmesi: formu açma işini ekranı kullanan yer yapar (gezinme henüz yok).
-  onTalepOlustur: () => void;
-  // Satıra dokununca: talep detayı (GNL-2.6-T3) bu fonksiyonla açılacak.
-  onTalepSec?: (talep: TalepOzeti) => void;
+  statuses?: RequestStatus[];
+  // "Talep oluştur" düğmesi: formu açma işini ekranı kullanan yer yapar.
+  onCreateRequest: () => void;
+  // Satıra dokununca: talep detayı (GNL-2.6-T3) bu fonksiyonla açılır.
+  onSelectRequest?: (request: RequestSummary) => void;
 };
 
 export default function MyRequestsList({
-  talepler,
-  durumlar = TALEP_DURUMLARI,
-  onTalepOlustur,
-  onTalepSec,
+  requests,
+  statuses = REQUEST_STATUSES,
+  onCreateRequest,
+  onSelectRequest,
 }: Props) {
   // En yeniden en eskiye (AC2). Gelen diziyi bozmamak için kopyası sıralanır.
-  const sirali = [...talepler].sort(
-    (a, b) => Date.parse(b.sonGuncelleme) - Date.parse(a.sonGuncelleme),
-  );
+  const sorted = [...requests].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
 
-  if (sirali.length === 0) {
+  if (sorted.length === 0) {
     return (
-      <View style={styles.bos}>
-        <Text style={styles.bosBaslik}>Henüz talebin yok</Text>
-        <Text style={styles.bosAciklama}>
+      <View style={styles.empty}>
+        <Text style={styles.emptyTitle}>Henüz talebin yok</Text>
+        <Text style={styles.emptyDescription}>
           Bir önerin ya da destek ihtiyacın olduğunda buradan talep oluşturabilirsin.
         </Text>
-        <Pressable style={styles.olustur} onPress={onTalepOlustur} accessibilityRole="button">
-          <Text style={styles.olusturYazi}>Talep oluştur</Text>
+        <Pressable style={styles.create} onPress={onCreateRequest} accessibilityRole="button">
+          <Text style={styles.createText}>Talep oluştur</Text>
         </Pressable>
       </View>
     );
@@ -40,61 +38,71 @@ export default function MyRequestsList({
 
   return (
     <FlatList
-      data={sirali}
-      keyExtractor={(talep) => talep.id}
-      contentContainerStyle={styles.liste}
-      ListHeaderComponent={<Text style={styles.baslik}>Taleplerim</Text>}
+      data={sorted}
+      keyExtractor={(request) => request.id}
+      contentContainerStyle={styles.list}
+      ListHeaderComponent={<Text style={styles.heading}>Taleplerim</Text>}
       renderItem={({ item }) => (
-        <TalepSatiri
-          talep={item}
-          durum={durumlar.find((d) => d.kod === item.durum)}
-          onPress={onTalepSec ? () => onTalepSec(item) : undefined}
+        <RequestRow
+          request={item}
+          status={statuses.find((s) => s.code === item.status)}
+          onPress={onSelectRequest ? () => onSelectRequest(item) : undefined}
         />
       )}
     />
   );
 }
 
-function TalepSatiri({
-  talep,
-  durum,
+function RequestRow({
+  request,
+  status,
   onPress,
 }: {
-  talep: TalepOzeti;
-  durum: TalepDurumu | undefined;
+  request: RequestSummary;
+  status: RequestStatus | undefined;
   onPress?: () => void;
 }) {
   return (
     <Pressable
-      style={styles.satir}
+      style={styles.row}
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
     >
-      <View style={styles.ustSatir}>
-        <Text style={styles.takipNo}>{talep.takipNo}</Text>
-        <Text style={styles.tarih}>{tarihYaz(talep.sonGuncelleme)}</Text>
+      <View style={styles.topLine}>
+        <Text style={styles.trackingNo}>{request.trackingNo}</Text>
+        <Text style={styles.date}>{formatDate(request.updatedAt)}</Text>
       </View>
-      <Text style={styles.satirBaslik} numberOfLines={2}>
-        {talep.baslik}
+      <Text style={styles.rowTitle} numberOfLines={2}>
+        {request.title}
       </Text>
-      <Text style={styles.tur}>{talep.turAdi}</Text>
-      <Text style={styles.durum}>
-        <Text style={styles.durumAd}>{durum?.ad ?? talep.durum}</Text>
-        {durum ? ` · ${durum.aciklama}` : ''}
+      <Text style={styles.type}>{request.typeName}</Text>
+      <Text style={styles.status}>
+        <Text style={styles.statusLabel}>{status?.label ?? request.status}</Text>
+        {status ? ` · ${status.description}` : ''}
       </Text>
     </Pressable>
   );
 }
 
-const MAVI = '#1565c0';
+const BLUE = '#1565c0';
+
+// Dokunma alanı en az 44 px (erişilebilirlik).
+const MIN_TOUCH_SIZE = 44;
 
 const styles = StyleSheet.create({
-  liste: { padding: 16, gap: 10 },
-  baslik: { fontSize: 22, fontWeight: '700', marginBottom: 4 },
-  satir: { borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 12, gap: 4 },
-  ustSatir: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  takipNo: {
+  list: { padding: 16, gap: 10 },
+  heading: { fontSize: 22, fontWeight: '700', marginBottom: 4 },
+  row: {
+    minHeight: MIN_TOUCH_SIZE,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    padding: 12,
+    gap: 4,
+  },
+  topLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  trackingNo: {
     fontSize: 12,
     color: '#555',
     backgroundColor: '#eee',
@@ -102,20 +110,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
-  tarih: { fontSize: 12, color: '#666' },
-  satirBaslik: { fontSize: 16, fontWeight: '600' },
-  tur: { fontSize: 13, color: '#555' },
-  durum: { fontSize: 13, color: '#333' },
-  durumAd: { fontWeight: '700', color: MAVI },
-  bos: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 10 },
-  bosBaslik: { fontSize: 18, fontWeight: '700' },
-  bosAciklama: { fontSize: 14, color: '#555', textAlign: 'center' },
-  olustur: {
+  date: { fontSize: 12, color: '#666' },
+  rowTitle: { fontSize: 16, fontWeight: '600' },
+  type: { fontSize: 13, color: '#555' },
+  status: { fontSize: 13, color: '#333' },
+  statusLabel: { fontWeight: '700', color: BLUE },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 10 },
+  emptyTitle: { fontSize: 18, fontWeight: '700' },
+  emptyDescription: { fontSize: 14, color: '#555', textAlign: 'center' },
+  create: {
+    minHeight: MIN_TOUCH_SIZE,
+    justifyContent: 'center',
     marginTop: 8,
-    backgroundColor: MAVI,
+    backgroundColor: BLUE,
     borderRadius: 8,
     paddingVertical: 12,
     paddingHorizontal: 24,
   },
-  olusturYazi: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  createText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });
