@@ -7,14 +7,16 @@ import { RENK } from '../../giris/tema';
 import { SAMPLE_REQUESTS } from '../../requests/my-requests';
 import MyRequestsList from '../../requests/MyRequestsList';
 
-// Taleplerim listesi (GNL-2.6-T2).
+// Talepler sekmesi: Taleplerim listesi (GNL-2.6-T2). "Talep oluştur" formu ayrı ekranda açar
+// (requests/new.tsx, GNL-2.1-T4); detay requests/[id].tsx.
 // Şimdilik ÖRNEK veriyle çalışır; gerçek talepler 09 · Taleplerim sorgusu (GNL-2.6-T1) ile gelecek.
 // Turuncu düğmeler yalnızca denemek içindir; gerçek veriye geçince kalkar.
-export default function MyRequestsScreen() {
+export default function RequestsTab() {
   const [showEmpty, setShowEmpty] = useState(false);
 
   return (
-    <SafeAreaView style={styles.screen}>
+    // Alttaki boşluğu sekme çubuğu bırakır; burada yalnız üst ve yanlar.
+    <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <View style={styles.samples}>
         <Pressable style={styles.sample} onPress={() => setShowEmpty((v) => !v)}>
           <Text style={styles.sampleText}>Deneme: {showEmpty ? 'dolu liste' : 'boş liste'}</Text>
