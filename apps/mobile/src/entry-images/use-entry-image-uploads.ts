@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { checkImageFile, type ImageLimits } from '../camera/image-limits';
+import { readPhotoFile } from '../camera/photo-file';
 import { prepareImage } from '../lib/images/prepare-image';
 import { supabase } from '../lib/supabase';
 import {
@@ -18,9 +20,14 @@ import { uploadEntryImage } from './upload-entry-image';
  * `entryId`: form açılınca üretilen kayıt kimliği; dosyalar bu kimliğin klasörüne yüklenir ve kayıt
  * aynı kimlikle eklenir (kaydetme ve kayda bağlama 25'te).
  * Form kapanırsa süren yüklemeler iptal edilir; yüklenmiş ama kayda bağlanmamış dosyaların temizliği 25'te.
+ *
+ * Boyut ve biçim yüklenecek dosyada, prepareImage'dan sonra denetlenir (GNL-1.5-T3): ham fotoğraf sınırı
+ * aşabilir ama küçültülmüş hali sığar. Uymayan görsel listeden çıkar ve `notice` ile bildirilir.
  */
 export function useEntryImageUploads(entryId: string) {
   const [images, setImages] = useState<EntryImage[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const limitsRef = useRef<ImageLimits | null>(null);
   const nextKey = useRef(1);
   const controllers = useRef(new Map<number, AbortController>());
 
@@ -47,6 +54,16 @@ export function useEntryImageUploads(entryId: string) {
           // Yüklemeden önce mutlaka: küçültür, JPG'ye çevirir, konum verisini düşürür (#37).
           fileUri = (await prepareImage(sourceUri)).uri;
           if (controller.signal.aborted) return;
+          // prepareImage her zaman JPG yazar. Uymayan dosya yüklenmez; tekrar denemek sonucu değiştirmez.
+          const limits = limitsRef.current;
+          const check = limits
+            ? checkImageFile(readPhotoFile(fileUri, 'jpg'), limits)
+            : ({ ok: false, message: 'Görsel ayarları okunamadı. Tekrar dene.' } as const);
+          if (!check.ok) {
+            setImages((current) => current.filter((item) => item.key !== key));
+            setNotice(check.message);
+            return;
+          }
           patch(key, { preparedUri: fileUri });
         }
 
@@ -85,7 +102,9 @@ export function useEntryImageUploads(entryId: string) {
 
   /** Kameradan onaylanan görseli listeye ekler ve hemen yüklemeye başlar. */
   const add = useCallback(
-    (sourceUri: string) => {
+    (sourceUri: string, limits: ImageLimits) => {
+      limitsRef.current = limits;
+      setNotice(null);
       const key = nextKey.current++;
       setImages((current) => [
         ...current,
@@ -110,6 +129,8 @@ export function useEntryImageUploads(entryId: string) {
 
   return {
     images,
+    /** Son eklenen görsel sınıra uymadığı için eklenmediyse kullanıcıya gösterilecek metin. */
+    notice,
     add,
     retry,
     /** Hazırlanan ya da yüklenen görsel varken "Kaydet" bekler. */
