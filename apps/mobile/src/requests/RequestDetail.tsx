@@ -2,19 +2,17 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AUDIENCE_OPTIONS } from './audience';
-import { REQUEST_STATUSES, type RequestDetails, type RequestStatus } from './my-requests';
+import type { RequestDetails } from './my-requests';
 import { formatDate } from '../utils/format-date';
 
 type Props = {
   // null: talep yok ya da görme yetkisi yok. Asıl korumayı veritabanı (RLS, can_see_request) yapar;
   // yetkisi olmayana talep hiç gelmez, ekran yalnızca bunu kullanıcıya söyler.
   request: RequestDetails | null;
-  // Durumlar dışarıdan verilebilir; tablo hazır olunca gerçek liste buradan geçecek.
-  statuses?: RequestStatus[];
   onBack: () => void;
 };
 
-export default function RequestDetail({ request, statuses = REQUEST_STATUSES, onBack }: Props) {
+export default function RequestDetail({ request, onBack }: Props) {
   if (request === null) {
     return (
       <View style={styles.container}>
@@ -30,7 +28,6 @@ export default function RequestDetail({ request, statuses = REQUEST_STATUSES, on
     );
   }
 
-  const status = statuses.find((s) => s.code === request.status);
   const audience = AUDIENCE_OPTIONS.find((o) => o.value === request.audience);
 
   return (
@@ -41,8 +38,8 @@ export default function RequestDetail({ request, statuses = REQUEST_STATUSES, on
       <Text style={styles.title}>{request.title}</Text>
 
       <View style={styles.statusBox}>
-        <Text style={styles.statusLabel}>{status?.label ?? request.status}</Text>
-        {status && <Text style={styles.statusDescription}>{status.description}</Text>}
+        <Text style={styles.statusLabel}>{request.statusLabel}</Text>
+        <Text style={styles.statusDescription}>{request.statusDescription}</Text>
       </View>
 
       <Field label="Açıklama">

@@ -1,51 +1,62 @@
+import type { ReactElement } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { REQUEST_STATUSES, type RequestStatus, type RequestSummary } from './my-requests';
+import type { RequestSummary } from './my-requests';
 import { formatDate } from '../utils/format-date';
 
 type Props = {
   requests: RequestSummary[];
-  // Durumlar dışarıdan verilebilir; tablo hazır olunca gerçek liste buradan geçecek.
-  statuses?: RequestStatus[];
   // "Talep oluştur" düğmesi: formu açma işini ekranı kullanan yer yapar.
   onCreateRequest: () => void;
   // Satıra dokununca: talep detayı (GNL-2.6-T3) bu fonksiyonla açılır.
   onSelectRequest?: (request: RequestSummary) => void;
+  // Aşağı çekip yenileme ve listenin sonuna gelince sonraki sayfa (09 · sayfalama).
+  refreshing?: boolean;
+  onRefresh?: () => void;
+  onEndReached?: () => void;
+  // Listenin altında: sonraki sayfa yükleniyor / yüklenemedi.
+  footer?: ReactElement | null;
 };
 
 export default function MyRequestsList({
   requests,
-  statuses = REQUEST_STATUSES,
   onCreateRequest,
   onSelectRequest,
+  refreshing = false,
+  onRefresh,
+  onEndReached,
+  footer = null,
 }: Props) {
-  // En yeniden en eskiye (AC2). Gelen diziyi bozmamak için kopyası sıralanır.
-  const sorted = [...requests].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
-
-  if (sorted.length === 0) {
-    return (
-      <View style={styles.empty}>
-        <Text style={styles.emptyTitle}>Henüz talebin yok</Text>
-        <Text style={styles.emptyDescription}>
-          Bir önerin ya da destek ihtiyacın olduğunda buradan talep oluşturabilirsin.
-        </Text>
-        <Pressable style={styles.create} onPress={onCreateRequest} accessibilityRole="button">
-          <Text style={styles.createText}>Talep oluştur</Text>
-        </Pressable>
-      </View>
-    );
-  }
+  // Sıra (en yeniden en eskiye, AC2) sorgudan gelir; sayfalar eklendikçe bozulmasın diye burada
+  // yeniden sıralanmaz.
+  const isEmpty = requests.length === 0;
 
   return (
     <FlatList
-      data={sorted}
+      data={requests}
       keyExtractor={(request) => request.id}
-      contentContainerStyle={styles.list}
-      ListHeaderComponent={<Text style={styles.heading}>Taleplerim</Text>}
+      contentContainerStyle={isEmpty ? styles.emptyContainer : styles.list}
+      ListHeaderComponent={isEmpty ? undefined : <Text style={styles.heading}>Taleplerim</Text>}
+      // Boş liste de FlatList içinde: aşağı çekip yenileme orada da çalışsın.
+      ListEmptyComponent={
+        <View style={styles.empty}>
+          <Text style={styles.emptyTitle}>Henüz talebin yok</Text>
+          <Text style={styles.emptyDescription}>
+            Bir önerin ya da destek ihtiyacın olduğunda buradan talep oluşturabilirsin.
+          </Text>
+          <Pressable style={styles.create} onPress={onCreateRequest} accessibilityRole="button">
+            <Text style={styles.createText}>Talep oluştur</Text>
+          </Pressable>
+        </View>
+      }
+      ListFooterComponent={footer ?? undefined}
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+      onEndReached={onEndReached}
+      onEndReachedThreshold={0.5}
       renderItem={({ item }) => (
         <RequestRow
           request={item}
-          status={statuses.find((s) => s.code === item.status)}
           onPress={onSelectRequest ? () => onSelectRequest(item) : undefined}
         />
       )}
@@ -55,11 +66,9 @@ export default function MyRequestsList({
 
 function RequestRow({
   request,
-  status,
   onPress,
 }: {
   request: RequestSummary;
-  status: RequestStatus | undefined;
   onPress?: () => void;
 }) {
   return (
@@ -78,8 +87,8 @@ function RequestRow({
       </Text>
       <Text style={styles.type}>{request.typeName}</Text>
       <Text style={styles.status}>
-        <Text style={styles.statusLabel}>{status?.label ?? request.status}</Text>
-        {status ? ` · ${status.description}` : ''}
+        <Text style={styles.statusLabel}>{request.statusLabel}</Text>
+        {` · ${request.statusDescription}`}
       </Text>
     </Pressable>
   );
@@ -115,6 +124,7 @@ const styles = StyleSheet.create({
   type: { fontSize: 13, color: '#555' },
   status: { fontSize: 13, color: '#333' },
   statusLabel: { fontWeight: '700', color: BLUE },
+  emptyContainer: { flexGrow: 1 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 10 },
   emptyTitle: { fontSize: 18, fontWeight: '700' },
   emptyDescription: { fontSize: 14, color: '#555', textAlign: 'center' },
