@@ -4,6 +4,7 @@ import { textPreview } from '@gunluk/shared';
 
 import type { RecordSummary } from './record-types';
 import { formatEditedAt, formatProgramDay, formatRecordDate, kindLabel as labelForKind } from './record-labels';
+import RecordKindTag from './RecordKindTag';
 
 type Props = {
   record: RecordSummary;
@@ -32,7 +33,7 @@ function RecordCard({ record, onPress }: Props) {
       </View>
 
       <View style={styles.tags}>
-        <Text style={styles.tag}>{kindLabel}</Text>
+        <RecordKindTag kind={record.kind} />
       </View>
 
       {/* 32 · GNL-1.12-T3 (AC4): düzenlenen kayıtta etiket ve son düzenleme zamanı. */}
