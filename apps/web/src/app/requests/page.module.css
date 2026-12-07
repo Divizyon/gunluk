@@ -7,3 +7,9 @@
   padding: 24px;
   text-align: left;
 }
+
+.limitNote {
+  margin-top: 12px;
+  font-size: 13px;
+  color: #666;
+}
