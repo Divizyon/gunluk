@@ -5,7 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RENK } from '../giris/tema';
 
-export type CapturedPhoto = { uri: string; width: number; height: number };
+export type CapturedPhoto = {
+  uri: string;
+  width: number;
+  height: number;
+  /** Kameranın bildirdiği biçim (ör. 'jpg'); biçim kontrolünde kullanılır. */
+  format?: string;
+};
 
 type Props = {
   onCapture: (photo: CapturedPhoto) => void;
@@ -30,7 +36,7 @@ export default function CameraCapture({ onCapture, onClose, paused = false }: Pr
     setError(null);
     try {
       const photo = await cameraRef.current.takePictureAsync();
-      onCapture({ uri: photo.uri, width: photo.width, height: photo.height });
+      onCapture({ uri: photo.uri, width: photo.width, height: photo.height, format: photo.format });
     } catch (e) {
       console.error('Fotoğraf çekilemedi', e);
       setError('Fotoğraf çekilemedi. Tekrar dene.');

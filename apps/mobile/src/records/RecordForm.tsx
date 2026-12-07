@@ -8,9 +8,12 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { uuid } from 'expo-modules-core';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnaButon } from '../giris/GirisBilesenleri';
+import EntryImagesField from '../entry-images/EntryImagesField';
+import { useEntryImageUploads } from '../entry-images/use-entry-image-uploads';
 import { RENK } from '../giris/tema';
 import { BODY_MAX_LENGTH, canSave, formatCount, isNearLimit } from './record-rules';
 
@@ -24,7 +27,12 @@ const HINT = 'Ne üzerinde çalıştın, nereye kadar geldin?';
 export default function RecordForm({ onSave }: RecordFormProps) {
   const [body, setBody] = useState('');
   const [focused, setFocused] = useState(false);
-  const saveDisabled = !canSave(body);
+  // Kaydın kimliği form açılınca üretilir: görseller kayıttan önce bu kimliğin klasörüne yüklenir ve kayıt
+  // aynı kimlikle eklenir (GNL-1.5-T4; kaydetme ve kayda bağlama 25'te).
+  const [entryId] = useState(() => uuid.v4());
+  const uploads = useEntryImageUploads(entryId);
+  // Görsel isteğe bağlıdır; yalnız yükleme sürerken "Kaydet" bekler.
+  const saveDisabled = !canSave(body) || uploads.pending;
   const insets = useSafeAreaInsets();
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
@@ -74,6 +82,8 @@ export default function RecordForm({ onSave }: RecordFormProps) {
             {formatCount(body.length)} / {formatCount(BODY_MAX_LENGTH)}
           </Text>
         </View>
+
+        <EntryImagesField uploads={uploads} />
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: footerBottom }]}>

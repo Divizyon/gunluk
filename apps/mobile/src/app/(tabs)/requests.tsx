@@ -1,38 +1,46 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IkincilButon } from '../../giris/GirisBilesenleri';
 import { RENK } from '../../giris/tema';
-import { AUDIENCE_OPTIONS } from '../../requests/audience';
-import RequestForm, { type NewRequest } from '../../requests/RequestForm';
-import type { RequestType } from '../../requests/request-types';
-import { fetchRequestTypes } from '../../requests/request-types-query';
+import type { RequestSummary } from '../../requests/my-requests';
+import { fetchMyRequests } from '../../requests/my-requests-query';
+import MyRequestsList from '../../requests/MyRequestsList';
 
-type LoadState =
+type ListState =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'ready'; types: RequestType[] };
+  | { status: 'ready'; requests: RequestSummary[]; nextCursor: string | null };
 
-// Talepler sekmesi: talep formu (GNL-2.1-T4). Tür ve alt tür listesi tablodan okunur.
-// Kaydetme işlemi (GNL-2.1-T6, 20) gelene kadar "Gönder" yalnızca gönderilecek veriyi gösterir.
+// Talepler sekmesi: Taleplerim listesi (GNL-2.6-T2), veri 09 · Taleplerim sorgusundan (GNL-2.6-T1).
+// "Talep oluştur" formu ayrı ekranda açar (requests/new.tsx, GNL-2.1-T4); detay requests/[id].tsx.
 export default function RequestsTab() {
-  const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
+  const [state, setState] = useState<ListState>({ status: 'loading' });
 
-  // Her artışta liste yeniden istenir ("Tekrar dene").
+  // Her artışta ilk sayfa yeniden istenir ("Tekrar dene" ve aşağı çekip yenileme).
   const [attempt, setAttempt] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreFailed, setMoreFailed] = useState(false);
 
   useEffect(() => {
     // Ekran kapandıysa ya da yeni istek başladıysa eski cevap yok sayılır.
     let stale = false;
-    fetchRequestTypes().then(
-      (types) => {
-        if (!stale) setLoadState({ status: 'ready', types });
+    fetchMyRequests().then(
+      (page) => {
+        if (stale) return;
+        setState({ status: 'ready', requests: page.requests, nextCursor: page.nextCursor });
+        setMoreFailed(false);
+        setRefreshing(false);
       },
       (error: unknown) => {
         // Kullanıcıya iç ayrıntı gösterilmez; hata yutulmaz, kaydedilir.
-        console.error('Talep türleri okunamadı', error);
-        if (!stale) setLoadState({ status: 'error' });
+        console.error('Taleplerim okunamadı', error);
+        if (stale) return;
+        setState({ status: 'error' });
+        setRefreshing(false);
       },
     );
     return () => {
@@ -41,23 +49,56 @@ export default function RequestsTab() {
   }, [attempt]);
 
   function retry() {
-    setLoadState({ status: 'loading' });
+    setState({ status: 'loading' });
     setAttempt((n) => n + 1);
   }
 
-  if (loadState.status === 'loading') {
+  // Liste ekranda kalır, üstte yenileme göstergesi döner.
+  function refresh() {
+    setRefreshing(true);
+    setAttempt((n) => n + 1);
+  }
+
+  // retry: "Tekrar dene" düğmesi önceki hatayı yok sayıp yeniden dener.
+  async function loadMore(retryAfterError = false) {
+    if (state.status !== 'ready' || state.nextCursor === null || loadingMore || refreshing) return;
+    if (moreFailed && !retryAfterError) return;
+    const cursor = state.nextCursor;
+    setMoreFailed(false);
+    setLoadingMore(true);
+    try {
+      const page = await fetchMyRequests({ cursor });
+      // Bu arada liste yenilendiyse (imleç değiştiyse) eski sayfa eklenmez.
+      setState((prev) =>
+        prev.status === 'ready' && prev.nextCursor === cursor
+          ? {
+              status: 'ready',
+              requests: [...prev.requests, ...page.requests],
+              nextCursor: page.nextCursor,
+            }
+          : prev,
+      );
+    } catch (error: unknown) {
+      console.error('Taleplerim sonraki sayfa okunamadı', error);
+      setMoreFailed(true);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  if (state.status === 'loading') {
     return (
-      <SafeAreaView style={[styles.screen, styles.centered]}>
+      <SafeAreaView style={[styles.screen, styles.centered]} edges={['top', 'left', 'right']}>
         <ActivityIndicator color={RENK.metin} />
       </SafeAreaView>
     );
   }
 
-  if (loadState.status === 'error') {
+  if (state.status === 'error') {
     return (
-      <SafeAreaView style={[styles.screen, styles.centered]}>
+      <SafeAreaView style={[styles.screen, styles.centered]} edges={['top', 'left', 'right']}>
         <View style={styles.error}>
-          <Text style={styles.errorTitle}>Talep türleri yüklenemedi</Text>
+          <Text style={styles.errorTitle}>Talepler yüklenemedi</Text>
           <Text style={styles.errorText}>Bağlantını kontrol edip tekrar dene.</Text>
           <IkincilButon baslik="Tekrar dene" onPress={retry} />
         </View>
@@ -65,29 +106,29 @@ export default function RequestsTab() {
     );
   }
 
-  const types = loadState.types;
-
-  function submitRequest(request: NewRequest) {
-    const type = types.find((t) => t.id === request.typeId);
-    const subtype = type?.subtypes.find((s) => s.id === request.subtypeId);
-    const audience = AUDIENCE_OPTIONS.find((o) => o.value === request.audience);
-
-    // Alt tür isteğe bağlı; seçilmediyse özette satırı hiç gösterilmez.
-    const summary = [
-      `Tür: ${type?.name ?? '-'}`,
-      ...(subtype ? [`Alt tür: ${subtype.name}`] : []),
-      `Başlık: ${request.title}`,
-      `Açıklama: ${request.description}`,
-      `Kim görebilir: ${audience?.label ?? '-'}`,
-      `Ekler: ${request.attachments.length}`,
-    ].join('\n');
-
-    Alert.alert('Gönderilecek talep (deneme)', summary);
-  }
-
   return (
+    // Alttaki boşluğu sekme çubuğu bırakır; burada yalnız üst ve yanlar.
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-      <RequestForm types={types} onSubmit={submitRequest} />
+      <MyRequestsList
+        requests={state.requests}
+        onCreateRequest={() => router.push('/requests/new')}
+        onSelectRequest={(request) =>
+          router.push({ pathname: '/requests/[id]', params: { id: request.id } })
+        }
+        refreshing={refreshing}
+        onRefresh={refresh}
+        onEndReached={() => void loadMore()}
+        footer={
+          loadingMore ? (
+            <ActivityIndicator color={RENK.metin} style={styles.footer} />
+          ) : moreFailed ? (
+            <View style={styles.footer}>
+              <Text style={styles.errorText}>Devamı yüklenemedi.</Text>
+              <IkincilButon baslik="Tekrar dene" onPress={() => void loadMore(true)} />
+            </View>
+          ) : null
+        }
+      />
     </SafeAreaView>
   );
 }
@@ -98,4 +139,5 @@ const styles = StyleSheet.create({
   error: { gap: 12 },
   errorTitle: { fontSize: 18, fontWeight: '700', color: RENK.metin, textAlign: 'center' },
   errorText: { fontSize: 14, color: RENK.ikincil, textAlign: 'center' },
+  footer: { paddingVertical: 16, gap: 8 },
 });

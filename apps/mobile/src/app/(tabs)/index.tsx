@@ -12,6 +12,7 @@ import { useOturum } from '../../oturum/OturumSaglayici';
 // Kayıtlar sekmesi (alt sekme çubuğu: (tabs)/_layout.tsx).
 // GEÇİCİ ANA EKRAN: girişin çalıştığını göstermek için. "Kayıt oluştur" butonu 10 · GNL-1.1-T2'de
 // eklendi (AC2); asıl ana ekran ve Profil ekranı gelince bu dosya değişir.
+// "Kayıtlarım" butonu Kayıtlar sekmesinden Kayıtlarım listesini açar; asıl ana ekran gelince yeri değişebilir.
 export default function AnaEkran() {
   const { kullanici, cikisYap } = useOturum();
   const [cikisAcik, setCikisAcik] = useState(false);
@@ -28,6 +29,7 @@ export default function AnaEkran() {
       <View style={styles.createRecordButton}>
         <AnaButon baslik="Kayıt oluştur" onPress={() => router.push('/create-record')} />
       </View>
+      <IkincilButon baslik="Kayıtlarım" onPress={() => router.push('/my-records')} />
       <IkincilButon baslik="Çıkış yap" tehlikeli onPress={() => setCikisAcik(true)} />
       <CikisOnayi
         gorunur={cikisAcik}
