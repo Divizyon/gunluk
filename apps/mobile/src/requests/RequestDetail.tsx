@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import RequestAttachments from './attachments/RequestAttachments';
 import { AUDIENCE_OPTIONS } from './audience';
 import type { RequestDetails } from './my-requests';
 import { formatDate } from '../utils/format-date';
@@ -73,6 +74,8 @@ export default function RequestDetail({ request, onBack }: Props) {
           <Text style={styles.secondary}>Henüz üstlenen yok</Text>
         )}
       </Field>
+      {/* Ekler (GNL-2.2-T4, AC5): talebi görebilen herkese görünür; yetkiyi veritabanı korur. Eki yoksa bölüm çizilmez. */}
+      <RequestAttachments requestId={request.id} />
     </ScrollView>
   );
 }
