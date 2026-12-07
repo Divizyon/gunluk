@@ -53,6 +53,8 @@ export type RequestDetail = {
   typeName: string;
   subtypeName: string | null;
   statusName: string;
+  /** Durum kodu (gunluk.request_statuses.code); ekrandaki kurallar koda bakar, adı tablodan gelir. */
+  statusCode: string;
   createdAt: string;
   ownerName: string;
   /** Talep sahibinin Günlük'teki rolü; görme izni yoksa ya da rolü yoksa null. */
@@ -225,6 +227,7 @@ export async function fetchRequestDetail(requestId: string): Promise<RequestDeta
     typeName: request.request_types?.name ?? "—",
     subtypeName: request.request_subtypes?.name ?? null,
     statusName: statusResult.data?.name ?? request.status,
+    statusCode: request.status,
     createdAt: request.created_at,
     ownerName: userNames.get(request.user_id) ?? "—",
     ownerRole,

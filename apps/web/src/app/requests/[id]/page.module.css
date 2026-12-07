@@ -62,3 +62,9 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.closedNote {
+  margin: 0;
+  font-size: 14px;
+  color: #666;
+}
