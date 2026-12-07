@@ -11,9 +11,11 @@ export const LOGIN_PATH = "/login";
 export type RecordsAccess = { status: "allowed"; userId: string } | { status: "denied" };
 
 // Kayıtlar ekranına kim girebilir? (GNL-3.1-T1, AC1)
-// Rol adına değil izne bakılır: gunluk / entries_all_read / read. Bu izin Program ekibi ve
-// Direktörlükte var (divizyon-veri, 20261208130100_gunluk_kayit_katalog_verisi.sql). Kayıtların
-// RLS kuralı da aynı izne baktığı için ekran ile veri aynı kuralı izler.
+// Rol adına değil ekrana özel izne bakılır: gunluk / panel_records / read. PO kararı (7 Aralık):
+// ekran Program ekibine ve mentora açık (mentor GNL-3.3-T1'de eklenir); Direktörlük kişi bazlı veri
+// görmez, yalnızca toplu ekranları (GNL-3.5) görür.
+// entries_all_read kullanılmaz: o izin kaydı okuma izni ve programdaki her role verildi
+// (divizyon-veri, 20261209281410_gunluk_entry_read_permissions.sql).
 // Asıl koruma RLS'tedir; bu kontrol yalnızca doğru ekranı göstermek içindir.
 export const checkRecordsAccess = cache(async (): Promise<RecordsAccess> => {
   const supabase = await createClient();
@@ -35,7 +37,7 @@ export const checkRecordsAccess = cache(async (): Promise<RecordsAccess> => {
     .schema("ortak")
     .rpc("has_permission", {
       p_app: "gunluk",
-      p_resource: "entries_all_read",
+      p_resource: "panel_records",
       p_action: "read",
     });
 
