@@ -46,3 +46,26 @@ export const checkRecordsAccess = cache(async (): Promise<RecordsAccess> => {
 
   return hasPermission === true ? { status: "allowed", userId: user.id } : { status: "denied" };
 });
+
+export type PanelUser = { userId: string };
+
+// Oturum açan kişiyi Supabase Auth'a doğrulatır (getUser); oturum yoksa giriş sayfasına gönderir.
+// Talep kutusu (GNL-3.6-T2) bunu kullanır: hangi taleplerin görüneceğine RLS (gunluk.can_see_request) karar verir,
+// burada ayrı bir yetki kontrolü yapılmaz. Kullanıcı kimliği "Benim alanım" sekmesi için gerekir.
+export const requirePanelUser = cache(async (): Promise<PanelUser> => {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    if (error && !isAuthSessionMissingError(error)) {
+      console.error("Panel: kullanıcı doğrulanamadı", error);
+    }
+    redirect(LOGIN_PATH);
+  }
+
+  return { userId: user.id };
+});
