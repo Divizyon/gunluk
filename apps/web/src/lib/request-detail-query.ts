@@ -39,6 +39,9 @@ export type MessageItem = {
   createdAt: string;
   editedAt: string | null;
   isResolution: boolean;
+  /** Çözüm olarak işaretleyen kişi ve zaman (GNL-3.8-T1, AC4); çözüm değilse null. */
+  resolvedByName: string | null;
+  resolvedAt: string | null;
   attachments: AttachmentItem[];
 };
 
@@ -61,6 +64,11 @@ export type RequestDetail = {
   messages: MessageItem[];
   /** Panelde ilk kez şimdi mi açıldı? İlk açılma kaydını yazmak için. */
   firstOpenedInPanel: boolean;
+  /**
+   * Oturumdaki kişi mesajları çözüm olarak işaretleyebilir mi (GNL-3.8-T1)? Talebin sorumlusu olmalı (talep sahibi
+   * değil) ve talep Üstlenildi ya da Yanıtlandı durumunda olmalı. Yalnız düğmeyi göstermek için; asıl kontrol veritabanında.
+   */
+  canMarkResolution: boolean;
 };
 
 type RequestRow = {
@@ -86,6 +94,8 @@ type MessageRow = {
   created_at: string;
   edited_at: string | null;
   is_resolution: boolean;
+  resolved_by: string | null;
+  resolved_at: string | null;
 };
 
 type AttachmentRow = {
@@ -106,6 +116,13 @@ const REQUEST_COLUMNS =
   "request_types(name), request_subtypes!requests_subtype_id_fkey(name), groups(name)";
 
 const LOAD_ERROR = "Talep yüklenemedi.";
+
+/**
+ * Çözüm işaretlemenin anlamlı olduğu durumlar. Açık talepte işaretleme durumu değiştirmez (veritabanı yalnız
+ * Üstlenildi → Yanıtlandı geçişini yapar; sorumlunun ilk mesajı talebi zaten Üstlenildi yapar). Kapandı ve İptal
+ * edildi taleplerde işaretleme sunulmaz. Kural PR'da TL'ye soruldu.
+ */
+const RESOLUTION_STATUSES = ["claimed", "answered"];
 
 /** Talebin detayı. Talep yoksa ya da kişi göremiyorsa null. */
 export async function fetchRequestDetail(requestId: string): Promise<RequestDetail | null> {
@@ -134,7 +151,7 @@ export async function fetchRequestDetail(requestId: string): Promise<RequestDeta
   const [messagesResult, attachmentsResult, claimsResult, statusResult] = await Promise.all([
     db
       .from("request_messages")
-      .select("id, sender_id, sender_role, body, created_at, edited_at, is_resolution")
+      .select("id, sender_id, sender_role, body, created_at, edited_at, is_resolution, resolved_by, resolved_at")
       .eq("request_id", requestId)
       .order("created_at", { ascending: true })
       .order("id", { ascending: true })
@@ -176,14 +193,20 @@ export async function fetchRequestDetail(requestId: string): Promise<RequestDeta
   const claims = claimsResult.data ?? [];
 
   const userIds = [
-    ...new Set([request.user_id, ...messages.map((m) => m.sender_id), ...claims.map((c) => c.user_id)]),
+    ...new Set([
+      request.user_id,
+      ...messages.map((m) => m.sender_id),
+      ...messages.flatMap((m) => (m.resolved_by ? [m.resolved_by] : [])),
+      ...claims.map((c) => c.user_id),
+    ]),
   ];
 
-  const [userNames, ownerRole, roleNames, signedUrls] = await Promise.all([
+  const [userNames, ownerRole, roleNames, signedUrls, isResponsible] = await Promise.all([
     fetchUserNames(userIds),
     fetchOwnerRole(request.user_id),
     fetchRoleNames(),
     signAttachments(attachments),
+    RESOLUTION_STATUSES.includes(request.status) ? fetchIsResponsible(requestId) : Promise.resolve(false),
   ]);
 
   const toAttachment = (row: AttachmentRow): AttachmentItem => ({
@@ -217,10 +240,29 @@ export async function fetchRequestDetail(requestId: string): Promise<RequestDeta
       createdAt: m.created_at,
       editedAt: m.edited_at,
       isResolution: m.is_resolution,
+      resolvedByName: m.resolved_by ? (userNames.get(m.resolved_by) ?? "—") : null,
+      resolvedAt: m.resolved_at,
       attachments: attachments.filter((a) => a.message_id === m.id).map(toAttachment),
     })),
     firstOpenedInPanel: request.first_opened_in_panel_at === null,
+    canMarkResolution: isResponsible,
   };
+}
+
+/**
+ * Oturumdaki kişi talebin sorumlusu mu (gunluk.is_responsible_for: talebi görebilen ve talep sahibi olmayan)?
+ * Okunamazsa düğme gösterilmez; sayfa bozulmaz.
+ */
+async function fetchIsResponsible(requestId: string): Promise<boolean> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase.schema("gunluk").rpc("is_responsible_for", { p_request_id: requestId });
+
+  if (error) {
+    console.error("Panel: sorumluluk kontrolü yapılamadı", { requestId, error });
+    return false;
+  }
+  return data === true;
 }
 
 /** Kullanıcı id → "Ad Soyad" (ortak.users). */

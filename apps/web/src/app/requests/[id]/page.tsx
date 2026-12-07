@@ -91,7 +91,7 @@ async function RequestDetailContent({ params }: Pick<PageProps<"/requests/[id]">
 
       <section className={styles.section}>
         <h2>Yazışma</h2>
-        <MessageThread messages={request.messages} />
+        <MessageThread messages={request.messages} canMarkResolution={request.canMarkResolution} />
       </section>
     </main>
   );
