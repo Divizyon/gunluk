@@ -3,9 +3,11 @@ import { Suspense } from "react";
 import AccessDenied from "@/components/AccessDenied";
 import AttendanceFilters from "@/components/AttendanceFilters";
 import AttendanceTable from "@/components/AttendanceTable";
+import EntryDetailPanel from "@/components/EntryDetailPanel";
 import ParticipantHistory from "@/components/ParticipantHistory";
 import { buildAttendanceGrid, isIsoDate } from "@/lib/attendance-grid";
 import { type DateRange, fetchAttendance, fetchDefaultRange, fetchSquads } from "@/lib/attendance-query";
+import { fetchEntryDetail } from "@/lib/entry-detail-query";
 import { checkRecordsAccess } from "@/lib/panel-access";
 import { isUserId } from "@/lib/participant-history";
 import { fetchParticipantHistory } from "@/lib/participant-history-query";
@@ -47,7 +49,7 @@ async function AttendanceContent({ searchParams }: Pick<PageProps<"/attendance">
   const toParam = firstValue(params.to);
   const participantParam = firstValue(params.participant);
   const participantId = isUserId(participantParam) ? participantParam : null;
-  // Seçili kayıt (?entry=<kayıt id>): kayıt detay paneli (06 · GNL-3.1-T4, Zeynep) bu parametreyi okuyup açılır.
+  // Seçili kayıt (?entry=<kayıt id>): kayıt detay paneli (06 · GNL-3.1-T4) açılır; kapatınca katılımcı paneli kalır.
   const entryParam = firstValue(params.entry);
   const entryId = participantId && isUserId(entryParam) ? entryParam : null;
 
@@ -57,10 +59,11 @@ async function AttendanceContent({ searchParams }: Pick<PageProps<"/attendance">
       ? { from: isIsoDate(fromParam) ? fromParam : null, to: isIsoDate(toParam) ? toParam : null }
       : await fetchDefaultRange();
 
-  const [squads, rows, history] = await Promise.all([
+  const [squads, rows, history, entry] = await Promise.all([
     fetchSquads(),
     fetchAttendance(squadId, range),
     participantId ? fetchParticipantHistory(participantId, range) : null,
+    entryId ? fetchEntryDetail(entryId) : null,
   ]);
   const grid = buildAttendanceGrid(rows);
 
@@ -115,6 +118,7 @@ async function AttendanceContent({ searchParams }: Pick<PageProps<"/attendance">
           />
         ) : null}
       </div>
+      {entryId ? <EntryDetailPanel entry={entry} closeHref={attendanceHref(participantId)} /> : null}
     </main>
   );
 }
