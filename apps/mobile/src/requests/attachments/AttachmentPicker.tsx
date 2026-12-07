@@ -1,14 +1,19 @@
 import { useCameraPermissions } from 'expo-camera';
 import { useState } from 'react';
-import { Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { getCameraAccess } from '../../camera/camera-access';
 import CameraCapture, { type CapturedPhoto } from '../../camera/CameraCapture';
 import CaptureReview from '../../camera/CaptureReview';
 import { RENK } from '../../giris/tema';
+import { formatFileSize, isImageMimeType } from './attachment-format';
+import { checkAttachmentCount } from './attachment-limits';
 import type { PickedAttachment } from './attachment-types';
+import { deviceProcessDeps } from './device-process-deps';
 import { attachmentFromCameraPhoto, pickFromFiles, pickFromGallery } from './pick-attachments';
+import { processPicked } from './process-picked';
+import { useAttachmentLimits } from './use-attachment-limits';
 
 type Props = {
   value: PickedAttachment[];
@@ -16,26 +21,45 @@ type Props = {
 };
 
 /**
- * Talep formundaki "Ek ekle" alanı (GNL-2.2-T2): Kamera, Galeri ve Dosyalar.
- * Kamera izni yoksa ayarlara yönlendiren mesaj çıkar; Galeri ve Dosyalar çalışmaya devam eder.
- * Seçilenlerin listesi, kaldırma ve sınır kontrolü GNL-2.2-T3'te gelir; burada yalnız adlar gösterilir.
+ * Talep formundaki "Ek ekle" alanı (GNL-2.2-T2) ve eklenenlerin listesi (GNL-2.2-T3).
+ * Seçilen her dosya forma girmeden önce işlenir ve denetlenir: görseller küçültülüp JPG'ye çevrilir ve
+ * konum verisi silinir; biçimi, boyutu ya da sayısı sınırı aşan dosya hata mesajıyla reddedilir.
+ * Sınırlar gunluk.settings'ten okunur; okunamazsa ek eklenmez (varsayılan değer yok).
  */
 export default function AttachmentPicker({ value, onChange }: Props) {
+  const { limits, loading: limitsLoading, failed: limitsFailed, reload } = useAttachmentLimits();
   const [, requestPermission, getPermission] = useCameraPermissions();
   const [cameraOpen, setCameraOpen] = useState(false);
   const [pendingPhoto, setPendingPhoto] = useState<CapturedPhoto | null>(null);
   const [cameraBlocked, setCameraBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [problems, setProblems] = useState<string[]>([]);
 
-  function add(items: PickedAttachment[]) {
-    if (items.length > 0) onChange([...value, ...items]);
+  /** Seçici açılmadan önce: sınırlar okunmuş ve yer var mı? Yoksa nedenini gösterir. */
+  function canAddMore(): boolean {
+    if (!limits) {
+      setProblems(['Ek sınırları okunamadı. Tekrar dene.']);
+      return false;
+    }
+    const count = checkAttachmentCount(value.length, limits);
+    if (!count.ok) {
+      setProblems([count.message]);
+      return false;
+    }
+    return true;
+  }
+
+  async function add(picked: PickedAttachment[]) {
+    if (picked.length === 0 || !limits) return;
+    const result = await processPicked(picked, value.length, limits, deviceProcessDeps);
+    if (result.accepted.length > 0) onChange([...value, ...result.accepted]);
+    setProblems(result.rejected.map((item) => `${item.name}: ${item.message}`));
   }
 
   async function openCamera() {
-    if (busy) return;
+    if (busy || !canAddMore()) return;
     setBusy(true);
-    setError(null);
+    setProblems([]);
     setCameraBlocked(false);
     try {
       // Her basışta güncel izin okunur; ayarlardan dönen kullanıcı hemen devam edebilir.
@@ -50,21 +74,21 @@ export default function AttachmentPicker({ value, onChange }: Props) {
       }
     } catch (e) {
       console.error('Kamera izni okunamadı', e);
-      setError('Kamera açılamadı. Tekrar dene.');
+      setProblems(['Kamera açılamadı. Tekrar dene.']);
     } finally {
       setBusy(false);
     }
   }
 
   async function pick(picker: () => Promise<PickedAttachment[]>, failure: string) {
-    if (busy) return;
+    if (busy || !canAddMore()) return;
     setBusy(true);
-    setError(null);
+    setProblems([]);
     try {
-      add(await picker());
+      await add(await picker());
     } catch (e) {
       console.error('Ek seçilemedi', e);
-      setError(failure);
+      setProblems([failure]);
     } finally {
       setBusy(false);
     }
@@ -75,11 +99,24 @@ export default function AttachmentPicker({ value, onChange }: Props) {
     setCameraOpen(false);
   }
 
-  function useCapturedPhoto() {
+  async function useCapturedPhoto() {
     if (!pendingPhoto) return;
     const photo = pendingPhoto;
     closeCamera();
-    add([attachmentFromCameraPhoto(photo)]);
+    setBusy(true);
+    try {
+      await add([attachmentFromCameraPhoto(photo)]);
+    } catch (e) {
+      console.error('Fotoğraf eklenemedi', e);
+      setProblems(['Fotoğraf eklenemedi. Tekrar dene.']);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function remove(id: string) {
+    setProblems([]);
+    onChange(value.filter((attachment) => attachment.id !== id));
   }
 
   async function openSettings() {
@@ -87,26 +124,49 @@ export default function AttachmentPicker({ value, onChange }: Props) {
       await Linking.openSettings();
     } catch (e) {
       console.error('Ayarlar açılamadı', e);
-      setError('Ayarlar açılamadı. Telefonun ayarlarından Günlük için kamera iznini açabilirsin.');
+      setProblems([
+        'Ayarlar açılamadı. Telefonun ayarlarından Günlük için kamera iznini açabilirsin.',
+      ]);
     }
   }
 
+  const off = busy || limitsLoading;
+
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Ek ekle</Text>
+      <Text style={styles.label}>
+        {limits ? `Ek ekle (${value.length}/${limits.maxAttachments})` : 'Ek ekle'}
+      </Text>
       <View style={styles.row}>
-        <SourceButton label="Kamera" onPress={openCamera} disabled={busy} />
+        <SourceButton label="Kamera" onPress={openCamera} disabled={off} />
         <SourceButton
           label="Galeri"
           onPress={() => pick(pickFromGallery, 'Galeri açılamadı. Tekrar dene.')}
-          disabled={busy}
+          disabled={off}
         />
         <SourceButton
           label="Dosyalar"
           onPress={() => pick(pickFromFiles, 'Dosyalar açılamadı. Tekrar dene.')}
-          disabled={busy}
+          disabled={off}
         />
       </View>
+      {busy ? <Text style={styles.hint}>Dosya hazırlanıyor…</Text> : null}
+
+      {limitsFailed ? (
+        <View style={styles.notice} accessibilityRole="alert">
+          <Text style={styles.noticeText}>
+            Ek sınırları okunamadı, bu yüzden şimdilik ek eklenemiyor.
+          </Text>
+          <Pressable
+            onPress={reload}
+            accessibilityRole="button"
+            accessibilityLabel="Tekrar dene"
+            style={({ pressed }) => [styles.noticeButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.noticeButtonText}>Tekrar dene</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {cameraBlocked ? (
         <View style={styles.notice} accessibilityRole="alert">
@@ -125,16 +185,45 @@ export default function AttachmentPicker({ value, onChange }: Props) {
         </View>
       ) : null}
 
-      {error ? (
-        <Text accessibilityRole="alert" style={styles.error}>
-          {error}
+      {problems.map((problem) => (
+        <Text key={problem} accessibilityRole="alert" style={styles.error}>
+          {problem}
         </Text>
-      ) : null}
+      ))}
 
       {value.map((attachment) => (
-        <Text key={attachment.id} style={styles.item} numberOfLines={1}>
-          {attachment.name}
-        </Text>
+        <View key={attachment.id} style={styles.item}>
+          {attachment.mimeType !== null && isImageMimeType(attachment.mimeType) ? (
+            <Image
+              source={{ uri: attachment.uri }}
+              style={styles.preview}
+              resizeMode="cover"
+              accessibilityLabel={`${attachment.name} önizlemesi`}
+            />
+          ) : (
+            <View style={[styles.preview, styles.fileIcon]}>
+              <Text style={styles.fileIconText}>
+                {attachment.mimeType === 'application/pdf' ? 'PDF' : 'Dosya'}
+              </Text>
+            </View>
+          )}
+          <View style={styles.itemText}>
+            <Text style={styles.itemName} numberOfLines={1}>
+              {attachment.name}
+            </Text>
+            {attachment.size !== null ? (
+              <Text style={styles.itemSize}>{formatFileSize(attachment.size)}</Text>
+            ) : null}
+          </View>
+          <Pressable
+            onPress={() => remove(attachment.id)}
+            accessibilityRole="button"
+            accessibilityLabel={`${attachment.name} ekini kaldır`}
+            style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
+          >
+            <Text style={styles.removeText}>Kaldır</Text>
+          </Pressable>
+        </View>
       ))}
 
       <Modal
@@ -191,11 +280,13 @@ function SourceButton({
 
 // Dokunma alanı en az 44 px (erişilebilirlik; giriş ekranında da aynı kural, #46).
 const MIN_TOUCH_SIZE = 48;
+const PREVIEW_SIZE = 48;
 
 const styles = StyleSheet.create({
   container: { gap: 8, marginTop: 12 },
   fill: { flex: 1 },
   label: { fontSize: 15, fontWeight: '600' },
+  hint: { fontSize: 13, color: RENK.ikincil },
   row: { flexDirection: 'row', gap: 8 },
   source: {
     flex: 1,
@@ -233,7 +324,33 @@ const styles = StyleSheet.create({
     color: RENK.hata,
     backgroundColor: RENK.hataZemin,
   },
-  item: { fontSize: 14, color: RENK.ikincil },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: RENK.kenar,
+    backgroundColor: RENK.yuzey,
+  },
+  preview: { width: PREVIEW_SIZE, height: PREVIEW_SIZE, borderRadius: 8 },
+  fileIcon: { alignItems: 'center', justifyContent: 'center', backgroundColor: RENK.yumusak },
+  fileIconText: { fontSize: 12, fontWeight: '700', color: RENK.metin },
+  itemText: { flex: 1, gap: 2 },
+  itemName: { fontSize: 14, fontWeight: '600', color: RENK.metin },
+  itemSize: { fontSize: 12, color: RENK.ikincil },
+  remove: {
+    minHeight: MIN_TOUCH_SIZE,
+    minWidth: MIN_TOUCH_SIZE,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: RENK.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  removeText: { fontSize: 14, fontWeight: '600', color: RENK.hata },
   dim: { opacity: 0.5 },
   pressed: { opacity: 0.7 },
 });
