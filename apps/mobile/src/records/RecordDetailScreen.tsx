@@ -11,11 +11,11 @@ import {
 
 import type { RecordDetail } from './record-types';
 import {
-  KIND_LABELS,
   OFF_PROGRAM_LABEL,
   formatCreatedAt,
   formatEditedAt,
   formatProgramDay,
+  kindLabel,
 } from './record-labels';
 import { fetchRecord } from './record-detail-query';
 
@@ -98,7 +98,7 @@ export default function RecordDetailScreen({ recordId }: Props) {
       </View>
 
       <View style={styles.tags}>
-        <Text style={styles.tag}>{KIND_LABELS[record.kind]}</Text>
+        <Text style={styles.tag}>{kindLabel(record.kind)}</Text>
         {record.isOffProgram ? <Text style={[styles.tag, styles.offProgramTag]}>{OFF_PROGRAM_LABEL}</Text> : null}
       </View>
 
