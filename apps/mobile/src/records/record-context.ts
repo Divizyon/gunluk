@@ -3,9 +3,11 @@
 // #31). Adlar ortak veriden ayrı sorguyla okunur; oturum açan herkes bu tabloları okur.
 // Okunamayan parça kayıt detayını bozmaz: o parça gösterilmez, hata kaydedilir (görsellerdeki gibi).
 //
-// VARSAYIM (PO/ortak veri sahibi onayı bekliyor): "program günü sırası" belgelenmemiş. Burada, kaydın program
-// gününün, aynı iterasyondaki program günleri arasında (İstanbul gününe göre, tekrarlar tek gün) kaçıncı gün olduğu
-// alınır: ilk gün 1. Bu kural yalnız programDayNumber'dadır; seed veri ve PO kararına göre orası değişir.
+// Program günü numarası (PO, 7 Aralık): programın başından itibaren sayılır; iterasyon başında 1'e dönmez
+// (programın ilk günü "Gün 1"). Yalnız program günleri (kind = 'program_gunu') sayılır; program dışı günler
+// numara almaz. Gün İstanbul saatine göre belirlenir. Ortak veride numara sütunu yok (ortak.events), bu yüzden
+// numara burada, tüm program günleri arasındaki sıradan hesaplanır. Ortak tarafa numara sütunu eklenirse bu
+// hesap kalkıp sütun okunur. Bu kural yalnız programDayNumber'da ve fetchProgramDay'dedir.
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -21,8 +23,8 @@ function istanbulDay(timestamp: string): string {
 }
 
 /**
- * Program günlerinin (starts_at) arasında hedef günün sırası, 1'den başlar. Aynı İstanbul gününe düşen tekrarlar
- * (veri hatası) tek gün sayılır. Hedef günü listede yoksa null.
+ * Tüm program günlerinin (starts_at) arasında hedef günün sırası, 1'den başlar. Aynı İstanbul gününe düşen
+ * tekrarlar (veri hatası) tek gün sayılır. Hedef günü listede yoksa null.
  */
 export function programDayNumber(startsAtList: readonly string[], targetStartsAt: string): number | null {
   const days = [...new Set(startsAtList.map(istanbulDay))].sort();
@@ -37,14 +39,14 @@ export type RecordContext = {
   sprintName: string | null;
 };
 
-type EventRow = { starts_at: string; iteration_id: number | null };
+type EventRow = { starts_at: string };
 type SprintRow = { name: string };
 
 async function fetchProgramDay(client: SupabaseClient, programDayId: number): Promise<number | null> {
   const { data: event, error } = await client
     .schema('ortak')
     .from('events')
-    .select('starts_at, iteration_id')
+    .select('starts_at')
     .eq('id', programDayId)
     .maybeSingle()
     .overrideTypes<EventRow | null, { merge: false }>();
@@ -55,9 +57,13 @@ async function fetchProgramDay(client: SupabaseClient, programDayId: number): Pr
     return null;
   }
 
-  let days = client.schema('ortak').from('events').select('starts_at').eq('kind', 'program_gunu');
-  days = event.iteration_id === null ? days.is('iteration_id', null) : days.eq('iteration_id', event.iteration_id);
-  const { data, error: daysError } = await days.overrideTypes<{ starts_at: string }[], { merge: false }>();
+  // İterasyona bakılmaz: numara programın başından itibaren sayılır (PO, 7 Aralık).
+  const { data, error: daysError } = await client
+    .schema('ortak')
+    .from('events')
+    .select('starts_at')
+    .eq('kind', 'program_gunu')
+    .overrideTypes<{ starts_at: string }[], { merge: false }>();
   if (daysError) {
     throw daysError;
   }
