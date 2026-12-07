@@ -1,7 +1,7 @@
 import type { RecordKind } from './record-types';
 
 // Etiket metinleri GNL-1.3'teki beş tür adıyla aynı: kayıt formundaki tür seçimi de bu adları kullanıyor
-// (record-kinds.ts, #48 zinciri). Etiketin görsel bileşenini 24 · GNL-1.3-T3 yapacak; bu harita o task'a kadar
+// (EntryKindSelector.tsx, GNL-1.3-T2). Etiketin görsel bileşenini 24 · GNL-1.3-T3 yapacak; bu harita o task'a kadar
 // kartın düz metin göstermesi içindir. Görünürlük etiketi yok: PO revizyonu (6 Aralık, GNL-1.8 AC3) kartta
 // kapsam etiketi istemiyor.
 export const KIND_LABELS: Record<RecordKind, string> = {

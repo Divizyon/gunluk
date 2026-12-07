@@ -17,7 +17,7 @@ import { useEntryImageUploads } from '../entry-images/use-entry-image-uploads';
 import { RENK } from '../giris/tema';
 import EntryKindSelector from './EntryKindSelector';
 import { formatToday } from './record-date';
-import type { EntryKind } from './record-kinds';
+import type { RecordKind } from './record-types';
 import { BODY_MAX_LENGTH, canSave, formatCount, isNearLimit } from './record-rules';
 import { useToday } from './use-today';
 
@@ -26,14 +26,14 @@ type RecordFormProps = {
    * Kaydetme akışı ayrı task'ta (22 · GNL-1.1-T3); verilmezse "Kaydet" bir şey yapmaz.
    * Tarih gönderilmez: entry_date'i veritabanı İstanbul'daki bugün olarak doldurur (11 · GNL-1.2-T3).
    */
-  onSave?: (record: { kind: EntryKind; body: string }) => void;
+  onSave?: (record: { kind: RecordKind; body: string }) => void;
 };
 
 const HINT = 'Ne üzerinde çalıştın, nereye kadar geldin?';
 
 export default function RecordForm({ onSave }: RecordFormProps) {
   // Tür ve metin ayrı durumlardır: tür değişince yazılan metin korunur (GNL-1.3-T2 · AC4).
-  const [kind, setKind] = useState<EntryKind | null>(null);
+  const [kind, setKind] = useState<RecordKind | null>(null);
   const [body, setBody] = useState('');
   const [focused, setFocused] = useState(false);
   // Kaydın kimliği form açılınca üretilir: görseller kayıttan önce bu kimliğin klasörüne yüklenir ve kayıt
