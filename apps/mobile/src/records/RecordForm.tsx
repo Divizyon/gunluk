@@ -17,6 +17,7 @@ import { useEntryImageUploads } from '../entry-images/use-entry-image-uploads';
 import { RENK } from '../giris/tema';
 import EntryKindSelector from './EntryKindSelector';
 import { formatToday } from './record-date';
+import { kindHint } from './record-hints';
 import type { EntryKind } from './record-kinds';
 import { BODY_MAX_LENGTH, canSave, formatCount, isNearLimit } from './record-rules';
 import { useToday } from './use-today';
@@ -45,6 +46,11 @@ export default function RecordForm({ onSave }: RecordFormProps) {
   const todayLabel = formatToday(useToday());
   const insets = useSafeAreaInsets();
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  // 33 · GNL-1.4-T2: seçili türün ipucu cümlesi metin alanında soluk ipucu (placeholder) olarak görünür (AC1).
+  // Değer değil placeholder olduğu için yazmaya başlayınca kaybolur (AC2) ve kayda girmez (AC3); tür değişince
+  // cümle de değişir (AC4). Cümleler PO onaylı, record-hints.ts'te (39 · GNL-1.4-T1). Tür seçilmemişse ipucu yok.
+  const placeholder = kind === null ? undefined : kindHint(kind);
 
   // Alan odaklıyken ya da doluyken 2 px koyu kenarlık, boşken 1 px belirgin kenarlık (tasarım sistemi §5.2).
   const emphasized = focused || body.length > 0;
@@ -84,6 +90,8 @@ export default function RecordForm({ onSave }: RecordFormProps) {
           onChangeText={setBody}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
+          placeholder={placeholder}
+          placeholderTextColor={RENK.ikincil}
           multiline
           textAlignVertical="top"
           maxLength={BODY_MAX_LENGTH}
