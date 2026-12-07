@@ -1,0 +1,12 @@
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px 0;
+  font-size: 14px;
+}
+
+.pagination span[aria-hidden="true"] {
+  color: #a3a3a3;
+}

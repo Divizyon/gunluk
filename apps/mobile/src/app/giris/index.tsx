@@ -7,6 +7,7 @@ import { AlanHatasi, AnaButon, UyariKutusu, girisStilleri as s } from '../../gir
 import type { GirisHatasi } from '../../giris/giris-islemleri';
 import { epostaGecerliMi, CODE_LENGTH, kodGonder } from '../../giris/giris-islemleri';
 import { RENK } from '../../giris/tema';
+import { DemoLoginButton } from '../../demo/DemoLoginButton'; // DEMO: geçici, silinecek
 
 // 40 · Giriş ekranı, adım 1: e-posta. Tasarım: Giris-Eposta, -Dolu, -Gonderiliyor, -Kayitsiz, Giris-Baglanti-Yok.
 export default function EpostaEkrani() {
@@ -103,6 +104,8 @@ export default function EpostaEkrani() {
           <Text style={s.altNot}>
             Hesabın dört Divizyon uygulamasında ortak.{'\n'}Giriş yapamıyorsan program ekibine yaz.
           </Text>
+          {/* DEMO: geçici, silinecek */}
+          <DemoLoginButton />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

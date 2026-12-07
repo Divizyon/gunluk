@@ -8,13 +8,16 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { uuid } from 'expo-modules-core';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnaButon, UyariKutusu } from '../giris/GirisBilesenleri';
+import EntryImagesField from '../entry-images/EntryImagesField';
+import { useEntryImageUploads } from '../entry-images/use-entry-image-uploads';
 import { RENK } from '../giris/tema';
 import EntryKindSelector from './EntryKindSelector';
 import { formatToday } from './record-date';
-import type { EntryKind } from './record-kinds';
+import type { RecordKind } from './record-types';
 import {
   BODY_MAX_LENGTH,
   canSave,
@@ -31,7 +34,7 @@ type RecordFormProps = {
    * formda kalır, "Tekrar dene" aynı kaydı yeniden gönderir.
    * Tarih gönderilmez: kaydın tarihi her zaman bugündür (11 · GNL-1.2-T3).
    */
-  onSave: (record: { kind: EntryKind; body: string }) => Promise<SaveResult>;
+  onSave: (record: { kind: RecordKind; body: string }) => Promise<SaveResult>;
 };
 
 const HINT = 'Ne üzerinde çalıştın, nereye kadar geldin?';
@@ -50,11 +53,16 @@ type SaveState =
 
 export default function RecordForm({ onSave }: RecordFormProps) {
   // Tür ve metin ayrı durumlardır: tür değişince yazılan metin korunur (GNL-1.3-T2 · AC4).
-  const [kind, setKind] = useState<EntryKind | null>(null);
+  const [kind, setKind] = useState<RecordKind | null>(null);
   const [body, setBody] = useState('');
   const [focused, setFocused] = useState(false);
   const [save, setSave] = useState<SaveState>({ phase: 'idle' });
-  const saveDisabled = !canSave(body, kind);
+  // Kaydın kimliği form açılınca üretilir: görseller kayıttan önce bu kimliğin klasörüne yüklenir ve kayıt
+  // aynı kimlikle eklenir (GNL-1.5-T4; kaydetme ve kayda bağlama 25'te).
+  const [entryId] = useState(() => uuid.v4());
+  const uploads = useEntryImageUploads(entryId);
+  // Tür seçilmeden ve yükleme sürerken "Kaydet" bekler; görsel isteğe bağlıdır.
+  const saveDisabled = !canSave(body, kind) || uploads.pending;
   const busy = save.phase === 'saving' || save.phase === 'saved';
   const todayLabel = formatToday(useToday());
   const insets = useSafeAreaInsets();
@@ -140,6 +148,8 @@ export default function RecordForm({ onSave }: RecordFormProps) {
           <Text style={styles.label}>Tarih</Text>
           <Text style={styles.dateValue}>{todayLabel}</Text>
         </View>
+
+        <EntryImagesField uploads={uploads} />
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: footerBottom }]}>

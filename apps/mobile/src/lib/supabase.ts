@@ -17,6 +17,10 @@ if (!url || !publishableKey) {
   );
 }
 
+// Storage'a ilerleme göstererek yükleme supabase-js dışından yapılır (GNL-1.5-T4); adres ve anahtar buradan alınır.
+export const SUPABASE_URL = url;
+export const SUPABASE_PUBLISHABLE_KEY = publishableKey;
+
 export const supabase = createClient(url, publishableKey, {
   auth: {
     storage: AsyncStorage,

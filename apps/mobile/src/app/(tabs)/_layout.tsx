@@ -13,6 +13,7 @@ export default function SekmeDuzeni() {
     >
       <Tabs.Screen name="index" options={{ title: 'Akış' }} />
       <Tabs.Screen name="calendar" options={{ title: 'Takvim' }} />
+      <Tabs.Screen name="requests" options={{ title: 'Talepler' }} />
       <Tabs.Screen name="profile" options={{ title: 'Profil' }} />
     </Tabs>
   );

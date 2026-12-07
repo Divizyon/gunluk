@@ -5,7 +5,7 @@
 
 import { fullNameOf } from '../lib/person-name';
 import { supabase } from '../lib/supabase';
-import { ENTRY_KINDS, type EntryKind } from '../records/record-kinds';
+import { RECORD_KINDS, type RecordKind } from '../records/record-types';
 
 export type FeedScope = 'all' | 'squad' | 'mine';
 
@@ -13,7 +13,7 @@ export type FeedEntry = {
   id: string;
   /** Oluşturulma anı, ISO 8601 (UTC). */
   createdAt: string;
-  kind: EntryKind;
+  kind: RecordKind;
   body: string;
   /** Yazarın adı; ortak.users'ta bulunamazsa null. */
   authorName: string | null;
@@ -34,7 +34,7 @@ type MembershipRow = {
   squads: { name: string } | null;
 };
 
-const KNOWN_KINDS: readonly string[] = ENTRY_KINDS.map((kind) => kind.value);
+const KNOWN_KINDS: readonly string[] = RECORD_KINDS;
 
 async function currentUserId(): Promise<string> {
   const { data, error } = await supabase.auth.getSession();
@@ -126,7 +126,7 @@ export async function fetchFeed(scope: FeedScope): Promise<FeedEntry[]> {
     entries.push({
       id: row.id,
       createdAt: row.created_at,
-      kind: row.kind as EntryKind,
+      kind: row.kind as RecordKind,
       body: row.body,
       authorName: author ? fullNameOf(author.name, author.surname) : null,
       authorInitials: { name: author?.name ?? '', surname: author?.surname ?? '' },

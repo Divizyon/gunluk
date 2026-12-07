@@ -1,11 +1,12 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import Icon, { type IconName } from '../ui/Icon';
-import { ENTRY_KINDS, type EntryKind } from './record-kinds';
+import { kindLabel } from './record-labels';
+import type { RecordKind } from './record-types';
 
 // Kayıt türü renkleri ve ikonları (tasarım sistemi §4.4). Tür paleti durum paletinden ayrıdır;
 // renk tek başına anlam taşımaz: her tür ikon + metinle gösterilir.
-const KIND_STYLES: Record<EntryKind, { background: string; color: string; icon: IconName }> = {
+const KIND_STYLES: Record<RecordKind, { background: string; color: string; icon: IconName }> = {
   work_done: { background: '#EFEAFE', color: '#5B3FB8', icon: 'check' },
   learning: { background: '#E0F4F1', color: '#11695E', icon: 'book' },
   interaction: { background: '#FDE8F0', color: '#A1305E', icon: 'chat' },
@@ -13,13 +14,8 @@ const KIND_STYLES: Record<EntryKind, { background: string; color: string; icon: 
   memory: { background: '#F7EAE3', color: '#8A4A2B', icon: 'flag' },
 };
 
-const KIND_LABELS = Object.fromEntries(ENTRY_KINDS.map(({ value, label }) => [value, label])) as Record<
-  EntryKind,
-  string
->;
-
 type EntryKindBadgeProps = {
-  kind: EntryKind;
+  kind: RecordKind;
 };
 
 /** Kayıt türü etiketi (24 · GNL-1.3-T3): ikon + tür adı, türe özel zemin ve yazı rengiyle. */
@@ -28,7 +24,7 @@ export default function EntryKindBadge({ kind }: EntryKindBadgeProps) {
   return (
     <View style={[styles.badge, { backgroundColor: background }]}>
       <Icon name={icon} color={color} size={13} bold />
-      <Text style={[styles.label, { color }]}>{KIND_LABELS[kind]}</Text>
+      <Text style={[styles.label, { color }]}>{kindLabel(kind)}</Text>
     </View>
   );
 }

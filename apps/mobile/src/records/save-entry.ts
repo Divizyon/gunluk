@@ -3,10 +3,10 @@
 // (11 · GNL-1.2-T3). Yazma izni ve metin kısıtları RLS ve tablo kısıtlarında korunur; buradaki iş yalnızca yazmak.
 
 import { supabase } from '../lib/supabase';
-import type { EntryKind } from './record-kinds';
+import type { RecordKind } from './record-types';
 import { classifySaveFailure, type SaveResult } from './record-rules';
 
-export async function saveEntry(record: { kind: EntryKind; body: string }): Promise<SaveResult> {
+export async function saveEntry(record: { kind: RecordKind; body: string }): Promise<SaveResult> {
   try {
     const { error, status } = await supabase
       .schema('gunluk')
