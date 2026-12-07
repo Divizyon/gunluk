@@ -6,6 +6,7 @@ import { IkincilButon } from '../../giris/GirisBilesenleri';
 import { RENK } from '../../giris/tema';
 import { AUDIENCE_OPTIONS } from '../../requests/audience';
 import RequestForm, { type NewRequest } from '../../requests/RequestForm';
+import { PROJECT_PROPOSAL_FIELDS } from '../../requests/project-proposal';
 import { SAMPLE_REQUEST_TYPES, type RequestType } from '../../requests/request-types';
 import { fetchRequestTypes } from '../../requests/request-types-query';
 
@@ -86,6 +87,10 @@ export default function RequestsTab() {
       `Başlık: ${request.title}`,
       `Açıklama: ${request.description}`,
       `Kim görebilir: ${audience?.label ?? '-'}`,
+      // Proje önerisi değilse bu satırlar hiç yok: alanlar gönderilmez.
+      ...(request.projectProposal
+        ? PROJECT_PROPOSAL_FIELDS.map((field) => `${field.title}: ${request.projectProposal?.[field.key]}`)
+        : []),
     ].join('\n');
 
     Alert.alert('Gönderilecek talep (deneme)', summary);

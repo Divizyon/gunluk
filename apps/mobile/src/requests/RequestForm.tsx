@@ -2,6 +2,15 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AUDIENCE_OPTIONS, DEFAULT_AUDIENCE, type Audience } from './audience';
+import {
+  EMPTY_PROJECT_PROPOSAL,
+  isProjectProposal,
+  isProjectProposalComplete,
+  PROJECT_PROPOSAL_FIELDS,
+  PROJECT_PROPOSAL_MAX_LENGTH,
+  projectProposalToSend,
+  type ProjectProposal,
+} from './project-proposal';
 import { DESCRIPTION_MAX_LENGTH, TITLE_MAX_LENGTH, type RequestType } from './request-types';
 
 export type NewRequest = {
@@ -10,6 +19,8 @@ export type NewRequest = {
   title: string;
   description: string;
   audience: Audience;
+  // Yalnız "Proje önerisi" türünde dolu; diğer türlerde her zaman null (GNL-2.3-T2).
+  projectProposal: ProjectProposal | null;
 };
 
 type Props = {
@@ -25,6 +36,9 @@ export default function RequestForm({ types, onSubmit }: Props) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [audience, setAudience] = useState<Audience>(DEFAULT_AUDIENCE);
+  // Tür değişince yazılanlar silinmez; kullanıcı geri dönerse kaybolmaz. Ama yalnız proje önerisinde
+  // görünür ve gönderilir (projectProposalToSend).
+  const [proposal, setProposal] = useState<ProjectProposal>(EMPTY_PROJECT_PROPOSAL);
 
   const selectedType = types.find((type) => type.id === typeId);
   const subtypes = selectedType?.subtypes ?? [];
@@ -32,7 +46,13 @@ export default function RequestForm({ types, onSubmit }: Props) {
   const typeMissing = typeId === null;
   const titleMissing = title.trim().length === 0;
   const descriptionMissing = description.trim().length === 0;
-  const canSubmit = !typeMissing && !titleMissing && !descriptionMissing;
+  const isProposal = isProjectProposal(selectedType?.code);
+  const proposalMissing = isProposal && !isProjectProposalComplete(proposal);
+  const canSubmit = !typeMissing && !titleMissing && !descriptionMissing && !proposalMissing;
+
+  function setProposalField(field: keyof ProjectProposal, value: string) {
+    setProposal((previous) => ({ ...previous, [field]: value }));
+  }
 
   function selectType(newTypeId: string) {
     setTypeId(newTypeId);
@@ -48,6 +68,7 @@ export default function RequestForm({ types, onSubmit }: Props) {
       title: title.trim(),
       description: description.trim(),
       audience,
+      projectProposal: projectProposalToSend(selectedType?.code, proposal),
     });
   }
 
@@ -111,6 +132,30 @@ export default function RequestForm({ types, onSubmit }: Props) {
       <Text style={styles.counter}>
         {description.length}/{DESCRIPTION_MAX_LENGTH}
       </Text>
+
+      {isProposal &&
+        PROJECT_PROPOSAL_FIELDS.map((field) => {
+          const value = proposal[field.key];
+          const missing = value.trim().length === 0;
+          return (
+            <View key={field.key} style={styles.field}>
+              <FieldLabel label={field.title} missing={missing} />
+              <TextInput
+                style={[styles.input, styles.proposalInput, missing && styles.inputMissing]}
+                value={value}
+                onChangeText={(text) => setProposalField(field.key, text)}
+                // 500'de yazı durur (AC2).
+                maxLength={PROJECT_PROPOSAL_MAX_LENGTH}
+                multiline
+                textAlignVertical="top"
+                accessibilityLabel={field.title}
+              />
+              <Text style={styles.counter}>
+                {value.length}/{PROJECT_PROPOSAL_MAX_LENGTH}
+              </Text>
+            </View>
+          );
+        })}
 
       <FieldLabel label="Kim görebilir?" missing={false} />
       {AUDIENCE_OPTIONS.map((option) => (
@@ -202,6 +247,8 @@ const styles = StyleSheet.create({
   },
   inputMissing: { borderColor: RED },
   multiline: { minHeight: 120 },
+  field: { gap: 6 },
+  proposalInput: { minHeight: 80 },
   counter: { alignSelf: 'flex-end', fontSize: 12, color: '#666' },
   audience: {
     minHeight: MIN_TOUCH_SIZE,
