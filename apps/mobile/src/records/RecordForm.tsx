@@ -8,14 +8,22 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { uuid } from 'expo-modules-core';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnaButon } from '../giris/GirisBilesenleri';
+import EntryImagesField from '../entry-images/EntryImagesField';
+import { useEntryImageUploads } from '../entry-images/use-entry-image-uploads';
 import { RENK } from '../giris/tema';
+import { formatToday } from './record-date';
 import { BODY_MAX_LENGTH, canSave, formatCount, isNearLimit } from './record-rules';
+import { useToday } from './use-today';
 
 type RecordFormProps = {
-  /** Kaydetme akışı ayrı task'ta (22 · GNL-1.1-T3); verilmezse "Kaydet" bir şey yapmaz. */
+  /**
+   * Kaydetme akışı ayrı task'ta (22 · GNL-1.1-T3); verilmezse "Kaydet" bir şey yapmaz.
+   * Tarih gönderilmez: entry_date'i veritabanı İstanbul'daki bugün olarak doldurur (11 · GNL-1.2-T3).
+   */
   onSave?: (body: string) => void;
 };
 
@@ -24,7 +32,13 @@ const HINT = 'Ne üzerinde çalıştın, nereye kadar geldin?';
 export default function RecordForm({ onSave }: RecordFormProps) {
   const [body, setBody] = useState('');
   const [focused, setFocused] = useState(false);
-  const saveDisabled = !canSave(body);
+  // Kaydın kimliği form açılınca üretilir: görseller kayıttan önce bu kimliğin klasörüne yüklenir ve kayıt
+  // aynı kimlikle eklenir (GNL-1.5-T4; kaydetme ve kayda bağlama 25'te).
+  const [entryId] = useState(() => uuid.v4());
+  const uploads = useEntryImageUploads(entryId);
+  // Görsel isteğe bağlıdır; yalnız yükleme sürerken "Kaydet" bekler.
+  const saveDisabled = !canSave(body) || uploads.pending;
+  const todayLabel = formatToday(useToday());
   const insets = useSafeAreaInsets();
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
@@ -74,6 +88,19 @@ export default function RecordForm({ onSave }: RecordFormProps) {
             {formatCount(body.length)} / {formatCount(BODY_MAX_LENGTH)}
           </Text>
         </View>
+
+        {/* Tarih seçilmez, yalnızca bugün gösterilir; seçici ya da düzenlenebilir alan yok (11 · GNL-1.2-T3). */}
+        <View
+          testID="entry-date"
+          accessible
+          accessibilityLabel={`Tarih: ${todayLabel}`}
+          style={styles.dateRow}
+        >
+          <Text style={styles.label}>Tarih</Text>
+          <Text style={styles.dateValue}>{todayLabel}</Text>
+        </View>
+
+        <EntryImagesField uploads={uploads} />
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: footerBottom }]}>
@@ -131,6 +158,18 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   counterNearLimit: { color: RENK.hata },
+  // Bölümler arası 24: içerik aralığı (8) + 16.
+  dateRow: {
+    marginTop: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  dateValue: {
+    fontSize: 15,
+    lineHeight: 22,
+    color: RENK.metin,
+  },
   footer: {
     paddingHorizontal: 24,
     paddingTop: 16,
