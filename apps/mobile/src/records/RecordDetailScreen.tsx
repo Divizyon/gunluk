@@ -96,11 +96,6 @@ export default function RecordDetailScreen({ recordId }: Props) {
         <RecordKindTag kind={record.kind} />
       </View>
 
-      {/* 32 · GNL-1.12-T3 (AC4): düzenlenen kayıtta etiket ve son düzenleme zamanı. */}
-      {record.editedAt ? (
-        <Text style={styles.secondary}>Düzenlendi · {formatEditedAt(record.editedAt)}</Text>
-      ) : null}
-
       <Text style={styles.body} selectable>
         {record.body}
       </Text>
@@ -121,14 +116,28 @@ export default function RecordDetailScreen({ recordId }: Props) {
           ))}
         </View>
       ) : null}
+
+      {/* 32 · GNL-1.12-T3 (AC4): düzenlenen kayıtta etiket ve son düzenleme zamanı.
+          Tasarımdaki bilgi kartı (Demo Tasarımı · Kayıt detayı): etiket solda, değer sağda. */}
+      {record.editedAt ? (
+        <View style={styles.infoCard}>
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>Düzenlendi</Text>
+            <Text style={styles.infoValue}>{formatEditedAt(record.editedAt)}</Text>
+          </View>
+        </View>
+      ) : null}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  // Tasarım (Demo Tasarımı · Kayıt detayı): 18 px kenar boşluğu, öğeler arası 14 px.
   content: {
-    padding: 16,
-    gap: 16,
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    paddingBottom: 24,
+    gap: 14,
   },
   meta: {
     flexDirection: 'row',
@@ -136,13 +145,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   date: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1c1f24',
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#212121',
   },
   secondary: {
     fontSize: 13,
-    color: '#5b6270',
+    color: '#60697B',
   },
   tags: {
     flexDirection: 'row',
@@ -158,9 +167,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   body: {
-    fontSize: 16,
+    fontSize: 15.5,
     lineHeight: 24,
-    color: '#2b2f36',
+    color: '#212121',
   },
   images: {
     gap: 12,
@@ -168,9 +177,34 @@ const styles = StyleSheet.create({
   imageFrame: {
     width: '100%',
     aspectRatio: 1,
-    borderRadius: 12,
+    borderRadius: 8,
     overflow: 'hidden',
-    backgroundColor: '#eef0f3',
+    backgroundColor: '#EDEFF4',
+  },
+  infoCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 4,
+    shadowColor: '#1E2228',
+    shadowOpacity: 0.07,
+    shadowRadius: 17,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 2,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingVertical: 11,
+  },
+  infoLabel: {
+    fontSize: 14,
+    color: '#60697B',
+  },
+  infoValue: {
+    fontSize: 14,
+    color: '#212121',
   },
   center: {
     flex: 1,
