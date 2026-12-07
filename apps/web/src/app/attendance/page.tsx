@@ -29,7 +29,7 @@ function firstValue(value: string | string[] | undefined): string | undefined {
 }
 
 async function AttendanceContent({ searchParams }: Pick<PageProps<"/attendance">, "searchParams">) {
-  // Ekranı kayıtları okuyabilen roller (program ekibi, direktörlük) görür; sorgu da aynı izni ister.
+  // Ekranı panel izni olanlar (program ekibi, mentor) görür; Direktörlük kişi bazlı veri görmez (PO, 7 Aralık).
   const access = await checkRecordsAccess();
   if (access.status === "denied") {
     return <AccessDenied />;
