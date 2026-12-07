@@ -10,13 +10,18 @@
 
 import { supabase } from '../lib/supabase';
 import { createCursor, cursorFilter } from './my-requests-cursor';
-import { REQUEST_STATUSES, type RequestStatusCode, type RequestSummary } from './my-requests';
+import type { RequestSummary } from './my-requests';
 
 /** Bir sayfadaki talep sayısı. Kabul kriterinde sayı yok; Kayıtlarım'la (GNL-1.10) aynı tutuldu. */
 export const PAGE_SIZE = 50;
 
-/** gunluk.requests'ten okunan sütunlar; tür adı request_types ilişkisinden gelir. */
-export const REQUEST_COLUMNS = 'id, tracking_no, title, status, updated_at, type:request_types(name)';
+/**
+ * gunluk.requests'ten okunan sütunlar. Tür adı request_types, durum adı ve kısa açıklaması
+ * request_statuses ilişkisinden gelir (GNL-2.6-T2: "durum isimleri tablodan gelsin").
+ */
+export const REQUEST_COLUMNS =
+  'id, tracking_no, title, status, updated_at, type:request_types(name), ' +
+  'status_info:request_statuses(name, description)';
 
 export type RequestRow = {
   id: string;
@@ -25,6 +30,7 @@ export type RequestRow = {
   status: string;
   updated_at: string;
   type: { name: string } | null;
+  status_info: { name: string; description: string } | null;
 };
 
 export type MyRequestsPage = {
@@ -33,16 +39,11 @@ export type MyRequestsPage = {
   nextCursor: string | null;
 };
 
-const STATUS_CODES: readonly string[] = REQUEST_STATUSES.map((s) => s.code);
-
-function isStatusCode(value: string): value is RequestStatusCode {
-  return STATUS_CODES.includes(value);
-}
-
 export function toSummary(row: RequestRow): RequestSummary {
-  // Veritabanına yeni bir durum eklenip burası güncellenmezse satır yanlış görünmesin, hata görünsün.
-  if (!isStatusCode(row.status)) {
-    throw new Error(`Bilinmeyen talep durumu: ${row.status}`);
+  // status ve type_id zorunlu, katalog tabloları oturum açan herkese okunur;
+  // ilişki boş gelirse veri ya da izin bozuktur.
+  if (!row.status_info) {
+    throw new Error(`Talep durumu okunamadı: ${row.tracking_no}`);
   }
   // type_id zorunlu ve request_types herkese okunur; ilişki boş gelirse veri ya da izin bozuktur.
   if (!row.type) {
@@ -54,6 +55,8 @@ export function toSummary(row: RequestRow): RequestSummary {
     title: row.title,
     typeName: row.type.name,
     status: row.status,
+    statusLabel: row.status_info.name,
+    statusDescription: row.status_info.description,
     updatedAt: row.updated_at,
   };
 }

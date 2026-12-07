@@ -7,7 +7,7 @@ import { IkincilButon } from '../../giris/GirisBilesenleri';
 import { RENK } from '../../giris/tema';
 import { AUDIENCE_OPTIONS } from '../../requests/audience';
 import RequestForm, { type NewRequest } from '../../requests/RequestForm';
-import { SAMPLE_REQUEST_TYPES, type RequestType } from '../../requests/request-types';
+import type { RequestType } from '../../requests/request-types';
 import { fetchRequestTypes } from '../../requests/request-types-query';
 
 type LoadState =
@@ -64,13 +64,6 @@ export default function NewRequestScreen() {
           <Text style={styles.errorTitle}>Talep türleri yüklenemedi</Text>
           <Text style={styles.errorText}>Bağlantını kontrol edip tekrar dene.</Text>
           <IkincilButon baslik="Tekrar dene" onPress={retry} />
-          {/* GEÇİCİ: gunluk şeması dev'de API'ye açılana kadar formu denemek için; şema açılınca kalkar. */}
-          <Pressable
-            style={styles.sample}
-            onPress={() => setLoadState({ status: 'ready', types: SAMPLE_REQUEST_TYPES })}
-          >
-            <Text style={styles.sampleText}>Deneme: örnek türlerle aç</Text>
-          </Pressable>
         </View>
       </SafeAreaView>
     );
@@ -131,12 +124,4 @@ const styles = StyleSheet.create({
   error: { gap: 12 },
   errorTitle: { fontSize: 18, fontWeight: '700', color: RENK.metin, textAlign: 'center' },
   errorText: { fontSize: 14, color: RENK.ikincil, textAlign: 'center' },
-  sample: {
-    minHeight: 44,
-    justifyContent: 'center',
-    padding: 8,
-    borderRadius: 6,
-    backgroundColor: '#fff3e0',
-  },
-  sampleText: { fontSize: 13, color: '#e65100', textAlign: 'center' },
 });

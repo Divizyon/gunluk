@@ -1,27 +1,18 @@
 import type { ReactNode } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AUDIENCE_OPTIONS } from './audience';
-import { REQUEST_STATUSES, type RequestDetails, type RequestStatus } from './my-requests';
+import type { RequestDetails } from './my-requests';
 import { formatDate } from '../utils/format-date';
 
 type Props = {
   // null: talep yok ya da görme yetkisi yok. Asıl korumayı veritabanı (RLS, can_see_request) yapar;
   // yetkisi olmayana talep hiç gelmez, ekran yalnızca bunu kullanıcıya söyler.
   request: RequestDetails | null;
-  // Durumlar dışarıdan verilebilir; tablo hazır olunca gerçek liste buradan geçecek.
-  statuses?: RequestStatus[];
   onBack: () => void;
-  // Verilmezse "İptal et" düğmesi görünmez. Kimin görebileceğine çağıran karar verir (canCancel).
-  onCancel?: () => void;
 };
 
-export default function RequestDetail({
-  request,
-  statuses = REQUEST_STATUSES,
-  onBack,
-  onCancel,
-}: Props) {
+export default function RequestDetail({ request, onBack }: Props) {
   if (request === null) {
     return (
       <View style={styles.container}>
@@ -37,7 +28,6 @@ export default function RequestDetail({
     );
   }
 
-  const status = statuses.find((s) => s.code === request.status);
   const audience = AUDIENCE_OPTIONS.find((o) => o.value === request.audience);
 
   return (
@@ -48,8 +38,8 @@ export default function RequestDetail({
       <Text style={styles.title}>{request.title}</Text>
 
       <View style={styles.statusBox}>
-        <Text style={styles.statusLabel}>{status?.label ?? request.status}</Text>
-        {status && <Text style={styles.statusDescription}>{status.description}</Text>}
+        <Text style={styles.statusLabel}>{request.statusLabel}</Text>
+        <Text style={styles.statusDescription}>{request.statusDescription}</Text>
       </View>
 
       <Field label="Açıklama">
@@ -73,8 +63,9 @@ export default function RequestDetail({
       </Field>
       <Field label="Üstlenenler">
         {request.claimedBy.length > 0 ? (
-          request.claimedBy.map((name) => (
-            <Text key={name} style={styles.value}>
+          // Aynı ad (ya da iki "—") gelebilir; sıra numarası anahtarı tekil tutar.
+          request.claimedBy.map((name, index) => (
+            <Text key={`${index}-${name}`} style={styles.value}>
               {name}
             </Text>
           ))
@@ -82,29 +73,7 @@ export default function RequestDetail({
           <Text style={styles.secondary}>Henüz üstlenen yok</Text>
         )}
       </Field>
-
-      {onCancel && <CancelButton onConfirm={onCancel} />}
     </ScrollView>
-  );
-}
-
-// Onay penceresi: "Vazgeç" hiçbir şey yapmaz, "İptal et" talebi iptal eder.
-function CancelButton({ onConfirm }: { onConfirm: () => void }) {
-  function askConfirmation() {
-    Alert.alert(
-      'Talebi iptal et',
-      'Bu talebi iptal etmek istiyor musun? İptal edilen talep sorumluların listesinden kalkar ve bu işlem geri alınamaz.',
-      [
-        { text: 'Vazgeç', style: 'cancel' },
-        { text: 'İptal et', style: 'destructive', onPress: onConfirm },
-      ],
-    );
-  }
-
-  return (
-    <Pressable style={styles.cancel} onPress={askConfirmation} accessibilityRole="button">
-      <Text style={styles.cancelText}>Talebi iptal et</Text>
-    </Pressable>
   );
 }
 
@@ -126,7 +95,6 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const BLUE = '#1565c0';
-const RED = '#c62828';
 
 // Dokunma alanı en az 44 px (erişilebilirlik).
 const MIN_TOUCH_SIZE = 44;
@@ -158,17 +126,6 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, fontWeight: '600', color: '#666' },
   value: { fontSize: 15 },
   secondary: { fontSize: 13, color: '#666' },
-  cancel: {
-    marginTop: 24,
-    minHeight: MIN_TOUCH_SIZE,
-    justifyContent: 'center',
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: RED,
-    alignItems: 'center',
-  },
-  cancelText: { fontSize: 15, fontWeight: '600', color: RED },
   notFound: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
   notFoundTitle: { fontSize: 18, fontWeight: '700' },
   notFoundDescription: { fontSize: 14, color: '#555', textAlign: 'center' },
