@@ -1,11 +1,14 @@
 import type { PanelEntryRow, RecordKind } from "@/lib/records-query";
 
-// Kayıt listesinde ekrana yazılan değerler. Etiketler mobildeki "Kayıtlarım" ile aynı.
+// Kayıt listesinde ekrana yazılan değerler. Tür etiketleri GNL-1.3'teki adlar; mobildeki
+// record-labels.ts ve kayıt formu da aynı adları kullanıyor.
 
 const KIND_LABELS: Record<RecordKind, string> = {
-  work_done: "Günün işi",
+  work_done: "Yapılan iş",
   experience: "Deneyim",
-  learning: "Kazanım",
+  interaction: "Etkileşim",
+  memory: "Anı",
+  learning: "Öğrenme",
 };
 
 export function kindLabel(kind: string): string {

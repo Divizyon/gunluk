@@ -12,7 +12,7 @@ Divizyon Yazılım Disiplini Gelişim Programı 2026–2027 · Squad 01
 |---|---|
 | **Olgunluk** | Hedef: S4 Demo ürün (temel akış uçtan uca çalışıyor). Şu an: kurulum aşaması, 1. iterasyon |
 | **Demo ortamı** | https://gunluk.divizyon.dev · web panel, Vercel'de. Henüz `main`'i göstermiyor; ayrıntı [`docs/altyapi.md`](docs/altyapi.md) |
-| **Mobil test build'i** | `<EAS build linki>` · T17 tamamlanınca buraya yazılır |
+| **Mobil test build'i** | Android: [EAS build listesi](https://expo.dev/accounts/divizyon-yazilim-gelisim-programi/projects/gunluk/builds) · ayrıntı [`docs/altyapi.md`](docs/altyapi.md). iOS henüz yok |
 | **Lisans** | MIT |
 
 ## Teknolojiler
@@ -97,6 +97,7 @@ Telefon bilgisayara bağlanamazsa (okul ya da kurum ağlarında sık olur) tüne
 
 - **Windows'ta `nvm use` "exit status 1" ya da "Access is denied" veriyor:** Komut İstemi'ni **Yönetici olarak çalıştır** ve komutu orada tekrarla.
 - **Windows'ta `C:\Users\<kullanıcı-adın>\AppData\Local\nvm could not be found` hatası:** Kullanıcı adında Türkçe karakter (Ş, ü, ç…) varsa çıkar. nvm-windows'u kaldırıp yeniden kur ve kurulumda nvm klasörü olarak `C:\nvm`, Node.js klasörü olarak `C:\nvm4w\nodejs` seç; Türkçe karakter ve boşluk içermeyen bir yol olsun.
+- **macOS / Linux'ta `nvm: command not found`:** nvm kurulu değil ya da terminal onu yüklemiyor. [nvm kurulum adımlarını](https://github.com/nvm-sh/nvm#installing-and-updating) uygula, terminali kapatıp yeniden aç ve `nvm --version` ile kontrol et.
 
 Bir adımda takılırsan çözümü bu dosyaya PR ile ekle. README'nin amacı, projeyi ilk kez gören birinin ek yardım almadan kurabilmesi.
 
@@ -121,17 +122,16 @@ feature/CU-<clickup-id>-kisa-aciklama → PR → dev (squash) → release PR →
 - **Birleştirme:** `dev`'e yalnızca squash, `main`'e yalnızca merge commit ile birleştirilir. `main` ve `dev`'e doğrudan push kapalıdır; kural admin'ler dahil herkes için geçerlidir.
 - **Onay:** Her PR'da en az 1 onay şarttır. Çözülmemiş yorum varsa PR birleşmez. Onaydan sonra yeni commit gelirse onay düşer, yeniden onay gerekir.
 - **CI (GitHub Actions):** Her PR'da `install → lint → typecheck → build → test` sırayla çalışır. CI kırmızıysa PR birleştirilmez.
-- **PR önizlemesi:** Vercel her PR için web panelin önizleme linkini PR'a yorum olarak ekler.
+- **PR önizlemesi:** Kapalı (6 Aralık). Vercel'in günlük yayın sınırı ürünler arasında ortak olduğu için yalnızca `dev` ve `main` yayınlanır ([`apps/web/vercel.json`](apps/web/vercel.json)).
 - **Güvenlik:** Secret scanning ve push protection açıktır. Koda anahtar ya da şifre konursa GitHub push'u reddeder.
 - **Mobil:** Test build'ini EAS'te Tech Lead'ler tetikler.
 
 | Ortam | Ne için? | Nasıl güncellenir? |
 |---|---|---|
 | Yerel | Geliştirme | `npm ci`, ortak Supabase projesine publishable key ile bağlanılır |
-| PR önizlemesi | Birleştirmeden önce PO ve QA kontrolü | Her PR'da Vercel otomatik açar |
 | Test (`dev` dalı) | Ekibin birleştirilen işi birlikte denediği ortam | PR `dev`'e birleşince otomatik |
 | Demo (`main` dalı) | Program ekibine ve review'lara gösterilen sürüm | Release PR'ı `main`'e birleşince otomatik |
-| Ortak Supabase projesi | Tek veritabanı: yerel, PR önizlemesi, test ve demo buna bağlanır; yalnızca sentetik veri | `divizyon-veri`'de birleştirme sonrası migration otomatik |
+| Ortak Supabase projesi | Tek veritabanı: yerel, test ve demo buna bağlanır; yalnızca sentetik veri | `divizyon-veri`'de birleştirme sonrası migration otomatik |
 
 Adresler ve ayrıntılar: [`docs/altyapi.md`](docs/altyapi.md).
 
@@ -151,7 +151,7 @@ Biçim: `- açıklama (CU-xxx)`
 | Product Owner | Şükran Akkaya (Epic 1), Edanur Koç (Epic 2), Aziz Eren Sekmen (Epic 3) |
 | DevOps | Kerem Şahin |
 | QA | Şule Gönüllü |
-| Developer | Zeynep Işık, Osman Şamil Erdem, Nursima Erkoç, Batuhan Ünlüler, Müslüme Bakım, Emine Tunç, Gözde Zeliha Gürbüz |
+| Developer | Zeynep Işık, Osman Şamil Erdem, Nursima Erkoç, Batuhan Ünlüler, Müslüme Bakım, Emine Tunç, Gözde Zeliha Gürbüz, Sueda Kurnaz |
 
 ## Repo düzeni
 

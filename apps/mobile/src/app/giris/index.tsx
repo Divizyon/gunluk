@@ -5,8 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AlanHatasi, AnaButon, UyariKutusu, girisStilleri as s } from '../../giris/GirisBilesenleri';
 import type { GirisHatasi } from '../../giris/giris-islemleri';
-import { epostaGecerliMi, kodGonder } from '../../giris/giris-islemleri';
+import { epostaGecerliMi, CODE_LENGTH, kodGonder } from '../../giris/giris-islemleri';
 import { RENK } from '../../giris/tema';
+import { DemoLoginButton } from '../../demo/DemoLoginButton'; // DEMO: geçici, silinecek
 
 // 40 · Giriş ekranı, adım 1: e-posta. Tasarım: Giris-Eposta, -Dolu, -Gonderiliyor, -Kayitsiz, Giris-Baglanti-Yok.
 export default function EpostaEkrani() {
@@ -55,7 +56,7 @@ export default function EpostaEkrani() {
             Giriş yap
           </Text>
           <Text style={s.aciklama}>
-            Divizyon’a kayıtlı e-posta adresini yaz. Sana 6 haneli bir kod gönderelim.
+            Divizyon’a kayıtlı e-posta adresini yaz. Sana {CODE_LENGTH} haneli bir kod gönderelim.
           </Text>
 
           <Text style={s.etiket} nativeID="eposta-etiketi">
@@ -103,6 +104,8 @@ export default function EpostaEkrani() {
           <Text style={s.altNot}>
             Hesabın dört Divizyon uygulamasında ortak.{'\n'}Giriş yapamıyorsan program ekibine yaz.
           </Text>
+          {/* DEMO: geçici, silinecek */}
+          <DemoLoginButton />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
