@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import AccessDenied from "@/components/AccessDenied";
 import RequestTabs from "@/components/RequestTabs";
 import RequestsTable from "@/components/RequestsTable";
-import { requirePanelUser } from "@/lib/panel-access";
+import { checkRequestsAccess } from "@/lib/panel-access";
 import { fetchInbox, INBOX_LIMIT, parseInboxTab, type InboxTab } from "@/lib/requests-query";
 import styles from "./page.module.css";
 
@@ -27,7 +28,13 @@ const EMPTY_MESSAGES: Record<InboxTab, string> = {
 };
 
 async function RequestsContent({ searchParams }: Pick<PageProps<"/requests">, "searchParams">) {
-  const { userId } = await requirePanelUser();
+  const access = await checkRequestsAccess();
+
+  if (access.status === "denied") {
+    return <AccessDenied />;
+  }
+
+  const { userId } = access;
   const tab = parseInboxTab((await searchParams).tab);
   const { rows, hasMore } = await fetchInbox(tab, userId);
 
