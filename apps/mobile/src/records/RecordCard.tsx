@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { textPreview } from '@gunluk/shared';
 
 import type { RecordSummary } from './record-types';
-import { KIND_LABELS, formatProgramDay, formatRecordDate } from './record-labels';
+import { formatProgramDay, formatRecordDate, kindLabel as labelForKind } from './record-labels';
 
 type Props = {
   record: RecordSummary;
@@ -15,7 +15,7 @@ type Props = {
 // Görünürlük etiketi yok (GNL-1.8 AC3, PO revizyonu 6 Aralık).
 function RecordCard({ record, onPress }: Props) {
   const programDay = formatProgramDay(record.programDay);
-  const kindLabel = KIND_LABELS[record.kind];
+  const kindLabel = labelForKind(record.kind);
   const date = formatRecordDate(record.recordDate);
 
   return (

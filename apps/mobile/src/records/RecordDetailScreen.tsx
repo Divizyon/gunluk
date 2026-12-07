@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import type { RecordDetail } from './record-types';
-import { KIND_LABELS, formatProgramDay, formatRecordDate } from './record-labels';
+import { formatProgramDay, formatRecordDate, kindLabel } from './record-labels';
 import { fetchRecord } from './record-detail-query';
 
 type Props = {
@@ -92,7 +92,7 @@ export default function RecordDetailScreen({ recordId }: Props) {
       </View>
 
       <View style={styles.tags}>
-        <Text style={styles.tag}>{KIND_LABELS[record.kind]}</Text>
+        <Text style={styles.tag}>{kindLabel(record.kind)}</Text>
       </View>
 
       <Text style={styles.body} selectable>
