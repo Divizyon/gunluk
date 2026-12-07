@@ -17,12 +17,11 @@ import type { GirisHatasi } from '../../giris/giris-islemleri';
 import {
   TEKRAR_GONDERME_SANIYE,
   epostayiGizle,
+  CODE_LENGTH,
   kodGonder,
   koduDogrula,
 } from '../../giris/giris-islemleri';
 import { RENK } from '../../giris/tema';
-
-const KOD_UZUNLUGU = 6;
 
 // 40 · Giriş ekranı, adım 2: kod. Tasarım: Giris-Kod, -Dogrulaniyor, -Yanlis, -Suresi-Doldu, Giris-Cok-Deneme.
 export default function KodEkrani() {
@@ -71,7 +70,7 @@ export default function KodEkrani() {
     }
   }
 
-  const kodTamam = kod.length === KOD_UZUNLUGU;
+  const kodTamam = kod.length === CODE_LENGTH;
   const kodHatali = hata === 'gecersiz-kod' || hata === 'bilinmeyen';
 
   return (
@@ -95,8 +94,8 @@ export default function KodEkrani() {
             Kodu gir
           </Text>
           <Text style={s.aciklama}>
-            <Text style={styles.kalin}>{epostayiGizle(eposta)}</Text> adresine 6 haneli bir kod
-            gönderdik.
+            <Text style={styles.kalin}>{epostayiGizle(eposta)}</Text> adresine {CODE_LENGTH} haneli bir
+            kod gönderdik.
           </Text>
 
           {hata === 'baglanti' ? (
@@ -109,12 +108,12 @@ export default function KodEkrani() {
           ) : null}
 
           <Text style={s.etiket} nativeID="kod-etiketi">
-            6 haneli kod
+            {CODE_LENGTH} haneli kod
           </Text>
           <TextInput
             value={kod}
             onChangeText={(metin) => {
-              const rakamlar = metin.replace(/\D/g, '').slice(0, KOD_UZUNLUGU);
+              const rakamlar = metin.replace(/\D/g, '').slice(0, CODE_LENGTH);
               setKod(rakamlar);
               if (hata) setHata(null);
             }}
@@ -122,7 +121,7 @@ export default function KodEkrani() {
             keyboardType="number-pad"
             textContentType="oneTimeCode"
             autoComplete="one-time-code"
-            maxLength={KOD_UZUNLUGU}
+            maxLength={CODE_LENGTH}
             autoFocus
             editable={!dogrulaniyor}
             accessibilityLabelledBy="kod-etiketi"
@@ -212,6 +211,7 @@ const styles = StyleSheet.create({
   },
   sayac: {
     fontSize: 14,
+    lineHeight: 20,
     color: RENK.ikincil,
     paddingVertical: 12,
   },

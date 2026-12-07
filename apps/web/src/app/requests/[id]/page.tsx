@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import AttachmentList from "@/components/AttachmentList";
 import MessageThread from "@/components/MessageThread";
+import ReplyBox from "@/components/ReplyBox";
 import { requirePanelUser } from "@/lib/panel-access";
 import { formatRecordDate } from "@/lib/record-format";
 import { fetchRequestDetail } from "@/lib/request-detail-query";
@@ -92,6 +93,11 @@ async function RequestDetailContent({ params }: Pick<PageProps<"/requests/[id]">
       <section className={styles.section}>
         <h2>Yazışma</h2>
         <MessageThread messages={request.messages} canMarkResolution={request.canMarkResolution} />
+      </section>
+
+      {/* 13 · GNL-3.7-T3 · Yanıt gönderme kutusu. Kimin yazabileceğine ve kapanmış talebe yazılamamasına veritabanı karar verir. */}
+      <section className={styles.section}>
+        <ReplyBox requestId={request.id} />
       </section>
     </main>
   );

@@ -91,6 +91,12 @@ export async function markRequestOpenedInPanel(requestId: string): Promise<void>
 export const INBOX_TABS = ["awaiting", "mine", "all"] as const;
 export type InboxTab = (typeof INBOX_TABS)[number];
 
+/**
+ * Bir sekmede en çok kaç talep gösterilir (en yeniler). Liste sınırsız büyümesin diye üst sınır; aşılırsa sayfa
+ * bunu söyler. İnceleme önerisi (#52): sayfalama ya da üst sınır. Sayfalama gerekirse imleç buraya eklenir.
+ */
+export const INBOX_LIMIT = 100;
+
 /** Durum kodları iş kuralıdır (geçiş tablosu da bu kodlara bağlı); ekranda görünen ad tablodan gelir. */
 const AWAITING_REPLY_STATUSES = ["open", "claimed"];
 
@@ -126,8 +132,11 @@ const INBOX_COLUMNS =
   "id, tracking_no, title, status, created_at, first_opened_in_panel_at, user_id, assigned_group_id, " +
   "request_types(name), groups(name)";
 
-/** Talep kutusunda seçili sekmenin talepleri, en yeni önce. */
-export async function fetchInbox(tab: InboxTab, userId: string): Promise<InboxRow[]> {
+/** Talep kutusunun bir sekmesi: en yeni INBOX_LIMIT talep; daha fazlası varsa `hasMore` true. */
+export type InboxPage = { rows: InboxRow[]; hasMore: boolean };
+
+/** Talep kutusunda seçili sekmenin talepleri, en yeni önce, en çok INBOX_LIMIT tane. */
+export async function fetchInbox(tab: InboxTab, userId: string): Promise<InboxPage> {
   const supabase = await createClient();
 
   let query = supabase
@@ -135,14 +144,16 @@ export async function fetchInbox(tab: InboxTab, userId: string): Promise<InboxRo
     .from("requests")
     .select(INBOX_COLUMNS)
     .order("created_at", { ascending: false })
-    .order("id", { ascending: false });
+    .order("id", { ascending: false })
+    // Bir fazlasını isteyip sınırın aşılıp aşılmadığını ek sorgu yapmadan anlarız.
+    .limit(INBOX_LIMIT + 1);
 
   if (tab === "awaiting") {
     query = query.in("status", AWAITING_REPLY_STATUSES);
   } else if (tab === "mine") {
     const groupIds = await fetchMyGroupIds(userId);
     if (groupIds.length === 0) {
-      return [];
+      return { rows: [], hasMore: false };
     }
     query = query.in("assigned_group_id", groupIds);
   }
@@ -154,9 +165,11 @@ export async function fetchInbox(tab: InboxTab, userId: string): Promise<InboxRo
     throw new Error("Talepler yüklenemedi.");
   }
 
-  const rows = data ?? [];
+  const fetched = data ?? [];
+  const hasMore = fetched.length > INBOX_LIMIT;
+  const rows = hasMore ? fetched.slice(0, INBOX_LIMIT) : fetched;
   if (rows.length === 0) {
-    return [];
+    return { rows: [], hasMore: false };
   }
 
   const [statusNames, ownerNames] = await Promise.all([
@@ -164,7 +177,7 @@ export async function fetchInbox(tab: InboxTab, userId: string): Promise<InboxRo
     fetchUserNames([...new Set(rows.map((row) => row.user_id))]),
   ]);
 
-  return rows.map((row) => ({
+  const inboxRows = rows.map((row) => ({
     id: row.id,
     trackingNo: row.tracking_no,
     typeName: row.request_types?.name ?? "—",
@@ -175,6 +188,8 @@ export async function fetchInbox(tab: InboxTab, userId: string): Promise<InboxRo
     createdAt: row.created_at,
     unopened: isUnopened(row),
   }));
+
+  return { rows: inboxRows, hasMore };
 }
 
 /** Kişinin üyesi olduğu gruplar. RLS kişinin yalnız kendi üyelik satırlarını (admin ise hepsini) döndürür. */

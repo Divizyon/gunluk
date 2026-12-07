@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import RequestTabs from "@/components/RequestTabs";
 import RequestsTable from "@/components/RequestsTable";
 import { requirePanelUser } from "@/lib/panel-access";
-import { fetchInbox, parseInboxTab, type InboxTab } from "@/lib/requests-query";
+import { fetchInbox, INBOX_LIMIT, parseInboxTab, type InboxTab } from "@/lib/requests-query";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -29,13 +29,14 @@ const EMPTY_MESSAGES: Record<InboxTab, string> = {
 async function RequestsContent({ searchParams }: Pick<PageProps<"/requests">, "searchParams">) {
   const { userId } = await requirePanelUser();
   const tab = parseInboxTab((await searchParams).tab);
-  const rows = await fetchInbox(tab, userId);
+  const { rows, hasMore } = await fetchInbox(tab, userId);
 
   return (
     <main className={styles.page}>
       <h1>Talepler</h1>
       <RequestTabs current={tab} />
       {rows.length === 0 ? <p>{EMPTY_MESSAGES[tab]}</p> : <RequestsTable rows={rows} />}
+      {hasMore ? <p className={styles.limitNote}>En yeni {INBOX_LIMIT} talep gösteriliyor.</p> : null}
     </main>
   );
 }

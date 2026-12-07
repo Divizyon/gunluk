@@ -9,10 +9,11 @@ program ekibi web panelinden kayıtları arar ve talepleri sonuçlandırır.
 **Ayrı backend yok:** mobil ve web doğrudan Supabase'e bağlanır, yetkiyi veritabanında RLS korur.
 Kararların dayanağı: Teknik Altyapı Kararları (26 Kasım) ve teknik dokümantasyon.
 
-## Üç temel kural
+## Dört temel kural
 1. **Araç yazar, insan sorumludur.** Kodu kim üretirse üretsin, PR'ı açan kişi her satırını okumuş ve anlamış olmalı.
 2. **Bilinmeyen tahminle doldurulmaz.** Kabul kriterinde ya da kararlarda karşılığı olmayan bir davranışa ihtiyaç varsa iş durdurulur, soru task'a ya da PR'a yazılır.
 3. **Şeffaflık.** PR açıklamasının sonuna "Araç kullanımı" satırı eklenir: hangi araç, hangi dosyalar, hangi komutlarla doğrulandı.
+4. **Dosya adları İngilizce.** Dosyalar Türkçe değil İngilizce adlandırılır (`giris-ekrani.tsx` değil `login-screen.tsx`).
 
 ## Yapı
 - `apps/mobile`: React Native + Expo (TypeScript). Kendi kuralları: `apps/mobile/AGENTS.md`
