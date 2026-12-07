@@ -12,6 +12,11 @@ export const KIND_LABELS: Record<RecordKind, string> = {
   learning: 'Öğrenme',
 };
 
+/** Türün ekrandaki adı. Haritada olmayan (yeni eklenmiş) bir türde değerin kendisi döner, ekran boş kalmaz. */
+export function kindLabel(kind: string): string {
+  return KIND_LABELS[kind as RecordKind] ?? kind;
+}
+
 
 
 const MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];

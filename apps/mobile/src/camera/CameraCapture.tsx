@@ -10,17 +10,19 @@ export type CapturedPhoto = { uri: string; width: number; height: number };
 type Props = {
   onCapture: (photo: CapturedPhoto) => void;
   onClose: () => void;
+  /** Önizleme açıkken true: deklanşör kapanır. */
+  paused?: boolean;
 };
 
 /** Tam ekran fotoğraf çekme. Galeri yok; yalnızca arka kamera. Bir `Modal` içinde kullanılır. */
-export default function CameraCapture({ onCapture, onClose }: Props) {
+export default function CameraCapture({ onCapture, onClose, paused = false }: Props) {
   const insets = useSafeAreaInsets();
   const cameraRef = useRef<CameraView>(null);
   const [ready, setReady] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const shutterDisabled = !ready || capturing;
+  const shutterDisabled = !ready || capturing || paused;
 
   async function takePhoto() {
     if (shutterDisabled || !cameraRef.current) return;
