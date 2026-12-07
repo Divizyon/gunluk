@@ -8,9 +8,12 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { uuid } from 'expo-modules-core';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnaButon } from '../giris/GirisBilesenleri';
+import EntryImagesField from '../entry-images/EntryImagesField';
+import { useEntryImageUploads } from '../entry-images/use-entry-image-uploads';
 import { RENK } from '../giris/tema';
 import EntryKindSelector from './EntryKindSelector';
 import { formatToday } from './record-date';
@@ -33,7 +36,12 @@ export default function RecordForm({ onSave }: RecordFormProps) {
   const [kind, setKind] = useState<EntryKind | null>(null);
   const [body, setBody] = useState('');
   const [focused, setFocused] = useState(false);
-  const saveDisabled = !canSave(body, kind);
+  // Kaydın kimliği form açılınca üretilir: görseller kayıttan önce bu kimliğin klasörüne yüklenir ve kayıt
+  // aynı kimlikle eklenir (GNL-1.5-T4; kaydetme ve kayda bağlama 25'te).
+  const [entryId] = useState(() => uuid.v4());
+  const uploads = useEntryImageUploads(entryId);
+  // Tür seçilmeden ve yükleme sürerken "Kaydet" bekler; görsel isteğe bağlıdır.
+  const saveDisabled = !canSave(body, kind) || uploads.pending;
   const todayLabel = formatToday(useToday());
   const insets = useSafeAreaInsets();
   const [keyboardHeight, setKeyboardHeight] = useState(0);
@@ -100,6 +108,8 @@ export default function RecordForm({ onSave }: RecordFormProps) {
           <Text style={styles.label}>Tarih</Text>
           <Text style={styles.dateValue}>{todayLabel}</Text>
         </View>
+
+        <EntryImagesField uploads={uploads} />
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: footerBottom }]}>
