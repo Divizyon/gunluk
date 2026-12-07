@@ -3,7 +3,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 
 // 05 · GNL-3.1-T3 · Kayıt listesi sorgusu: en yeni önce, 50'şerli sayfa (AC4).
-// Kaynak gunluk.panel_entries görünümü (divizyon-veri, 20261210030000_gunluk_panel_entries.sql).
+// Kaynak gunluk.panel_entries görünümü (divizyon-veri, 20261209282300_gunluk_panel_entries.sql).
 // Görünüm sorgulayanın yetkisiyle çalışır; hangi kayıtların döneceğine RLS karar verir.
 //
 // GEÇİCİ TİPLER: veritabanından üretilen tipler @gunluk/shared'e gelince (T35) bu tipler onlara bağlanır.
