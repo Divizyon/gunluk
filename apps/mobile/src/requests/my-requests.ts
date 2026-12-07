@@ -26,4 +26,9 @@ export type RequestDetails = RequestSummary & {
   audience: Audience;
   // Talebi üstlenen sorumluların adları (request_claims)
   claimedBy: string[];
+  // Talep sahibinin kullanıcı kimliği (requests.user_id)
+  ownerId: string;
+  // Sahipten başka biri mesaj yazdı mı? (request_messages'tan hesaplanır; tabloda sütun yok.)
+  // Üstlenmek yanıt sayılmaz. "İptal et" ilk yanıttan sonra görünmez (GNL-2.4).
+  hasFirstReply: boolean;
 };

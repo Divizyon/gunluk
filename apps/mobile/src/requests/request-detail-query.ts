@@ -14,11 +14,12 @@ import { toSummary, type RequestRow } from './my-requests-query';
 
 /** gunluk.requests'ten detay için okunan sütunlar; tür ve alt tür adları ilişkiden gelir. */
 export const REQUEST_DETAIL_COLUMNS =
-  'id, tracking_no, title, status, updated_at, created_at, description, audience, ' +
+  'id, user_id, tracking_no, title, status, updated_at, created_at, description, audience, ' +
   'type:request_types(name), status_info:request_statuses(name, description), ' +
   'subtype:request_subtypes(name)';
 
 export type RequestDetailRow = RequestRow & {
+  user_id: string;
   created_at: string;
   description: string;
   audience: string;
@@ -48,7 +49,11 @@ export function isRequestId(value: string): boolean {
  * Satırı ve üstlenenleri ekranın kullandığı biçime çevirir. Üstlenenler üstlenme sırasıyla gelir;
  * adı okunamayan üstlenen null olarak gelir ve "—" gösterilir.
  */
-export function toDetails(row: RequestDetailRow, claimers: (ClaimerRow | null)[]): RequestDetails {
+export function toDetails(
+  row: RequestDetailRow,
+  claimers: (ClaimerRow | null)[],
+  hasFirstReply: boolean,
+): RequestDetails {
   if (!isAudience(row.audience)) {
     throw new Error(`Bilinmeyen "Kim görebilir" değeri: ${row.audience}`);
   }
@@ -59,6 +64,8 @@ export function toDetails(row: RequestDetailRow, claimers: (ClaimerRow | null)[]
     createdAt: row.created_at,
     audience: row.audience,
     claimedBy: claimers.map((c) => (c ? `${c.name} ${c.surname}`.trim() : UNKNOWN_CLAIMER)),
+    ownerId: row.user_id,
+    hasFirstReply,
   };
 }
 
@@ -125,5 +132,20 @@ export async function fetchRequestDetail(id: string): Promise<RequestDetails | n
     });
   }
 
-  return toDetails(row, claimers);
+  // İlk yanıt: sahipten başka birinin yazdığı mesaj (veritabanındaki iptal kuralıyla aynı tanım,
+  // _apply_transition). Üstlenmek yanıt sayılmaz. RLS mesajları talebi görebilene açar.
+  const { data: replies, error: repliesError } = await supabase
+    .schema('gunluk')
+    .from('request_messages')
+    .select('id')
+    .eq('request_id', id)
+    .neq('sender_id', row.user_id)
+    .limit(1)
+    .overrideTypes<{ id: string }[], { merge: false }>();
+
+  if (repliesError) {
+    throw repliesError;
+  }
+
+  return toDetails(row, claimers, replies.length > 0);
 }

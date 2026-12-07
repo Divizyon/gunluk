@@ -7,9 +7,10 @@
 // İlk yanıt: sahipten başka birinin yazdığı ilk mesaj. Talebi üstlenmek yanıt sayılmaz.
 
 import { supabase } from '../lib/supabase';
-import type { RequestDetails, RequestStatusCode } from './my-requests';
+import type { RequestDetails } from './my-requests';
 
-const CANCELLABLE_STATUSES: readonly RequestStatusCode[] = ['open', 'claimed'];
+/** gunluk.request_statuses kodları: Açık ve Üstlenildi. */
+const CANCELLABLE_STATUSES: readonly string[] = ['open', 'claimed'];
 
 /** "İptal et" düğmesi görünsün mü? Yalnız talep sahibine ve ilk yanıt gelene kadar. */
 export function canCancel(request: RequestDetails, userId: string | null): boolean {
@@ -23,7 +24,7 @@ export function canCancel(request: RequestDetails, userId: string | null): boole
 
 /**
  * Talebi iptal eder. Hata olursa fırlatır; ekran kullanıcıya iç ayrıntı içermeyen bir mesaj gösterir.
- * Henüz ekrana bağlı değil: `gunluk` şeması API'ye açılınca ve test hesabı gelince bağlanacak.
+ * Ekran açıkken talebe yanıt gelmişse veritabanı reddeder; ekran talebi yeniden okur ve düğme kalkar.
  */
 export async function cancelRequest(requestId: string): Promise<void> {
   const { error } = await supabase
