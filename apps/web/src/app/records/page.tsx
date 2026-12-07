@@ -1,11 +1,19 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import AccessDenied from "@/components/AccessDenied";
 import Pagination from "@/components/Pagination";
+import RecordsFilterForm from "@/components/RecordsFilterForm";
 import RecordsTable from "@/components/RecordsTable";
+import { fetchSprintOptions, fetchSquadOptions } from "@/lib/filter-options";
 import { checkRecordsAccess } from "@/lib/panel-access";
-import { parseRecordsFilters, recordsSearchParams, type RecordsFilters } from "@/lib/records-filters";
+import {
+  hasActiveFilters,
+  parseRecordsFilters,
+  recordsSearchParams,
+  type RecordsFilters,
+} from "@/lib/records-filters";
 import { fetchRecordsPage, parsePage } from "@/lib/records-query";
 import styles from "./page.module.css";
 
@@ -43,7 +51,12 @@ async function RecordsContent({ searchParams }: Pick<PageProps<"/records">, "sea
   const params = await searchParams;
   const page = parsePage(params.page);
   const filters = parseRecordsFilters(params);
-  const result = await fetchRecordsPage(page, filters, mentorSquads?.map((s) => s.id));
+  // Mentorun ekip seçenekleri yalnız kendi ekipleridir (GNL-3.3-T1)
+  const [result, squads, sprints] = await Promise.all([
+    fetchRecordsPage(page, filters, mentorSquads?.map((s) => s.id)),
+    mentorSquads ?? fetchSquadOptions(),
+    fetchSprintOptions(),
+  ]);
   const pageHref = (target: number) => recordsHref(filters, target);
 
   // Son sayfadan büyük bir sayfa istendiyse son sayfaya gönder
@@ -59,8 +72,17 @@ async function RecordsContent({ searchParams }: Pick<PageProps<"/records">, "sea
           {mentorSquads.length > 1 ? "Ekipler" : "Ekip"}: {mentorSquads.map((s) => s.name).join(", ")}
         </p>
       )}
-      {result.total === 0 ? (
-        // AC6
+      <RecordsFilterForm action={RECORDS_PATH} filters={filters} squads={squads} sprints={sprints} />
+      {result.total === 0 && hasActiveFilters(filters) ? (
+        // GNL-3.2-T2, AC4 ve AC5: temizleyince tüm liste geri gelir
+        <div className={styles.empty}>
+          <p>Sonuç bulunamadı</p>
+          <Link href={RECORDS_PATH} className={styles.clear}>
+            Filtreleri temizle
+          </Link>
+        </div>
+      ) : result.total === 0 ? (
+        // GNL-3.1-T3, AC6
         <p>Henüz kayıt yok</p>
       ) : (
         <>
