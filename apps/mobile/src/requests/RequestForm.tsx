@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import type { PickedAttachment } from './attachments/attachment-types';
+import AttachmentPicker from './attachments/AttachmentPicker';
 import { AUDIENCE_OPTIONS, DEFAULT_AUDIENCE, type Audience } from './audience';
 import {
   EMPTY_PROJECT_PROPOSAL,
@@ -21,6 +23,7 @@ export type NewRequest = {
   audience: Audience;
   // Yalnız "Proje önerisi" türünde dolu; diğer türlerde her zaman null (GNL-2.3-T2).
   projectProposal: ProjectProposal | null;
+  attachments: PickedAttachment[];
 };
 
 type Props = {
@@ -39,6 +42,7 @@ export default function RequestForm({ types, onSubmit }: Props) {
   // Tür değişince yazılanlar silinmez; kullanıcı geri dönerse kaybolmaz. Ama yalnız proje önerisinde
   // görünür ve gönderilir (projectProposalToSend).
   const [proposal, setProposal] = useState<ProjectProposal>(EMPTY_PROJECT_PROPOSAL);
+  const [attachments, setAttachments] = useState<PickedAttachment[]>([]);
 
   const selectedType = types.find((type) => type.id === typeId);
   const subtypes = selectedType?.subtypes ?? [];
@@ -69,6 +73,7 @@ export default function RequestForm({ types, onSubmit }: Props) {
       description: description.trim(),
       audience,
       projectProposal: projectProposalToSend(selectedType?.code, proposal),
+      attachments,
     });
   }
 
@@ -170,6 +175,8 @@ export default function RequestForm({ types, onSubmit }: Props) {
           <Text style={styles.audienceDescription}>{option.description}</Text>
         </Pressable>
       ))}
+
+      <AttachmentPicker value={attachments} onChange={setAttachments} />
 
       <Pressable
         style={[styles.submit, !canSubmit && styles.submitDisabled]}
