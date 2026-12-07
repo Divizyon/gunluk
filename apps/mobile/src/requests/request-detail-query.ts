@@ -27,6 +27,9 @@ export type RequestDetailRow = RequestRow & {
 
 export type ClaimerRow = { id: string; name: string; surname: string };
 
+/** Üstlenenin adı okunamazsa yerine gösterilen işaret; ekranın geri kalanı açılmaya devam eder. */
+export const UNKNOWN_CLAIMER = '—';
+
 const AUDIENCES: readonly string[] = ['responsible_only', 'program'] satisfies Audience[];
 
 function isAudience(value: string): value is Audience {
@@ -41,8 +44,11 @@ export function isRequestId(value: string): boolean {
   return UUID_PATTERN.test(value);
 }
 
-/** Satırı ve üstlenenleri ekranın kullandığı biçime çevirir. Üstlenenler üstlenme sırasıyla gelir. */
-export function toDetails(row: RequestDetailRow, claimers: ClaimerRow[]): RequestDetails {
+/**
+ * Satırı ve üstlenenleri ekranın kullandığı biçime çevirir. Üstlenenler üstlenme sırasıyla gelir;
+ * adı okunamayan üstlenen null olarak gelir ve "—" gösterilir.
+ */
+export function toDetails(row: RequestDetailRow, claimers: (ClaimerRow | null)[]): RequestDetails {
   if (!isAudience(row.audience)) {
     throw new Error(`Bilinmeyen "Kim görebilir" değeri: ${row.audience}`);
   }
@@ -52,7 +58,7 @@ export function toDetails(row: RequestDetailRow, claimers: ClaimerRow[]): Reques
     subtypeName: row.subtype?.name ?? null,
     createdAt: row.created_at,
     audience: row.audience,
-    claimedBy: claimers.map((c) => `${c.name} ${c.surname}`.trim()),
+    claimedBy: claimers.map((c) => (c ? `${c.name} ${c.surname}`.trim() : UNKNOWN_CLAIMER)),
   };
 }
 
@@ -95,7 +101,7 @@ export async function fetchRequestDetail(id: string): Promise<RequestDetails | n
 
   // Adlar ortak.users'tan (oturum açan herkes okur). Şemalar arası ilişki kurulamadığı için ayrı sorgu.
   const claimerIds = claims.map((c) => c.user_id);
-  let claimers: ClaimerRow[] = [];
+  let claimers: (ClaimerRow | null)[] = [];
   if (claimerIds.length > 0) {
     const { data: users, error: usersError } = await supabase
       .schema('ortak')
@@ -107,11 +113,13 @@ export async function fetchRequestDetail(id: string): Promise<RequestDetails | n
     if (usersError) {
       throw usersError;
     }
-    // Üstlenme sırası korunur; adı okunamayan kişi atlanmaz, hata verir (sessiz eksik liste olmasın).
+    // Üstlenme sırası korunur. Adı okunamayan kişi listeden atlanmaz, yerine "—" gösterilir;
+    // bütün ekranı hataya düşürmez (#75 inceleme önerisi). Durum yutulmaz, kaydedilir.
     claimers = claimerIds.map((claimerId) => {
       const user = users.find((u) => u.id === claimerId);
       if (!user) {
-        throw new Error('Üstlenen kişinin adı okunamadı.');
+        console.error('Üstlenen kişinin adı okunamadı', { requestId: id, claimerId });
+        return null;
       }
       return user;
     });

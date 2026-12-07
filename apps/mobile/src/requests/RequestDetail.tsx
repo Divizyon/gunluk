@@ -63,8 +63,9 @@ export default function RequestDetail({ request, onBack }: Props) {
       </Field>
       <Field label="Üstlenenler">
         {request.claimedBy.length > 0 ? (
-          request.claimedBy.map((name) => (
-            <Text key={name} style={styles.value}>
+          // Aynı ad (ya da iki "—") gelebilir; sıra numarası anahtarı tekil tutar.
+          request.claimedBy.map((name, index) => (
+            <Text key={`${index}-${name}`} style={styles.value}>
               {name}
             </Text>
           ))
