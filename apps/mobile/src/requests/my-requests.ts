@@ -26,9 +26,8 @@ export type RequestDetails = RequestSummary & {
   audience: Audience;
   // Talebi üstlenen sorumluların adları (request_claims)
   claimedBy: string[];
-  // Talep sahibinin kullanıcı kimliği (requests.user_id)
-  ownerId: string;
-  // Sahipten başka biri mesaj yazdı mı? (request_messages'tan hesaplanır; tabloda sütun yok.)
-  // Üstlenmek yanıt sayılmaz. "İptal et" ilk yanıttan sonra görünmez (GNL-2.4).
-  hasFirstReply: boolean;
+  // Oturumdaki kişi bu talebi hâlâ değiştirip iptal edebilir mi? Veritabanı söyler
+  // (gunluk.can_edit_request, GNL-2.4-T1): yalnız sahip, Açık/Üstlenildi ve ilk yanıt gelmeden.
+  // "İptal et" (ve ileride "Düzenle") bununla görünür.
+  canEdit: boolean;
 };

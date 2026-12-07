@@ -5,9 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IkincilButon } from '../../giris/GirisBilesenleri';
 import { RENK } from '../../giris/tema';
-import { useOturum } from '../../oturum/OturumSaglayici';
 import type { RequestDetails } from '../../requests/my-requests';
-import { canCancel, cancelRequest } from '../../requests/request-cancel';
+import { cancelRequest } from '../../requests/request-cancel';
 import { fetchRequestDetail } from '../../requests/request-detail-query';
 import RequestDetail from '../../requests/RequestDetail';
 
@@ -20,7 +19,6 @@ type LoadState =
 // Talep detayı (GNL-2.6-T3) ve "İptal et" (GNL-2.4-T3). Veri request-detail-query.ts ile veritabanından gelir.
 export default function RequestDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { kullanici } = useOturum();
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
   const [cancelling, setCancelling] = useState(false);
 
@@ -110,11 +108,8 @@ export default function RequestDetailScreen() {
       <RequestDetail
         request={request}
         onBack={goBack}
-        onCancel={
-          request !== null && canCancel(request, kullanici?.id ?? null)
-            ? () => void cancel()
-            : undefined
-        }
+        // Düğmeyi veritabanının cevabı açar (can_edit_request); kural ekranda kopyalanmaz.
+        onCancel={request?.canEdit ? () => void cancel() : undefined}
         cancelling={cancelling}
       />
     </SafeAreaView>

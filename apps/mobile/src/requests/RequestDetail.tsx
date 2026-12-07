@@ -10,7 +10,7 @@ type Props = {
   // yetkisi olmayana talep hiç gelmez, ekran yalnızca bunu kullanıcıya söyler.
   request: RequestDetails | null;
   onBack: () => void;
-  // Verilmezse "İptal et" düğmesi görünmez. Kimin görebileceğine çağıran karar verir (canCancel).
+  // Verilmezse "İptal et" düğmesi görünmez. Kimin görebileceğine çağıran karar verir (request.canEdit).
   onCancel?: () => void;
   // İptal isteği sürerken düğme pasif olur; iki kez basılamaz.
   cancelling?: boolean;

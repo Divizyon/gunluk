@@ -14,12 +14,11 @@ import { toSummary, type RequestRow } from './my-requests-query';
 
 /** gunluk.requests'ten detay için okunan sütunlar; tür ve alt tür adları ilişkiden gelir. */
 export const REQUEST_DETAIL_COLUMNS =
-  'id, user_id, tracking_no, title, status, updated_at, created_at, description, audience, ' +
+  'id, tracking_no, title, status, updated_at, created_at, description, audience, ' +
   'type:request_types(name), status_info:request_statuses(name, description), ' +
   'subtype:request_subtypes(name)';
 
 export type RequestDetailRow = RequestRow & {
-  user_id: string;
   created_at: string;
   description: string;
   audience: string;
@@ -52,7 +51,7 @@ export function isRequestId(value: string): boolean {
 export function toDetails(
   row: RequestDetailRow,
   claimers: (ClaimerRow | null)[],
-  hasFirstReply: boolean,
+  canEdit: boolean,
 ): RequestDetails {
   if (!isAudience(row.audience)) {
     throw new Error(`Bilinmeyen "Kim görebilir" değeri: ${row.audience}`);
@@ -64,8 +63,7 @@ export function toDetails(
     createdAt: row.created_at,
     audience: row.audience,
     claimedBy: claimers.map((c) => (c ? `${c.name} ${c.surname}`.trim() : UNKNOWN_CLAIMER)),
-    ownerId: row.user_id,
-    hasFirstReply,
+    canEdit,
   };
 }
 
@@ -132,20 +130,22 @@ export async function fetchRequestDetail(id: string): Promise<RequestDetails | n
     });
   }
 
-  // İlk yanıt: sahipten başka birinin yazdığı mesaj (veritabanındaki iptal kuralıyla aynı tanım,
-  // _apply_transition). Üstlenmek yanıt sayılmaz. RLS mesajları talebi görebilene açar.
-  const { data: replies, error: repliesError } = await supabase
+  // "Hâlâ değiştirilip iptal edilebilir mi?" kuralı tek yerde, veritabanında (divizyon-veri #112):
+  // sahip + Açık/Üstlenildi + ilk yanıt yok. İlk yanıt = sahipten başkasının mesajı ya da talebin bir kez
+  // Yanıtlandı olması. İptal işlemi (_apply_transition) aynı tanımı kullanır; kural burada kopyalanmaz.
+  // Cevap alınamazsa bütün detay hataya düşmez: düğme gizlenir (güvenli taraf; iptali zaten veritabanı
+  // denetler). Durum yutulmaz, kaydedilir.
+  const { data: canEdit, error: canEditError } = await supabase
     .schema('gunluk')
-    .from('request_messages')
-    .select('id')
-    .eq('request_id', id)
-    .neq('sender_id', row.user_id)
-    .limit(1)
-    .overrideTypes<{ id: string }[], { merge: false }>();
+    .rpc('can_edit_request', { p_request_id: id });
 
-  if (repliesError) {
-    throw repliesError;
+  if (canEditError || typeof canEdit !== 'boolean') {
+    console.error('can_edit_request okunamadı; İptal et gizlendi', {
+      requestId: id,
+      error: canEditError ?? canEdit,
+    });
+    return toDetails(row, claimers, false);
   }
 
-  return toDetails(row, claimers, replies.length > 0);
+  return toDetails(row, claimers, canEdit);
 }
