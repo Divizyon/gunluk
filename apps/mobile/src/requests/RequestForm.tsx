@@ -19,15 +19,32 @@ export type NewRequest = {
   attachments: PickedAttachment[];
 };
 
-type Props = {
-  // Tür ve alt tür listesi tablodan okunup verilir (request-types-query.ts).
-  types: RequestType[];
-  // Talebi gönderir ve sonucu döner (GNL-2.1-T6). Başarıda "Talebiniz iletildi" görünür; hatada alanlar ve
-  // ekler formda kalır, "Tekrar dene" aynı talebi yeniden gönderir.
-  onSubmit: (request: NewRequest) => Promise<SubmitResult>;
-  // Başarı ekranındaki "Taleplerim'e dön" düğmesi.
-  onDone: () => void;
+/** Düzenlemede değişebilen alanlar (GNL-2.4-T2). Tür ve "Kim görebilir" değiştirilemez (GNL-2.4-T1). */
+export type RequestEdit = {
+  title: string;
+  description: string;
 };
+
+type Props =
+  | {
+      mode?: 'create';
+      // Tür ve alt tür listesi tablodan okunup verilir (request-types-query.ts).
+      types: RequestType[];
+      // Talebi gönderir ve sonucu döner (GNL-2.1-T6). Başarıda "Talebiniz iletildi" görünür; hatada alanlar ve
+      // ekler formda kalır, "Tekrar dene" aynı talebi yeniden gönderir.
+      onSubmit: (request: NewRequest) => Promise<SubmitResult>;
+      // Başarı ekranındaki "Taleplerim'e dön" düğmesi.
+      onDone: () => void;
+    }
+  | {
+      // 19 · GNL-2.4-T2 · Düzenleme: form talebin mevcut başlığı ve açıklamasıyla açılır. Tür, alt tür ve
+      // "Kim görebilir" değiştirilemediği için gösterilmez. Ekler ve proje alanları (#69, #63) gelince eklenecek.
+      mode: 'edit';
+      initial: RequestEdit;
+      onSave: (changes: RequestEdit) => void;
+      // Kaydetme sürerken "Kaydet" pasif olur; iki kez basılamaz.
+      saving?: boolean;
+    };
 
 // Hata metni: ne oldu + ne yapmalı; teknik terim yok.
 const FAILURE_MESSAGES: Record<SubmitFailure, string> = {
@@ -41,13 +58,15 @@ type SendState =
   | { phase: 'failed'; failure: SubmitFailure }
   | { phase: 'sent'; trackingNo: string };
 
-export default function RequestForm({ types, onSubmit, onDone }: Props) {
+export default function RequestForm(props: Props) {
+  const editing = props.mode === 'edit';
+  const types = props.mode === 'edit' ? [] : props.types;
   const [clientRequestId] = useState(() => uuid.v4());
   const [send, setSend] = useState<SendState>({ phase: 'idle' });
   const [typeId, setTypeId] = useState<string | null>(null);
   const [subtypeId, setSubtypeId] = useState<string | null>(null);
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
+  const [title, setTitle] = useState(props.mode === 'edit' ? props.initial.title : '');
+  const [description, setDescription] = useState(props.mode === 'edit' ? props.initial.description : '');
   const [audience, setAudience] = useState<Audience>(DEFAULT_AUDIENCE);
   const [attachments, setAttachments] = useState<PickedAttachment[]>([]);
 
@@ -58,7 +77,14 @@ export default function RequestForm({ types, onSubmit, onDone }: Props) {
   const titleMissing = title.trim().length === 0;
   const descriptionMissing = description.trim().length === 0;
   const sending = send.phase === 'sending';
-  const canSubmit = !typeMissing && !titleMissing && !descriptionMissing && !sending;
+  // Düzenlemede tür zaten seçilidir; "Kaydet" yalnız bir şey değişince açılır.
+  const changed =
+    props.mode === 'edit' &&
+    (title.trim() !== props.initial.title || description.trim() !== props.initial.description);
+  const saving = props.mode === 'edit' && props.saving === true;
+  const canSubmit = editing
+    ? !titleMissing && !descriptionMissing && changed && !saving
+    : !typeMissing && !titleMissing && !descriptionMissing && !sending;
 
   function selectType(newTypeId: string) {
     setTypeId(newTypeId);
@@ -67,9 +93,14 @@ export default function RequestForm({ types, onSubmit, onDone }: Props) {
   }
 
   async function submit() {
-    if (!canSubmit || typeId === null) return;
+    if (!canSubmit) return;
+    if (props.mode === 'edit') {
+      props.onSave({ title: title.trim(), description: description.trim() });
+      return;
+    }
+    if (typeId === null) return;
     setSend({ phase: 'sending' });
-    const result = await onSubmit({
+    const result = await props.onSubmit({
       clientRequestId,
       typeId,
       subtypeId,
@@ -91,7 +122,11 @@ export default function RequestForm({ types, onSubmit, onDone }: Props) {
         <Text style={styles.trackingNo} selectable testID="tracking-no">
           {send.trackingNo}
         </Text>
-        <Pressable style={styles.submit} onPress={onDone} accessibilityRole="button">
+        <Pressable
+          style={styles.submit}
+          onPress={props.mode === 'edit' ? undefined : props.onDone}
+          accessibilityRole="button"
+        >
           <Text style={styles.submitText}>{"Taleplerim'e dön"}</Text>
         </Pressable>
       </View>
@@ -100,9 +135,9 @@ export default function RequestForm({ types, onSubmit, onDone }: Props) {
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <Text style={styles.heading}>Yeni talep</Text>
+      <Text style={styles.heading}>{editing ? 'Talebi düzenle' : 'Yeni talep'}</Text>
 
-      <FieldLabel label="Tür" missing={typeMissing} />
+      {!editing && <FieldLabel label="Tür" missing={typeMissing} />}
       <View style={styles.options}>
         {types.map((type) => (
           <Option
@@ -159,8 +194,8 @@ export default function RequestForm({ types, onSubmit, onDone }: Props) {
         {description.length}/{DESCRIPTION_MAX_LENGTH}
       </Text>
 
-      <FieldLabel label="Kim görebilir?" missing={false} />
-      {AUDIENCE_OPTIONS.map((option) => (
+      {!editing && <FieldLabel label="Kim görebilir?" missing={false} />}
+      {!editing && AUDIENCE_OPTIONS.map((option) => (
         <Pressable
           key={option.value}
           style={[styles.audience, option.value === audience && styles.optionSelected]}
@@ -173,7 +208,7 @@ export default function RequestForm({ types, onSubmit, onDone }: Props) {
         </Pressable>
       ))}
 
-      <AttachmentPicker value={attachments} onChange={setAttachments} />
+      {!editing && <AttachmentPicker value={attachments} onChange={setAttachments} />}
 
       {send.phase === 'failed' && (
         <View style={styles.failure} testID="submit-error" accessibilityRole="alert">
@@ -186,10 +221,18 @@ export default function RequestForm({ types, onSubmit, onDone }: Props) {
         onPress={() => void submit()}
         disabled={!canSubmit}
         accessibilityRole="button"
-        accessibilityState={{ disabled: !canSubmit, busy: sending }}
+        accessibilityState={{ disabled: !canSubmit, busy: sending || saving }}
       >
         <Text style={styles.submitText}>
-          {sending ? 'Gönderiliyor…' : send.phase === 'failed' ? 'Tekrar dene' : 'Gönder'}
+          {editing
+            ? saving
+              ? 'Kaydediliyor…'
+              : 'Kaydet'
+            : sending
+              ? 'Gönderiliyor…'
+              : send.phase === 'failed'
+                ? 'Tekrar dene'
+                : 'Gönder'}
         </Text>
       </Pressable>
     </ScrollView>

@@ -19,10 +19,24 @@ export type RecordSummary = {
   recordDate: string;
   /** Oluşturulma anı, ISO 8601. Aynı gündeki kayıtları sıralamak için. */
   createdAt: string;
-  /** Program günü sırası; program dışı günde null. */
+  /**
+   * Program günü sırası ("12. gün"); program dışı günde ve henüz çözülmediyse null. Listede çözülmez (kart başına
+   * sorgu yapılmaz), yalnız detayda doldurulur (23 · GNL-1.2-T4, bkz. record-context.ts).
+   */
   programDay: number | null;
+  /** gunluk.entries.program_day_id (ortak.events). divizyon-veri #31 dev'e uygulanana kadar satırda yok → null. */
+  programDayId: number | null;
+  /** gunluk.entries.sprint_id (ortak.sprints). Aynı koşulla null. */
+  sprintId: number | null;
+  /**
+   * Program dışı gün (GNL-1.2 AC4): kaydın tarihinde program günü yok. Sunucu ekleme anında yazar. Kolon henüz
+   * yoksa false: bilinmeyen durum "program dışı" diye gösterilmez.
+   */
+  isOffProgram: boolean;
   kind: RecordKind;
   body: string;
+  /** Son düzenlenme anı (ISO 8601); hiç düzenlenmediyse null (32 · GNL-1.12-T3). */
+  editedAt: string | null;
 };
 
 /** Kayda ait bir görsel. Gerçekte özel bucket'tan imzalı URL ({ uri }) ile gelir. */
@@ -34,6 +48,8 @@ export type RecordImage = {
 /** Kayıt detay ekranının ihtiyaç duyduğu alanlar (21 · GNL-1.10-T3). */
 export type RecordDetail = RecordSummary & {
   images: RecordImage[];
+  /** Kaydın sprinti (ortak.sprints.name); sprint yoksa ya da okunamadıysa null (23 · GNL-1.2-T4). */
+  sprintName: string | null;
 };
 
 /** İmleç tabanlı sayfalamanın bir sayfası. `nextCursor` null ise başka sayfa yoktur. */

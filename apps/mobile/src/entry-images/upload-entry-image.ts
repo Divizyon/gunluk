@@ -32,7 +32,7 @@ type UploadArgs = {
  * Görseli entry-images bucket'ına yükler ve ilerlemeyi 0–1 arası bildirir.
  * supabase-js'in `upload`'u ilerleme vermediği için Storage REST uç noktasına `expo-file-system`
  * (`File.upload`, iOS'ta 58.0.16+ gerekir) ile doğrudan yüklenir. Upsert kullanılmaz: aynı yola ikinci
- * yükleme reddedilir (divizyon-veri 20261209282600).
+ * yükleme reddedilir (divizyon-veri 20261211002000).
  */
 export async function uploadEntryImage({
   fileUri,
@@ -89,4 +89,10 @@ export function isDuplicateUpload(status: number, body: string): boolean {
 export async function deleteEntryImage(path: string): Promise<void> {
   const { error } = await supabase.storage.from(BUCKET).remove([path]);
   if (error) throw new EntryImageUploadError(`Görsel silinemedi: ${error.message}`, null, { cause: error });
+}
+
+/** Birden çok bağlanmamış dosyayı tek istekte siler (form kapanınca, 25 · GNL-1.7-T2). Kurallar `deleteEntryImage` ile aynı. */
+export async function deleteEntryImages(paths: readonly string[]): Promise<void> {
+  const { error } = await supabase.storage.from(BUCKET).remove([...paths]);
+  if (error) throw new EntryImageUploadError(`Görseller silinemedi: ${error.message}`, null, { cause: error });
 }
