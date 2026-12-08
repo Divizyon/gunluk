@@ -7,8 +7,12 @@ import styles from "./ReplyBox.module.css";
 // 13 · GNL-3.7-T3 · Panelden talebe yanıt yazma kutusu. Talep detay sayfasında (11 · GNL-3.7-T1) yazışmanın altında durur.
 // Metin alanı kontrollüdür: React form gönderiminden sonra kontrolsüz alanları sıfırlar; burada metin yalnız mesaj
 // gönderilince temizlenir, hata olursa (bağlantı kesik dahil) yazılan metin kalır (AC6).
+// Gönderim sürerken alan salt okunurdur: aksi halde o sırada yazılan metin de başarılı gönderimden sonra silinirdi
+// (QA revizesi, 7 Aralık).
 
-const CONNECTION_ERROR = "Mesaj gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin; yazdığınız metin duruyor.";
+// Sunucu işlemine hiç ulaşılamadı ya da işlem beklenmedik şekilde düştü. Sebep bağlantı olmayabilir (QA revizesi);
+// mesaj ikisini de kapsar.
+const SEND_FAILED = "Mesaj gönderilemedi. Tekrar deneyin; yazdığınız metin duruyor.";
 
 export default function ReplyBox({ requestId }: { requestId: string }) {
   const [body, setBody] = useState("");
@@ -17,9 +21,10 @@ export default function ReplyBox({ requestId }: { requestId: string }) {
     let result: SendReplyResult;
     try {
       result = await sendRequestReply(requestId, body);
-    } catch {
-      // Sunucuya ulaşılamadı (ör. bağlantı kesik)
-      result = { status: "error", message: CONNECTION_ERROR };
+    } catch (error) {
+      // Sunucuya ulaşılamadı (ör. bağlantı kesik) ya da sunucu işlemi beklenmedik hata verdi.
+      console.error("Yanıt gönderilemedi", error);
+      result = { status: "error", message: SEND_FAILED };
     }
     if (result.status === "sent") {
       setBody("");
@@ -39,6 +44,8 @@ export default function ReplyBox({ requestId }: { requestId: string }) {
         name="body"
         value={body}
         onChange={(event) => setBody(event.target.value)}
+        readOnly={pending}
+        aria-busy={pending}
         rows={4}
         className={styles.textarea}
         aria-describedby={state.status === "error" ? `reply-${requestId}-error` : undefined}

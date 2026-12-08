@@ -21,7 +21,7 @@ import { fetchProjectProposal, isProjectProposal, type ProjectProposal } from '.
 export const REQUEST_DETAIL_COLUMNS =
   'id, tracking_no, title, status, updated_at, created_at, description, audience, user_id, closed_at, ' +
   'type:request_types(name, code), status_info:request_statuses(name, description), ' +
-  'subtype:request_subtypes!requests_subtype_id_fkey(name)';
+  'subtype:request_subtypes!requests_subtype_id_fkey(name), assigned_user_id';
 
 export type RequestDetailRow = Omit<RequestRow, 'type'> & {
   // Detayda türün kodu da okunur (proje önerisi bölümü koda bakar).
@@ -32,6 +32,8 @@ export type RequestDetailRow = Omit<RequestRow, 'type'> & {
   subtype: { name: string } | null;
   user_id: string;
   closed_at: string | null;
+  // Elle atanan kişi (GNL-3.9-T1); atanmamışsa null.
+  assigned_user_id: string | null;
 };
 
 export type ClaimerRow = { id: string; name: string; surname: string };
@@ -55,11 +57,13 @@ export function isRequestId(value: string): boolean {
 
 /**
  * Satırı ve üstlenenleri ekranın kullandığı biçime çevirir. Üstlenenler üstlenme sırasıyla gelir;
- * adı okunamayan üstlenen null olarak gelir ve "—" gösterilir.
+ * adı okunamayan üstlenen null olarak gelir ve "—" gösterilir. claimerIds, adı okunamasa da
+ * üstlenenlerin kimlikleridir; elle atanan kişiyle birlikte sorumlu sayılırlar (responsibleUserIds).
  */
 export function toDetails(
   row: RequestDetailRow,
   claimers: (ClaimerRow | null)[],
+  claimerIds: string[],
   canEdit: boolean,
   projectProposal: ProjectProposal | null = null,
   currentUserId: string | null = null,
@@ -74,6 +78,10 @@ export function toDetails(
     createdAt: row.created_at,
     audience: row.audience,
     claimedBy: claimers.map((c) => (c ? `${c.name} ${c.surname}`.trim() : UNKNOWN_CLAIMER)),
+    responsibleUserIds:
+      row.assigned_user_id !== null && !claimerIds.includes(row.assigned_user_id)
+        ? [...claimerIds, row.assigned_user_id]
+        : [...claimerIds],
     canEdit,
     // toSummary tür ilişkisi boşsa zaten fırlatır; buraya gelindiyse type doludur.
     typeCode: row.type?.code ?? '',
@@ -174,8 +182,8 @@ export async function fetchRequestDetail(id: string): Promise<RequestDetails | n
       requestId: id,
       error: canEditError ?? canEdit,
     });
-    return toDetails(row, claimers, false, projectProposal, currentUserId);
+    return toDetails(row, claimers, claimerIds, false, projectProposal, currentUserId);
   }
 
-  return toDetails(row, claimers, canEdit, projectProposal, currentUserId);
+  return toDetails(row, claimers, claimerIds, canEdit, projectProposal, currentUserId);
 }

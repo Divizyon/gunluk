@@ -3,6 +3,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 
 import RequestAttachments from './attachments/RequestAttachments';
 import { AUDIENCE_OPTIONS } from './audience';
+import RequestMessages from './messages/RequestMessages';
 import type { RequestDetails } from './my-requests';
 import ProjectProposalDetails from './ProjectProposalDetails';
 import { formatDate } from '../utils/format-date';
@@ -12,6 +13,8 @@ type Props = {
   // yetkisi olmayana talep hiç gelmez, ekran yalnızca bunu kullanıcıya söyler.
   request: RequestDetails | null;
   onBack: () => void;
+  // Verilmezse "Düzenle" düğmesi görünmez (19 · GNL-2.4-T2). Kimin görebileceğine çağıran karar verir (request.canEdit).
+  onEdit?: () => void;
   // Verilmezse "İptal et" düğmesi görünmez. Kimin görebileceğine çağıran karar verir (request.canEdit).
   onCancel?: () => void;
   // İptal isteği sürerken düğme pasif olur; iki kez basılamaz.
@@ -23,6 +26,7 @@ type Props = {
 export default function RequestDetail({
   request,
   onBack,
+  onEdit,
   onCancel,
   cancelling = false,
   outcomeActions,
@@ -94,6 +98,20 @@ export default function RequestDetail({
       </Field>
       {/* Ekler (GNL-2.2-T4, AC5): talebi görebilen herkese görünür; yetkiyi veritabanı korur. Eki yoksa bölüm çizilmez. */}
       <RequestAttachments requestId={request.id} />
+      {/* Yazışma (25 · GNL-2.10-T3): kendi yükleme ve hata durumu var; okunamazsa detay açık kalır. */}
+      <RequestMessages requestId={request.id} responsibleUserIds={request.responsibleUserIds} />
+
+      {onEdit && (
+        <Pressable
+          style={styles.edit}
+          onPress={onEdit}
+          disabled={cancelling}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: cancelling }}
+        >
+          <Text style={styles.editText}>Talebi düzenle</Text>
+        </Pressable>
+      )}
 
       {outcomeActions}
       {onCancel && <CancelButton onConfirm={onCancel} busy={cancelling} />}
@@ -178,7 +196,7 @@ const styles = StyleSheet.create({
   value: { fontSize: 15 },
   secondary: { fontSize: 13, color: '#666' },
   cancel: {
-    marginTop: 24,
+    marginTop: 12,
     minHeight: MIN_TOUCH_SIZE,
     justifyContent: 'center',
     padding: 12,
@@ -188,6 +206,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   cancelBusy: { opacity: 0.5 },
+  edit: {
+    marginTop: 24,
+    minHeight: MIN_TOUCH_SIZE,
+    justifyContent: 'center',
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: BLUE,
+    alignItems: 'center',
+  },
+  editText: { fontSize: 15, fontWeight: '600', color: BLUE },
   cancelText: { fontSize: 15, fontWeight: '600', color: RED },
   notFound: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
   notFoundTitle: { fontSize: 18, fontWeight: '700' },
