@@ -18,6 +18,7 @@ export default function MyEntryCard({ entry }: { entry: FeedEntry }) {
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
       onPress={() => router.push({ pathname: '/my-records/[id]', params: { id: entry.id } })}
       accessibilityRole="button"
+      accessibilityHint="Kaydın detayını açar"
     >
       <EntryKindBadge kind={entry.kind} />
       <Text style={styles.body} numberOfLines={2}>
