@@ -72,7 +72,7 @@ export default function RecordForm({ onSave }: RecordFormProps) {
     // 33 · GNL-1.4-T2: seçili türün ipucu cümlesi metin alanında soluk ipucu (placeholder) olarak görünür (AC1).
   // Değer değil placeholder olduğu için yazmaya başlayınca kaybolur (AC2) ve kayda girmez (AC3); tür değişince
   // cümle de değişir (AC4). Cümleler PO onaylı, record-hints.ts'te (39 · GNL-1.4-T1). Tür seçilmemişse ipucu yok.
-  const placeholder = kind === null ? undefined : kindHint(kind);
+    const placeholder = kind === null ? '' : kindHint(kind);
   const insets = useSafeAreaInsets();
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
@@ -137,7 +137,7 @@ export default function RecordForm({ onSave }: RecordFormProps) {
           onChangeText={setBody}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-                    placeholder={placeholder}
+                placeholder={placeholder}
           placeholderTextColor={RENK.ikincil}
           multiline
           textAlignVertical="top"
