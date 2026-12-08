@@ -1,24 +1,20 @@
-import { Tabs } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
 
+import BottomNav from '../../feed/BottomNav';
 import { RENK } from '../../giris/tema';
 
-// Alt sekme çubuğu (12 · GNL-2.1-T4, AC1: Talepler, kayıt bölümünden ayrı bir sekmede).
-// Yeni sekme ekleyen: (tabs) altına dosyayı koyup buraya bir Tabs.Screen yazar.
-// Simge paketi kurulu olmadığı için sekmeler yalnız yazıyla görünür.
-export default function TabLayout() {
+// Giriş yapmış kullanıcının ana ekranları: Akış (açılış), Takvim, Profil. Alt menü BottomNav'dır (tasarım: "Ana menü");
+// `+` düğmesi sekme değildir, kayıt oluşturma ekranını (create-record) üstte açar.
+export default function SekmeDuzeni() {
   return (
     <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: RENK.baglanti,
-        tabBarInactiveTintColor: RENK.ikincil,
-        tabBarIconStyle: { display: 'none' },
-        tabBarLabelStyle: { fontSize: 15, fontWeight: '600' },
-        sceneStyle: { backgroundColor: RENK.zemin },
-      }}
+      tabBar={(props) => <BottomNav {...props} />}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: RENK.zemin } }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Kayıtlar' }} />
+      <Tabs.Screen name="index" options={{ title: 'Akış' }} />
+      <Tabs.Screen name="calendar" options={{ title: 'Takvim' }} />
       <Tabs.Screen name="requests" options={{ title: 'Talepler' }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profil' }} />
     </Tabs>
   );
 }
