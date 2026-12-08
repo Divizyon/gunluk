@@ -15,7 +15,9 @@ import { AnaButon } from '../giris/GirisBilesenleri';
 import EntryImagesField from '../entry-images/EntryImagesField';
 import { useEntryImageUploads } from '../entry-images/use-entry-image-uploads';
 import { RENK } from '../giris/tema';
+import EntryKindSelector from './EntryKindSelector';
 import { formatToday } from './record-date';
+import type { RecordKind } from './record-types';
 import { BODY_MAX_LENGTH, canSave, formatCount, isNearLimit } from './record-rules';
 import { useToday } from './use-today';
 
@@ -24,20 +26,22 @@ type RecordFormProps = {
    * Kaydetme akışı ayrı task'ta (22 · GNL-1.1-T3); verilmezse "Kaydet" bir şey yapmaz.
    * Tarih gönderilmez: entry_date'i veritabanı İstanbul'daki bugün olarak doldurur (11 · GNL-1.2-T3).
    */
-  onSave?: (body: string) => void;
+  onSave?: (record: { kind: RecordKind; body: string }) => void;
 };
 
 const HINT = 'Ne üzerinde çalıştın, nereye kadar geldin?';
 
 export default function RecordForm({ onSave }: RecordFormProps) {
+  // Tür ve metin ayrı durumlardır: tür değişince yazılan metin korunur (GNL-1.3-T2 · AC4).
+  const [kind, setKind] = useState<RecordKind | null>(null);
   const [body, setBody] = useState('');
   const [focused, setFocused] = useState(false);
   // Kaydın kimliği form açılınca üretilir: görseller kayıttan önce bu kimliğin klasörüne yüklenir ve kayıt
   // aynı kimlikle eklenir (GNL-1.5-T4; kaydetme ve kayda bağlama 25'te).
   const [entryId] = useState(() => uuid.v4());
   const uploads = useEntryImageUploads(entryId);
-  // Görsel isteğe bağlıdır; yalnız yükleme sürerken "Kaydet" bekler.
-  const saveDisabled = !canSave(body) || uploads.pending;
+  // Tür seçilmeden ve yükleme sürerken "Kaydet" bekler; görsel isteğe bağlıdır.
+  const saveDisabled = !canSave(body, kind) || uploads.pending;
   const todayLabel = formatToday(useToday());
   const insets = useSafeAreaInsets();
   const [keyboardHeight, setKeyboardHeight] = useState(0);
@@ -65,6 +69,11 @@ export default function RecordForm({ onSave }: RecordFormProps) {
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {/* Bölümler arası 24: içerik aralığı (8) + 16. */}
+        <View style={styles.kindSection}>
+          <EntryKindSelector value={kind} onChange={setKind} />
+        </View>
+
         <Text style={styles.label}>Metin</Text>
         <TextInput
           testID="record-body"
@@ -104,7 +113,13 @@ export default function RecordForm({ onSave }: RecordFormProps) {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: footerBottom }]}>
-        <AnaButon baslik="Kaydet" pasif={saveDisabled} onPress={() => onSave?.(body)} />
+        <AnaButon
+          baslik="Kaydet"
+          pasif={saveDisabled}
+          onPress={() => {
+            if (kind !== null) onSave?.({ kind, body });
+          }}
+        />
       </View>
     </View>
   );
@@ -115,6 +130,7 @@ export default function RecordForm({ onSave }: RecordFormProps) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: RENK.zemin },
   content: { padding: 24, gap: 8 },
+  kindSection: { marginBottom: 16 },
   label: {
     fontSize: 14,
     lineHeight: 20,
@@ -122,8 +138,9 @@ const styles = StyleSheet.create({
     color: RENK.metin,
   },
   // Kenarlık 1 → 2 px olurken içerik kaymasın diye iç boşluk 1 px azalır.
+  // Tasarımdaki başlangıç yüksekliği 92; metin uzadıkça alan büyür.
   bodyInput: {
-    minHeight: 200,
+    minHeight: 92,
     borderWidth: 1,
     borderColor: RENK.borderStrong,
     borderRadius: 8,

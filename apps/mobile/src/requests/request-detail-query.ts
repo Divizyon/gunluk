@@ -13,11 +13,15 @@ import type { RequestDetails } from './my-requests';
 import { toSummary, type RequestRow } from './my-requests-query';
 import { fetchProjectProposal, isProjectProposal, type ProjectProposal } from './project-proposal';
 
-/** gunluk.requests'ten detay için okunan sütunlar; tür ve alt tür adları ilişkiden gelir. */
+/**
+ * gunluk.requests'ten detay için okunan sütunlar; tür ve alt tür adları ilişkiden gelir.
+ * requests'ten request_subtypes'a iki FK var (subtype_id ve (subtype_id, type_id) uyum FK'si,
+ * divizyon-veri 20261208190000); bağlantı adıyla yazılmazsa PostgREST PGRST201 verir.
+ */
 export const REQUEST_DETAIL_COLUMNS =
   'id, tracking_no, title, status, updated_at, created_at, description, audience, ' +
   'type:request_types(name, code), status_info:request_statuses(name, description), ' +
-  'subtype:request_subtypes(name)';
+  'subtype:request_subtypes!requests_subtype_id_fkey(name)';
 
 export type RequestDetailRow = Omit<RequestRow, 'type'> & {
   // Detayda türün kodu da okunur (proje önerisi bölümü koda bakar).
@@ -54,6 +58,7 @@ export function isRequestId(value: string): boolean {
 export function toDetails(
   row: RequestDetailRow,
   claimers: (ClaimerRow | null)[],
+  canEdit: boolean,
   projectProposal: ProjectProposal | null = null,
 ): RequestDetails {
   if (!isAudience(row.audience)) {
@@ -66,6 +71,7 @@ export function toDetails(
     createdAt: row.created_at,
     audience: row.audience,
     claimedBy: claimers.map((c) => (c ? `${c.name} ${c.surname}`.trim() : UNKNOWN_CLAIMER)),
+    canEdit,
     // toSummary tür ilişkisi boşsa zaten fırlatır; buraya gelindiyse type doludur.
     typeCode: row.type?.code ?? '',
     projectProposal,
@@ -141,5 +147,22 @@ export async function fetchRequestDetail(id: string): Promise<RequestDetails | n
     ? await fetchProjectProposal(id)
     : null;
 
-  return toDetails(row, claimers, projectProposal);
+  // "Hâlâ değiştirilip iptal edilebilir mi?" kuralı tek yerde, veritabanında (divizyon-veri #112):
+  // sahip + Açık/Üstlenildi + ilk yanıt yok. İlk yanıt = sahipten başkasının mesajı ya da talebin bir kez
+  // Yanıtlandı olması. İptal işlemi (_apply_transition) aynı tanımı kullanır; kural burada kopyalanmaz.
+  // Cevap alınamazsa bütün detay hataya düşmez: düğme gizlenir (güvenli taraf; iptali zaten veritabanı
+  // denetler). Durum yutulmaz, kaydedilir.
+  const { data: canEdit, error: canEditError } = await supabase
+    .schema('gunluk')
+    .rpc('can_edit_request', { p_request_id: id });
+
+  if (canEditError || typeof canEdit !== 'boolean') {
+    console.error('can_edit_request okunamadı; İptal et gizlendi', {
+      requestId: id,
+      error: canEditError ?? canEdit,
+    });
+    return toDetails(row, claimers, false, projectProposal);
+  }
+
+  return toDetails(row, claimers, canEdit, projectProposal);
 }
