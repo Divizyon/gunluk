@@ -9,9 +9,10 @@ import {
   View,
 } from 'react-native';
 
+import EntryKindBadge from './EntryKindBadge';
+import OffProgramTag from './OffProgramTag';
 import type { RecordDetail } from './record-types';
-import { formatEditedAt, formatProgramDay, formatRecordDate } from './record-labels';
-import RecordKindTag from './RecordKindTag';
+import { formatCreatedAt, formatEditedAt, formatProgramDay } from './record-labels';
 import { fetchRecord } from './record-detail-query';
 
 type Props = {
@@ -26,8 +27,11 @@ type State =
 
 // 21 · GNL-1.10-T3 (AC4): karta dokununca tam metin ve görsellerle detay açılır.
 // Görünürlük bilgisi yok: PO revizyonuyla (6 Aralık, GNL-1.8) her kayıt programa kayıtlı herkese açık.
-// Diğer story'ler bu ekrana ekleme yapar: tarih-saat/sprint/Program dışı (23), tür etiketi (24),
-// düzenle ve sil.
+// 23 · GNL-1.2-T4 (AC4, AC5): oluşturulma tarihi-saati, program günü, sprint ve Program dışı gün etiketi.
+// 24 · GNL-1.3-T3: tür etiketi EntryKindBadge (Akış ve Profil'le aynı bileşen).
+// Görünüm tasarım dosyasından (Demo Tasarımı · Kayıt detayı): etiketler, altında tek satır gri bilgi
+// (tarih-saat · program günü · sprint), metin, görseller; Düzenlendi altta bilgi kartında.
+// Diğer story'ler bu ekrana ekleme yapar: düzenle ve sil.
 export default function RecordDetailScreen({ recordId }: Props) {
   const [state, setState] = useState<State>({ status: 'loading' });
   // "Tekrar dene" bu sayacı artırır; yükleme effect'i yeniden çalışır.
@@ -84,17 +88,27 @@ export default function RecordDetailScreen({ recordId }: Props) {
 
   const { record } = state;
   const programDay = formatProgramDay(record.programDay);
+  // Tasarımdaki tek bilgi satırı: "Perşembe, 3 Aralık 14:30 · 12. gün · Sprint 1". Boş olan parça atlanır.
+  const metaParts = [formatCreatedAt(record.createdAt), programDay, record.sprintName];
+  const metaLine = metaParts.filter((part): part is string => Boolean(part)).join(' · ');
+  // Ekran okuyucu sprint adını "Sprint: …" diye okur (#62'deki gibi).
+  const metaLabel = [metaParts[0], metaParts[1], record.sprintName ? `Sprint: ${record.sprintName}` : null]
+    .filter((part): part is string => Boolean(part))
+    .join(', ');
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <View style={styles.meta}>
-        <Text style={styles.date}>{formatRecordDate(record.recordDate)}</Text>
-        {programDay ? <Text style={styles.secondary}>{programDay}</Text> : null}
+      <View style={styles.tags}>
+        <EntryKindBadge kind={record.kind} />
+        {record.isOffProgram ? <OffProgramTag /> : null}
       </View>
 
-      <View style={styles.tags}>
-        <RecordKindTag kind={record.kind} />
-      </View>
+      <Text
+        style={styles.secondary}
+        accessibilityLabel={metaLabel}
+      >
+        {metaLine}
+      </Text>
 
       <Text style={styles.body} selectable>
         {record.body}
@@ -139,32 +153,15 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
     gap: 14,
   },
-  meta: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  date: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#212121',
-  },
   secondary: {
     fontSize: 13,
+    lineHeight: 18,
     color: '#60697B',
   },
   tags: {
     flexDirection: 'row',
-    gap: 6,
-  },
-  tag: {
-    fontSize: 12,
-    color: '#1c1f24',
-    backgroundColor: '#eef0f3',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    overflow: 'hidden',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   body: {
     fontSize: 15.5,

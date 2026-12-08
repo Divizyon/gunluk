@@ -3,8 +3,16 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { textPreview } from '@gunluk/shared';
 
 import type { RecordSummary } from './record-types';
-import { formatEditedAt, formatProgramDay, formatRecordDate, formatShortDate, kindLabel as labelForKind } from './record-labels';
-import RecordKindTag from './RecordKindTag';
+import EntryKindBadge from './EntryKindBadge';
+import OffProgramTag from './OffProgramTag';
+import {
+  OFF_PROGRAM_LABEL,
+  formatEditedAt,
+  formatProgramDay,
+  formatRecordDate,
+  formatShortDate,
+  kindLabel as labelForKind,
+} from './record-labels';
 
 type Props = {
   record: RecordSummary;
@@ -13,10 +21,12 @@ type Props = {
 };
 
 // GNL-1.10 AC3: tarih, program günü, tür ve metnin ilk 140 karakteri.
+// 23 · GNL-1.2-T4 (AC4): program dışı günde kayıtta "Program dışı gün" etiketi görünür.
+// 24 · GNL-1.3-T3: tür etiketi EntryKindBadge (ikon + ad, tasarım sistemi §4.4; Akış ve Profil'le aynı bileşen).
 // Görünürlük etiketi yok (GNL-1.8 AC3, PO revizyonu 6 Aralık).
 // Görünüm tasarım dosyasından (Demo Tasarımı · Son ekranlar · Profil ve kayıtlarım): beyaz kart, hafif gölge,
-// üstte tür etiketi, en fazla iki satır metin, altta küçük gri tarih satırı. Beğeni ve yorum sayıları onaylı
-// kapsamda olmadığı için yok.
+// üstte etiketler, metin, altta küçük gri tarih satırı. Metin satır sayısıyla kısılmaz: AC3 ilk 140 karakterin
+// tamamını ister (textPreview keser). Beğeni ve yorum sayıları onaylı kapsamda olmadığı için yok.
 function RecordCard({ record, onPress }: Props) {
   const programDay = formatProgramDay(record.programDay);
   const kindLabel = labelForKind(record.kind);
@@ -27,16 +37,15 @@ function RecordCard({ record, onPress }: Props) {
     <Pressable
       onPress={onPress ? () => onPress(record) : undefined}
       accessibilityRole="button"
-      accessibilityLabel={`${date}, ${kindLabel} kaydı${edited ? `, ${edited}` : ''}`}
+      accessibilityLabel={`${date}, ${kindLabel} kaydı${record.isOffProgram ? `, ${OFF_PROGRAM_LABEL}` : ''}${edited ? `, ${edited}` : ''}`}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <View style={styles.tags}>
-        <RecordKindTag kind={record.kind} />
+        <EntryKindBadge kind={record.kind} />
+        {record.isOffProgram ? <OffProgramTag /> : null}
       </View>
 
-      <Text style={styles.body} numberOfLines={2}>
-        {textPreview(record.body)}
-      </Text>
+      <Text style={styles.body}>{textPreview(record.body)}</Text>
 
       <View style={styles.meta}>
         <Text style={styles.metaText}>

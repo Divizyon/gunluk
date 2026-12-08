@@ -27,6 +27,9 @@ export type RequestDetails = RequestSummary & {
   audience: Audience;
   // Talebi üstlenen sorumluların adları (request_claims)
   claimedBy: string[];
+  // Talebin sorumlu sayılan kişileri: üstlenenler (request_claims) ve elle atanan kişi (assigned_user_id).
+  // Mesajdaki "Katkı" etiketi buna bakar (GNL-2.10-T3). Grup üyeliği RLS izin vermediği için okunmaz.
+  responsibleUserIds: string[];
   // Oturumdaki kişi bu talebi hâlâ değiştirip iptal edebilir mi? Veritabanı söyler
   // (gunluk.can_edit_request, GNL-2.4-T1): yalnız sahip, Açık/Üstlenildi ve ilk yanıt gelmeden.
   // "İptal et" (ve ileride "Düzenle") bununla görünür.
@@ -35,4 +38,9 @@ export type RequestDetails = RequestSummary & {
   typeCode: string;
   // 22 · GNL-2.3-T3: proje önerisinin dört alanı; diğer türlerde ve satır yokken null.
   projectProposal: ProjectProposal | null;
+  // 28 · GNL-2.9-T2: "Çözüldü, kapat" ve "Yeniden aç" yalnız sahibe görünür. Yalnız ekran için;
+  // asıl kontrolü veritabanı yapar (transition_request yalnız sahibe açık).
+  isOwner: boolean;
+  // ISO 8601; yalnız Kapandı talepte dolu (30 günlük yeniden açma süresi buna bakar).
+  closedAt: string | null;
 };

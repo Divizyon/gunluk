@@ -6,6 +6,7 @@
 import { supabase } from '../lib/supabase';
 import type { RecordDetail, RecordImage } from './record-types';
 import { RECORD_COLUMNS, toSummary, type RecordRow } from './my-records-query';
+import { fetchRecordContext } from './record-context';
 
 const IMAGE_BUCKET = 'entry-images';
 
@@ -61,7 +62,12 @@ export async function fetchRecord(id: string): Promise<RecordDetail | null> {
   if (!data) {
     return null;
   }
-  return { ...toSummary(data), images: await fetchImages(id) };
+  const summary = toSummary(data);
+  const [images, context] = await Promise.all([
+    fetchImages(id),
+    fetchRecordContext(supabase, { programDayId: summary.programDayId, sprintId: summary.sprintId }),
+  ]);
+  return { ...summary, programDay: context.programDay, sprintName: context.sprintName, images };
 }
 
 /**
