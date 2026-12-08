@@ -4,6 +4,8 @@ import { uuid } from 'expo-modules-core';
 
 import type { PickedAttachment } from './attachments/attachment-types';
 import AttachmentPicker from './attachments/AttachmentPicker';
+import ExistingAttachmentsEditor from './attachments/ExistingAttachmentsEditor';
+import type { RequestAttachment } from './attachments/request-attachments-query';
 import { AUDIENCE_OPTIONS, DEFAULT_AUDIENCE, type Audience } from './audience';
 import {
   EMPTY_PROJECT_PROPOSAL,
@@ -37,6 +39,9 @@ export type RequestEdit = {
   description: string;
   // Proje önerisinin dört alanı (AC4); talep proje önerisi değilse null ve form alanları göstermez.
   projectProposal: ProjectProposal | null;
+  // Ekler (AC1): talepte kalan mevcut ekler ve formda yeni seçilenler. Kaldırılanlar başlangıçtakilerle farktır.
+  attachments: RequestAttachment[];
+  newAttachments: PickedAttachment[];
 };
 
 type Props =
@@ -52,8 +57,8 @@ type Props =
     }
   | {
       // 19 · GNL-2.4-T2 · Düzenleme: form talebin mevcut başlığı, açıklaması ve (proje önerisiyse) dört proje
-      // alanıyla açılır. Tür, alt tür ve "Kim görebilir" değiştirilemediği için gösterilmez. Ekler, dosya yükleme
-      // talep gönderme akışında (GNL-2.1-T6, #95) gelince eklenecek.
+      // alanıyla açılır. Tür, alt tür ve "Kim görebilir" değiştirilemediği için gösterilmez. Mevcut ekler
+      // kaldırılabilir, yeni ek eklenebilir (AC1); sayı sınırı mevcut ve yeni eklerin toplamına uygulanır.
       mode: 'edit';
       initial: RequestEdit;
       onSave: (changes: RequestEdit) => void;
@@ -89,6 +94,10 @@ export default function RequestForm(props: Props) {
     props.mode === 'edit' && props.initial.projectProposal ? props.initial.projectProposal : EMPTY_PROJECT_PROPOSAL,
   );
   const [attachments, setAttachments] = useState<PickedAttachment[]>([]);
+  // Düzenleme: talepte kalan mevcut ekler (Kaldır yalnız formdan çıkarır; talepten çıkması Kaydet ile).
+  const [keptAttachments, setKeptAttachments] = useState<RequestAttachment[]>(
+    props.mode === 'edit' ? props.initial.attachments : [],
+  );
 
   const selectedType = types.find((type) => type.id === typeId);
   const subtypes = selectedType?.subtypes ?? [];
@@ -107,6 +116,8 @@ export default function RequestForm(props: Props) {
     props.mode === 'edit' &&
     (title.trim() !== props.initial.title ||
       description.trim() !== props.initial.description ||
+      keptAttachments.length !== props.initial.attachments.length ||
+      attachments.length > 0 ||
       (props.initial.projectProposal !== null &&
         PROJECT_PROPOSAL_FIELDS.some(
           (field) => proposal[field.key].trim() !== props.initial.projectProposal?.[field.key],
@@ -133,6 +144,8 @@ export default function RequestForm(props: Props) {
         title: title.trim(),
         description: description.trim(),
         projectProposal: isProposal ? trimProjectProposal(proposal) : null,
+        attachments: keptAttachments,
+        newAttachments: attachments,
       });
       return;
     }
@@ -271,7 +284,14 @@ export default function RequestForm(props: Props) {
         </Pressable>
       ))}
 
-      {!editing && <AttachmentPicker value={attachments} onChange={setAttachments} />}
+      {editing && (
+        <ExistingAttachmentsEditor
+          attachments={keptAttachments}
+          onRemove={(id) => setKeptAttachments((current) => current.filter((a) => a.id !== id))}
+          disabled={saving}
+        />
+      )}
+      <AttachmentPicker value={attachments} onChange={setAttachments} existingCount={keptAttachments.length} />
 
       {send.phase === 'failed' && (
         <View style={styles.failure} testID="submit-error" accessibilityRole="alert">

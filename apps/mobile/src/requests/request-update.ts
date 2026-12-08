@@ -5,7 +5,7 @@
 //   "request_project_details: sahibi ilk yanita kadar gunceller" (dört alan; AC4).
 // Kural burada kopyalanmaz: ekranı atlayan istek de reddedilir.
 //
-// Ekler aynı görevin devamı: dosya yükleme talep gönderme akışında (GNL-2.1-T6, gunluk #95) gelince eklenecek.
+// Ekler attachment-update.ts'te (kaldırma ve ekleme); ekran önce bunu, sonra ekleri yazar.
 
 import { supabase } from '../lib/supabase';
 import type { ProjectProposal } from './project-proposal';
@@ -72,4 +72,21 @@ export async function updateRequest(requestId: string, changes: RequestChanges):
   }
 
   return 'updated';
+}
+
+/**
+ * Talebin client_request_id'si (19 · GNL-2.4-T2): düzenlemede eklenen dosyalar talebin kendi klasörüne
+ * (<user_id>/<client_request_id>/) yüklenir. Satır görünmezse null. Ağ ya da veritabanı hatasında fırlatır.
+ */
+export async function fetchClientRequestId(requestId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .schema('gunluk')
+    .from('requests')
+    .select('client_request_id')
+    .eq('id', requestId)
+    .maybeSingle<{ client_request_id: string }>();
+  if (error) {
+    throw error;
+  }
+  return data?.client_request_id ?? null;
 }
