@@ -13,11 +13,15 @@ import type { RequestDetails } from './my-requests';
 import { toSummary, type RequestRow } from './my-requests-query';
 import { fetchProjectProposal, isProjectProposal, type ProjectProposal } from './project-proposal';
 
-/** gunluk.requests'ten detay için okunan sütunlar; tür ve alt tür adları ilişkiden gelir. */
+/**
+ * gunluk.requests'ten detay için okunan sütunlar; tür ve alt tür adları ilişkiden gelir.
+ * requests'ten request_subtypes'a iki FK var (subtype_id ve (subtype_id, type_id) uyum FK'si,
+ * divizyon-veri 20261208190000); bağlantı adıyla yazılmazsa PostgREST PGRST201 verir.
+ */
 export const REQUEST_DETAIL_COLUMNS =
   'id, tracking_no, title, status, updated_at, created_at, description, audience, ' +
   'type:request_types(name, code), status_info:request_statuses(name, description), ' +
-  'subtype:request_subtypes(name)';
+  'subtype:request_subtypes!requests_subtype_id_fkey(name)';
 
 export type RequestDetailRow = Omit<RequestRow, 'type'> & {
   // Detayda türün kodu da okunur (proje önerisi bölümü koda bakar).
