@@ -10,8 +10,11 @@ import type { RecordKind } from "@/lib/records-query";
 
 const IMAGE_BUCKET = "entry-images";
 
-/** İmzalı URL'nin geçerlilik süresi (saniye). Panel açıkken görsellerin yeniden yüklenebilmesi için 1 saat. */
-const SIGNED_URL_SECONDS = 60 * 60;
+/**
+ * İmzalı URL'nin geçerlilik süresi (saniye): 5 dakika, talep eklerindeki (#73, request-detail-query.ts) gibi.
+ * Kısa süre, bağlantı paylaşılırsa açık kalma süresini sınırlar; panel her açılışta yeni bağlantı üretir.
+ */
+const SIGNED_URL_SECONDS = 5 * 60;
 
 export type EntryImage = { id: string; url: string };
 
