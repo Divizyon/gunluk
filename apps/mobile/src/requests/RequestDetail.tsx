@@ -19,9 +19,18 @@ type Props = {
   onCancel?: () => void;
   // İptal isteği sürerken düğme pasif olur; iki kez basılamaz.
   cancelling?: boolean;
+  // 28 · GNL-2.9-T2: "Çözüldü, kapat" ve "Yeniden aç" (RequestOutcomeActions). Verilmezse bölüm çizilmez.
+  outcomeActions?: ReactNode;
 };
 
-export default function RequestDetail({ request, onBack, onEdit, onCancel, cancelling = false }: Props) {
+export default function RequestDetail({
+  request,
+  onBack,
+  onEdit,
+  onCancel,
+  cancelling = false,
+  outcomeActions,
+}: Props) {
   if (request === null) {
     return (
       <View style={styles.container}>
@@ -104,6 +113,7 @@ export default function RequestDetail({ request, onBack, onEdit, onCancel, cance
         </Pressable>
       )}
 
+      {outcomeActions}
       {onCancel && <CancelButton onConfirm={onCancel} busy={cancelling} />}
     </ScrollView>
   );

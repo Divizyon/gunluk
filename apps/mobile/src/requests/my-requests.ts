@@ -38,4 +38,9 @@ export type RequestDetails = RequestSummary & {
   typeCode: string;
   // 22 · GNL-2.3-T3: proje önerisinin dört alanı; diğer türlerde ve satır yokken null.
   projectProposal: ProjectProposal | null;
+  // 28 · GNL-2.9-T2: "Çözüldü, kapat" ve "Yeniden aç" yalnız sahibe görünür. Yalnız ekran için;
+  // asıl kontrolü veritabanı yapar (transition_request yalnız sahibe açık).
+  isOwner: boolean;
+  // ISO 8601; yalnız Kapandı talepte dolu (30 günlük yeniden açma süresi buna bakar).
+  closedAt: string | null;
 };
