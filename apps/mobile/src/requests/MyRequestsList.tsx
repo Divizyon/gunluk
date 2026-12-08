@@ -16,6 +16,10 @@ type Props = {
   onEndReached?: () => void;
   // Listenin altında: sonraki sayfa yükleniyor / yüklenemedi.
   footer?: ReactElement | null;
+  // 31 · GNL-2.7-T1: listenin üstündeki durum ve tür filtresi; liste boşken de görünür kalır.
+  filterBar?: ReactElement | null;
+  // Bir filtre seçiliyse boş liste "Bu filtreye uyan talep yok" der (AC3), "Henüz talebin yok" demez.
+  filtered?: boolean;
 };
 
 export default function MyRequestsList({
@@ -26,6 +30,8 @@ export default function MyRequestsList({
   onRefresh,
   onEndReached,
   footer = null,
+  filterBar = null,
+  filtered = false,
 }: Props) {
   // Sıra (en yeniden en eskiye, AC2) sorgudan gelir; sayfalar eklendikçe bozulmasın diye burada
   // yeniden sıralanmaz.
@@ -35,19 +41,32 @@ export default function MyRequestsList({
     <FlatList
       data={requests}
       keyExtractor={(request) => request.id}
-      contentContainerStyle={isEmpty ? styles.emptyContainer : styles.list}
-      ListHeaderComponent={isEmpty ? undefined : <Text style={styles.heading}>Taleplerim</Text>}
+      contentContainerStyle={isEmpty ? [styles.list, styles.emptyContainer] : styles.list}
+      ListHeaderComponent={
+        isEmpty && !filtered ? undefined : (
+          <View style={styles.header}>
+            <Text style={styles.heading}>Taleplerim</Text>
+            {filterBar}
+          </View>
+        )
+      }
       // Boş liste de FlatList içinde: aşağı çekip yenileme orada da çalışsın.
       ListEmptyComponent={
-        <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>Henüz talebin yok</Text>
-          <Text style={styles.emptyDescription}>
-            Bir önerin ya da destek ihtiyacın olduğunda buradan talep oluşturabilirsin.
-          </Text>
-          <Pressable style={styles.create} onPress={onCreateRequest} accessibilityRole="button">
-            <Text style={styles.createText}>Talep oluştur</Text>
-          </Pressable>
-        </View>
+        filtered ? (
+          <View style={styles.empty}>
+            <Text style={styles.emptyTitle}>Bu filtreye uyan talep yok</Text>
+          </View>
+        ) : (
+          <View style={styles.empty}>
+            <Text style={styles.emptyTitle}>Henüz talebin yok</Text>
+            <Text style={styles.emptyDescription}>
+              Bir önerin ya da destek ihtiyacın olduğunda buradan talep oluşturabilirsin.
+            </Text>
+            <Pressable style={styles.create} onPress={onCreateRequest} accessibilityRole="button">
+              <Text style={styles.createText}>Talep oluştur</Text>
+            </Pressable>
+          </View>
+        )
       }
       ListFooterComponent={footer ?? undefined}
       refreshing={refreshing}
@@ -101,6 +120,7 @@ const MIN_TOUCH_SIZE = 44;
 
 const styles = StyleSheet.create({
   list: { padding: 16, gap: 10 },
+  header: { gap: 8 },
   heading: { fontSize: 22, fontWeight: '700', marginBottom: 4 },
   row: {
     minHeight: MIN_TOUCH_SIZE,

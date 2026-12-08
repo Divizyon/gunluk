@@ -1,10 +1,18 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import AccessDenied from "@/components/AccessDenied";
+import RequestFilters from "@/components/RequestFilters";
 import RequestTabs from "@/components/RequestTabs";
 import RequestsTable from "@/components/RequestsTable";
 import { checkRequestsAccess } from "@/lib/panel-access";
-import { fetchInbox, INBOX_LIMIT, parseInboxTab, type InboxTab } from "@/lib/requests-query";
+import { hasAnyFilter, parseRequestFilters } from "@/lib/request-filters";
+import {
+  fetchInbox,
+  fetchRequestFilterOptions,
+  INBOX_LIMIT,
+  parseInboxTab,
+  type InboxTab,
+} from "@/lib/requests-query";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -12,7 +20,8 @@ export const metadata: Metadata = {
 };
 
 // 09 · GNL-3.6-T2 · Talep kutusu sayfası
-// Oturum ve ?tab isteğe bağlı olduğu için ikisi de Suspense içinde okunur (cacheComponents).
+// 10 · GNL-3.6-T3 · Filtreler (tür, durum, atanan grup, tarih aralığı) sekmelerle birlikte çalışır.
+// Oturum, ?tab ve filtreler isteğe bağlı olduğu için hepsi Suspense içinde okunur (cacheComponents).
 export default function RequestsPage({ searchParams }: PageProps<"/requests">) {
   return (
     <Suspense fallback={<p>Yükleniyor…</p>}>
@@ -35,14 +44,24 @@ async function RequestsContent({ searchParams }: Pick<PageProps<"/requests">, "s
   }
 
   const { userId } = access;
-  const tab = parseInboxTab((await searchParams).tab);
-  const { rows, hasMore } = await fetchInbox(tab, userId);
+  const params = await searchParams;
+  const tab = parseInboxTab(params.tab);
+  const filters = parseRequestFilters(params);
+  const [{ rows, hasMore }, filterOptions] = await Promise.all([
+    fetchInbox(tab, userId, filters),
+    fetchRequestFilterOptions(),
+  ]);
 
   return (
     <main className={styles.page}>
       <h1>Talepler</h1>
-      <RequestTabs current={tab} />
-      {rows.length === 0 ? <p>{EMPTY_MESSAGES[tab]}</p> : <RequestsTable rows={rows} />}
+      <RequestTabs current={tab} filters={filters} />
+      <RequestFilters tab={tab} options={filterOptions} values={filters} />
+      {rows.length === 0 ? (
+        <p>{hasAnyFilter(filters) ? "Bu filtrelere uyan talep yok." : EMPTY_MESSAGES[tab]}</p>
+      ) : (
+        <RequestsTable rows={rows} />
+      )}
       {hasMore ? <p className={styles.limitNote}>En yeni {INBOX_LIMIT} talep gösteriliyor.</p> : null}
     </main>
   );
