@@ -2,7 +2,9 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { RENK } from '../../giris/tema';
-import { isSendable, sendMessageWithoutAttachments, type SendFailure } from './send-message';
+import type { PickedAttachment } from '../attachments/attachment-types';
+import AttachmentPicker from '../attachments/AttachmentPicker';
+import { createDeviceMessageSender, isSendable, type SendFailure } from './send-message';
 
 type Props = {
   requestId: string;
@@ -15,8 +17,8 @@ type Props = {
 };
 
 const FAILURE_MESSAGES: Record<SendFailure, string> = {
-  offline: 'Mesaj gönderilemedi. Bağlantını kontrol edip tekrar dene.',
-  rejected: 'Mesaj gönderilemedi. Tekrar dene.',
+  offline: 'Mesaj gönderilemedi. Yazdıkların ve eklerin silinmedi; bağlantını kontrol edip tekrar dene.',
+  rejected: 'Mesaj gönderilemedi. Yazdıkların ve eklerin silinmedi; tekrar dene.',
   closed: 'Mesaj gönderilemedi; talebin durumu değişmiş olabilir.',
 };
 
@@ -31,10 +33,14 @@ function lockedReason(status: string): string | null {
  * Talep detayındaki mesaj yazma alanı (CU-z8r3fe9h4v). Boş ya da yalnız boşluktan oluşan metinde
  * "Gönder" pasif (AC1); gönderim sürerken de pasif, böylece aynı mesaj iki kez yazılmaz. Kapalı ve
  * iptal edilmiş talepte alan pasif ve nedeni yazar (AC5). Asıl korumayı veritabanı yapar.
- * Ek ekleme (AC4) yükleme kodu dev'e girince bağlanacak; o zamana kadar seçici çizilmez.
+ * Ekler (AC4) talep formundaki seçiciyle eklenir; sınırlar seçicinin içinde okunur. Başarılı gönderimde
+ * metin ve ekler temizlenir, hatada korunur.
  */
 export default function MessageComposer({ requestId, status, onSent, onClosed }: Props) {
+  // Alan açık kaldığı sürece tek gönderici: sürerken gelen ikinci çağrı yeni iş başlatmaz.
+  const [sender] = useState(() => createDeviceMessageSender());
   const [body, setBody] = useState('');
+  const [attachments, setAttachments] = useState<PickedAttachment[]>([]);
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<SendFailure | null>(null);
   // State bir sonraki çizimde güncellenir; aynı anda gelen ikinci dokunuşu bu bayrak durdurur.
@@ -49,15 +55,16 @@ export default function MessageComposer({ requestId, status, onSent, onClosed }:
     sendingRef.current = true;
     setSending(true);
     setFailure(null);
-    const result = await sendMessageWithoutAttachments(requestId, body);
+    const result = await sender({ requestId, body, attachments });
     sendingRef.current = false;
     setSending(false);
     if (result.ok) {
       setBody('');
+      setAttachments([]);
       onSent();
       return;
     }
-    // Metin korunur; kullanıcı tekrar deneyebilir.
+    // Metin ve ekler korunur; kullanıcı tekrar deneyebilir.
     setFailure(result.failure);
     if (result.failure === 'closed') onClosed?.();
   }
@@ -78,6 +85,12 @@ export default function MessageComposer({ requestId, status, onSent, onClosed }:
         accessibilityState={{ disabled: locked || sending }}
         style={[styles.input, (locked || sending) && styles.dim]}
       />
+      {!locked ? (
+        // Gönderim sürerken seçici dokunuş almaz: o sırada eklenen ek başarıda yanlışlıkla silinmesin.
+        <View style={sending ? [styles.dim, styles.noTouch] : undefined}>
+          <AttachmentPicker value={attachments} onChange={setAttachments} />
+        </View>
+      ) : null}
       {reason !== null ? <Text style={styles.reason}>{reason}</Text> : null}
       {failure !== null ? (
         <Text accessibilityRole="alert" style={styles.error}>
@@ -138,5 +151,6 @@ const styles = StyleSheet.create({
   },
   sendText: { fontSize: 15, fontWeight: '700', color: RENK.metin },
   dim: { opacity: 0.5 },
+  noTouch: { pointerEvents: 'none' },
   pressed: { opacity: 0.7 },
 });

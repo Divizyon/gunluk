@@ -10,12 +10,16 @@
 // RPC'de istemci kimliği yok: her deneme yeni bir klasör alır, böylece tekrar denemede aynı dosya yolu
 // (storage_path tekilliği, 23505) çakışmaz.
 //
-// Yükleme kodu (submit/upload-attachment.ts) henüz dev'de değil; bağlanana kadar ekran yalnız
-// `sendMessageWithoutAttachments` kullanır. Bu dosya React Native'e bağımlı değildir.
+// `createMessageSender` bağımlılıkları dışarıdan alır, tek başına denenebilir. Gerçek bağımlılıklar
+// (talep formunun yükleme kodu, CU-z8r3fe9h4n) yalnız `createDeviceMessageSender`'da bağlanır.
+
+import { uuid } from 'expo-modules-core';
 
 import { supabase } from '../../lib/supabase';
 import { classifySaveFailure } from '../../records/record-rules';
 import type { PickedAttachment } from '../attachments/attachment-types';
+import { storagePath } from '../submit/submit-request';
+import { removeAttachmentFiles, uploadAttachment } from '../submit/upload-attachment';
 
 /**
  * offline = ağa ulaşılamadı (tekrar denenebilir); closed = talep kapanmış, iptal edilmiş ya da artık
@@ -61,11 +65,6 @@ export async function sendRequestMessageRpc(
     console.error('Mesaj gönderilirken bağlantı hatası', error);
     return { ok: false, failure: 'offline' };
   }
-}
-
-/** Yükleme kodu bağlanana kadar ekranın kullandığı gönderim: ek olmadan. */
-export function sendMessageWithoutAttachments(requestId: string, body: string): Promise<SendResult> {
-  return sendRequestMessageRpc(requestId, body, []);
 }
 
 export type MessageSendInput = {
@@ -158,4 +157,19 @@ export function createMessageSender(
     });
     return running;
   };
+}
+
+/**
+ * Gerçek bağımlılıklarla mesaj göndericisi; mesaj alanı açık kaldığı sürece tek örnek kullanılır.
+ * Dosya yolu talep formuyla aynı kuralla kurulur; klasör adı her denemede yeni bir uuid'dir.
+ */
+export function createDeviceMessageSender() {
+  return createMessageSender({
+    getUserId: async () => (await supabase.auth.getSession()).data.session?.user.id ?? null,
+    newAttemptId: () => uuid.v4(),
+    buildPath: storagePath,
+    uploadFile: uploadAttachment,
+    removeFiles: removeAttachmentFiles,
+    sendMessage: sendRequestMessageRpc,
+  });
 }
