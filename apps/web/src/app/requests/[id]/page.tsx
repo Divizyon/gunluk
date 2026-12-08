@@ -129,7 +129,7 @@ async function RequestDetailContent({ params }: Pick<PageProps<"/requests/[id]">
 
       <section className={styles.section}>
         <h2>Yazışma</h2>
-        <MessageThread messages={request.messages} />
+        <MessageThread messages={request.messages} canMarkResolution={request.canMarkResolution} />
       </section>
 
       {/* 13 · GNL-3.7-T3 · Yanıt gönderme kutusu. Kimin yazabileceğine ve kapanmış talebe yazılamamasına veritabanı karar verir. */}
