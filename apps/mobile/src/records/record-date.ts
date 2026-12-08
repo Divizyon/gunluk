@@ -7,7 +7,7 @@ const TIME_ZONE = 'Europe/Istanbul';
 // Türkiye yaz saati uygulamıyor (2016'dan beri sabit UTC+3); Intl çalışmazsa yedek olarak kullanılır.
 const UTC_OFFSET_HOURS = 3;
 
-const MONTHS = [
+export const MONTHS = [
   'Ocak',
   'Şubat',
   'Mart',
@@ -52,6 +52,15 @@ export function msUntilNextIstanbulDay(now: Date = new Date()): number {
   const [year, month, day] = todayInIstanbul(now).split('-').map(Number);
   const nextMidnightUtc = Date.UTC(year, month - 1, day + 1) - UTC_OFFSET_HOURS * 3600 * 1000;
   return nextMidnightUtc - now.getTime();
+}
+
+export const WEEKDAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+
+/** "2026-12-06" -> "Pazar, 6 Aralık" (Akış başlığındaki tarih satırı). */
+export function formatLongDate(date: string): string {
+  const [year, month, day] = date.split('-').map(Number);
+  const weekday = WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+  return `${weekday}, ${day} ${MONTHS[month - 1]}`;
 }
 
 /** "2026-12-06" -> "Bugün · 6 Aralık" (tasarım sistemi §8: tarih `3 Aralık`, ayırıcı orta nokta). */
