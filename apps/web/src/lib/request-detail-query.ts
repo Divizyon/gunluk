@@ -15,7 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 
 const ATTACHMENT_BUCKET = "request-attachments";
 /** İmzalı ek bağlantısının geçerlilik süresi (saniye). */
-const SIGNED_URL_TTL_SECONDS = 60 * 60;
+const SIGNED_URL_TTL_SECONDS = 5 * 60;
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
