@@ -74,3 +74,178 @@ export async function markRequestOpenedInPanel(requestId: string): Promise<void>
     console.error("Panel: talebin ilk açılma zamanı yazılamadı", { requestId, error });
   }
 }
+
+// ---------------------------------------------------------------------------------------------
+// 09 · GNL-3.6-T2 · Talep kutusu sayfası
+//
+// Üç sekme (AC1): Yanıt bekleyenler · Benim alanım · Tümü.
+// - Tümü: oturum açan kişinin görebildiği bütün talepler. Görünürlüğe yine yalnız RLS karar verir.
+// - Benim alanım: atanan grubu, kişinin üyesi olduğu gruplardan biri olan talepler (gunluk.group_members).
+// - Yanıt bekleyenler: sorumlunun cevabını bekleyen talepler, yani Açık ve Üstlenildi durumundakiler.
+//   Görev metninde tanımı yok; PR'da TL'ye soruldu. Tanım değişirse yalnız AWAITING_REPLY_STATUSES değişir.
+//
+// Durum adları gunluk.request_statuses tablosundan okunur, koda yazılmaz (kabul kriteri 4).
+// Talep sahibinin adı ortak.users'tan ayrı bir sorguyla okunur; PostgREST şemalar arası ilişkiyi birleştiremez.
+// ---------------------------------------------------------------------------------------------
+
+export const INBOX_TABS = ["awaiting", "mine", "all"] as const;
+export type InboxTab = (typeof INBOX_TABS)[number];
+
+/**
+ * Bir sekmede en çok kaç talep gösterilir (en yeniler). Liste sınırsız büyümesin diye üst sınır; aşılırsa sayfa
+ * bunu söyler. İnceleme önerisi (#52): sayfalama ya da üst sınır. Sayfalama gerekirse imleç buraya eklenir.
+ */
+export const INBOX_LIMIT = 100;
+
+/** Durum kodları iş kuralıdır (geçiş tablosu da bu kodlara bağlı); ekranda görünen ad tablodan gelir. */
+const AWAITING_REPLY_STATUSES = ["open", "claimed"];
+
+/** ?tab= değerini okur; tanınmayan ya da boş değer ilk sekmeyi verir. */
+export function parseInboxTab(value: string | string[] | undefined): InboxTab {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return INBOX_TABS.find((tab) => tab === raw) ?? "awaiting";
+}
+
+/** Talep kutusunun bir satırı (AC2): takip no, tür, başlık, talep sahibi, atanan grup, durum, tarih. */
+export type InboxRow = {
+  id: string;
+  trackingNo: string;
+  typeName: string;
+  title: string;
+  ownerName: string;
+  /** Atanan grubun adı; talep bir gruba atanmadıysa null ("Atama bekliyor", AC4). */
+  groupName: string | null;
+  statusName: string;
+  createdAt: string;
+  /** Panelde hiç açılmadıysa true; satır kalın yazılır (AC5). */
+  unopened: boolean;
+};
+
+type InboxRequestRow = PanelRequestRow & {
+  user_id: string;
+  assigned_group_id: string | null;
+  request_types: { name: string } | null;
+  groups: { name: string } | null;
+};
+
+const INBOX_COLUMNS =
+  "id, tracking_no, title, status, created_at, first_opened_in_panel_at, user_id, assigned_group_id, " +
+  "request_types(name), groups(name)";
+
+/** Talep kutusunun bir sekmesi: en yeni INBOX_LIMIT talep; daha fazlası varsa `hasMore` true. */
+export type InboxPage = { rows: InboxRow[]; hasMore: boolean };
+
+/** Talep kutusunda seçili sekmenin talepleri, en yeni önce, en çok INBOX_LIMIT tane. */
+export async function fetchInbox(tab: InboxTab, userId: string): Promise<InboxPage> {
+  const supabase = await createClient();
+
+  let query = supabase
+    .schema("gunluk")
+    .from("requests")
+    .select(INBOX_COLUMNS)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    // Bir fazlasını isteyip sınırın aşılıp aşılmadığını ek sorgu yapmadan anlarız.
+    .limit(INBOX_LIMIT + 1);
+
+  if (tab === "awaiting") {
+    query = query.in("status", AWAITING_REPLY_STATUSES);
+  } else if (tab === "mine") {
+    const groupIds = await fetchMyGroupIds(userId);
+    if (groupIds.length === 0) {
+      return { rows: [], hasMore: false };
+    }
+    query = query.in("assigned_group_id", groupIds);
+  }
+
+  const { data, error } = await query.overrideTypes<InboxRequestRow[], { merge: false }>();
+
+  if (error) {
+    console.error("Panel: talep kutusu okunamadı", { tab, error });
+    throw new Error("Talepler yüklenemedi.");
+  }
+
+  const fetched = data ?? [];
+  const hasMore = fetched.length > INBOX_LIMIT;
+  const rows = hasMore ? fetched.slice(0, INBOX_LIMIT) : fetched;
+  if (rows.length === 0) {
+    return { rows: [], hasMore: false };
+  }
+
+  const [statusNames, ownerNames] = await Promise.all([
+    fetchStatusNames(),
+    fetchUserNames([...new Set(rows.map((row) => row.user_id))]),
+  ]);
+
+  const inboxRows = rows.map((row) => ({
+    id: row.id,
+    trackingNo: row.tracking_no,
+    typeName: row.request_types?.name ?? "—",
+    title: row.title,
+    ownerName: ownerNames.get(row.user_id) ?? "—",
+    groupName: row.assigned_group_id === null ? null : (row.groups?.name ?? "—"),
+    statusName: statusNames.get(row.status) ?? row.status,
+    createdAt: row.created_at,
+    unopened: isUnopened(row),
+  }));
+
+  return { rows: inboxRows, hasMore };
+}
+
+/** Kişinin üyesi olduğu gruplar. RLS kişinin yalnız kendi üyelik satırlarını (admin ise hepsini) döndürür. */
+async function fetchMyGroupIds(userId: string): Promise<string[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .schema("gunluk")
+    .from("group_members")
+    .select("group_id")
+    .eq("user_id", userId)
+    .overrideTypes<{ group_id: string }[], { merge: false }>();
+
+  if (error) {
+    console.error("Panel: grup üyeliği okunamadı", error);
+    throw new Error("Talepler yüklenemedi.");
+  }
+
+  return (data ?? []).map((row) => row.group_id);
+}
+
+/** Durum kodu → ekranda görünen ad (gunluk.request_statuses.name). */
+async function fetchStatusNames(): Promise<Map<string, string>> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .schema("gunluk")
+    .from("request_statuses")
+    .select("code, name")
+    .overrideTypes<{ code: string; name: string }[], { merge: false }>();
+
+  if (error) {
+    console.error("Panel: durum adları okunamadı", error);
+    throw new Error("Talepler yüklenemedi.");
+  }
+
+  return new Map((data ?? []).map((row) => [row.code, row.name]));
+}
+
+/** Kullanıcı id → "Ad Soyad" (ortak.users). */
+async function fetchUserNames(userIds: string[]): Promise<Map<string, string>> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .schema("ortak")
+    .from("users")
+    .select("id, name, surname")
+    .in("id", userIds)
+    .overrideTypes<{ id: string; name: string | null; surname: string | null }[], { merge: false }>();
+
+  if (error) {
+    console.error("Panel: talep sahiplerinin adları okunamadı", error);
+    throw new Error("Talepler yüklenemedi.");
+  }
+
+  return new Map(
+    (data ?? []).map((row) => [row.id, `${row.name ?? ""} ${row.surname ?? ""}`.trim() || "—"]),
+  );
+}
