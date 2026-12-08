@@ -8,16 +8,31 @@ import { getCameraAccess } from './camera-access';
 import CameraCapture, { type CapturedPhoto } from './CameraCapture';
 import CameraPermissionNotice from './CameraPermissionNotice';
 import CaptureReview from './CaptureReview';
+import { checkImageCount, checkImageFormat, type ImageLimits } from './image-limits';
+import { readPhotoFile } from './photo-file';
 
 type Props = {
   onImageCaptured: (photo: CapturedPhoto) => void;
+  /** Kayıtta şu an kaç görsel var; sınıra ulaşıldıysa kamera açılmaz. */
+  imageCount: number;
+  /** `useImageLimits()` sonucu. null iken (yükleniyor ya da okunamadı) düğme pasiftir. */
+  limits: ImageLimits | null;
   disabled?: boolean;
 };
 
 type ModalContent = 'none' | 'camera' | 'notice';
 
-/** Kayıt formundaki "Görsel ekle" düğmesi: doğrudan kamerayı açar, galeri yoktur. */
-export default function AddImageButton({ onImageCaptured, disabled = false }: Props) {
+/**
+ * Kayıt formundaki "Görsel ekle" düğmesi: doğrudan kamerayı açar, galeri yoktur.
+ * Sınıra ulaşıldıysa kamera açılmaz; biçimi uymayan çekim eklenmez (GNL-1.5-T3). Boyut, yüklenecek
+ * dosyada (prepareImage sonrası) denetlenir.
+ */
+export default function AddImageButton({
+  onImageCaptured,
+  imageCount,
+  limits,
+  disabled = false,
+}: Props) {
   const [, requestPermission, getPermission] = useCameraPermissions();
   const [view, setView] = useState<ModalContent>('none');
   const [pendingPhoto, setPendingPhoto] = useState<CapturedPhoto | null>(null);
@@ -25,9 +40,14 @@ export default function AddImageButton({ onImageCaptured, disabled = false }: Pr
   const [error, setError] = useState<string | null>(null);
 
   async function onPress() {
-    if (busy) return;
-    setBusy(true);
+    if (busy || !limits) return;
     setError(null);
+    const countCheck = checkImageCount(imageCount, limits);
+    if (!countCheck.ok) {
+      setError(countCheck.message);
+      return;
+    }
+    setBusy(true);
     try {
       // Her basışta güncel izin okunur; ayarlardan dönen kullanıcı hemen devam edebilir.
       let access = getCameraAccess(await getPermission());
@@ -48,8 +68,16 @@ export default function AddImageButton({ onImageCaptured, disabled = false }: Pr
     setView('none');
   }
 
-  // Çekilen fotoğraf forma gitmez; önce önizlemede onaylanır.
+  // Çekilen fotoğraf forma gitmez: önce biçim denetlenir, sonra önizlemede onaylanır.
+  // Boyut burada denetlenmez: ham fotoğraf sınırı aşabilir, küçültülmüş hali sığar.
   function handleCapture(photo: CapturedPhoto) {
+    if (!limits) return;
+    const formatCheck = checkImageFormat(readPhotoFile(photo.uri, photo.format).mimeType, limits);
+    if (!formatCheck.ok) {
+      close();
+      setError(formatCheck.message);
+      return;
+    }
     setPendingPhoto(photo);
   }
 
@@ -65,7 +93,7 @@ export default function AddImageButton({ onImageCaptured, disabled = false }: Pr
     onImageCaptured(photo);
   }
 
-  const off = disabled || busy;
+  const off = disabled || busy || !limits;
 
   return (
     <>

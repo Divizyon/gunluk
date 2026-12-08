@@ -38,6 +38,9 @@ function Gezinti() {
         <Stack.Screen name="create-record" />
         <Stack.Screen name="my-records/index" />
         <Stack.Screen name="my-records/[id]" />
+        {/* Talep formu ve talep detayı, sekme çubuğunun üstünde açılır. */}
+        <Stack.Screen name="requests/new" />
+        <Stack.Screen name="requests/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={!girisVar}>
         <Stack.Screen name="giris/index" />

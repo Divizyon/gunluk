@@ -24,8 +24,8 @@ export type RecordRow = {
   created_at: string;
   kind: RecordKind;
   body: string;
-  /** divizyon-veri #91 (GNL-1.12-T1) ile gelir; o migration dev'e uygulanana kadar satırda yok. */
-  edited_at?: string | null;
+  /** Son düzenlenme zamanı; düzenlenmemiş kayıtta null (divizyon-veri #91, GNL-1.12-T1). */
+  edited_at: string | null;
   /**
    * divizyon-veri #31 (GNL-1.2-T2) ile gelen dört alan; o migration dev'e uygulanana kadar satırda yok.
    * Sunucu hepsini ekleme anında yazar, istemci göndermez.
@@ -37,9 +37,11 @@ export type RecordRow = {
 };
 
 /**
- * Tüm kolonlar: edited_at (#91) dev'e uygulanınca kendiliğinden gelir, öncesinde sorgu hata vermez.
- * Açık liste ('id, created_at, kind, body, edited_at') kolon dev'de yokken 42703 ile düşer; #91 dev'e
- * uygulandıktan sonra açık listeye dönülebilir.
+ * Okunan kolonlar. Normalde açık liste olmalı (K-09: tabloya yeni kolon eklenince istemciye kendiliğinden
+ * gelmez). Şimdilik tüm kolonlar okunur: entry_date, program_day_id, sprint_id ve is_off_program (divizyon-veri
+ * #31, GNL-1.2-T2) dev'e uygulanana kadar tabloda yok ve açık listede olsalardı sorgu 42703 ile düşerdi.
+ * #31 uygulanınca açık listeye dönülür: 'id, created_at, kind, body, edited_at, entry_date, program_day_id,
+ * sprint_id, is_off_program'.
  */
 export const RECORD_COLUMNS: string = '*';
 
@@ -66,27 +68,38 @@ export function toSummary(row: RecordRow): RecordSummary {
     // entry_date (#31) kaydın günüdür; kolon gelene kadar gün created_at'ten türetilir.
     recordDate: row.entry_date ?? istanbulDate(row.created_at),
     createdAt: row.created_at,
-    // Program günü sırası yalnız detayda çözülür (record-context.ts); listede kart başına sorgu yapılmaz.
+    // Program günü sırası ortak veride program günleri gelince eklenecek (GNL-1.2); şimdilik gösterilmez.
     programDay: null,
     programDayId: row.program_day_id ?? null,
     sprintId: row.sprint_id ?? null,
     isOffProgram: row.is_off_program === true,
     kind: row.kind,
     body: row.body,
-    editedAt: row.edited_at ?? null,
+    editedAt: row.edited_at,
   };
 }
 
 type MyRecordsOptions = {
   /** Önceki sayfanın `nextCursor` değeri; ilk sayfa için verilmez. */
   cursor?: string | null;
+  /**
+   * Yalnız bu türdeki kayıtlar (34 · GNL-1.11-T1, AC2). Verilmezse ya da null ise bütün türler ("Tümü").
+   * Sayfalama filtreyle birlikte çalışır: imleç, aynı filtreyle alınmış bir önceki sayfanın imleci olmalı.
+   * Ekran türü değiştirince imleci sıfırlayıp ilk sayfadan başlar (35 · GNL-1.11-T2).
+   */
+  kind?: RecordKind | null;
 };
 
 /**
  * Oturumdaki kullanıcının kayıtlarından bir sayfa getirir.
  * Hata olursa fırlatır; ekran hata durumunu ve "Tekrar dene"yi gösterir.
  */
-export async function fetchMyRecords({ cursor = null }: MyRecordsOptions = {}): Promise<RecordPage> {
+export async function fetchMyRecords({ cursor = null, kind = null }: MyRecordsOptions = {}): Promise<RecordPage> {
+  // Bilinmeyen tür sessizce "Tümü"ye dönmesin; tip dışı bir değer gelirse hata görünsün.
+  if (kind !== null && !RECORD_KINDS.includes(kind)) {
+    throw new Error(`Bilinmeyen kayıt türü: ${String(kind)}`);
+  }
+
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) {
     throw sessionError;
@@ -101,6 +114,11 @@ export async function fetchMyRecords({ cursor = null }: MyRecordsOptions = {}): 
     .from('entries')
     .select(RECORD_COLUMNS)
     .eq('user_id', userId);
+
+  // Tür filtresi (GNL-1.11, AC2). Sıralama ve imleç aynı kalır; filtre yalnız hangi satırların sayılacağını daraltır.
+  if (kind !== null) {
+    query = query.eq('kind', kind);
+  }
 
   if (cursor !== null) {
     query = query.or(cursorFilter(cursor));

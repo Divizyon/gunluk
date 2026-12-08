@@ -1,0 +1,15 @@
+/* globals.css'teki main ortalaması liste için geçersiz kılınır. */
+.page {
+  display: block;
+  min-height: auto;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+  text-align: left;
+}
+
+/* Mentorun ekip adı (GNL-3.3-T1) */
+.squads {
+  margin-top: -8px;
+  color: #525252;
+}
