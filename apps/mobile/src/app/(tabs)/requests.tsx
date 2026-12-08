@@ -1,12 +1,21 @@
 import { router, useIsFocused } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IkincilButon } from '../../giris/GirisBilesenleri';
 import { RENK } from '../../giris/tema';
 import type { RequestSummary } from '../../requests/my-requests';
+import {
+  ALL_FILTERS,
+  fetchMyRequestsFilterOptions,
+  isFiltered,
+  sameFilters,
+  type MyRequestsFilterOptions,
+  type MyRequestsFilters,
+} from '../../requests/my-requests-filters';
 import { fetchMyRequests } from '../../requests/my-requests-query';
+import MyRequestsFilterBar from '../../requests/MyRequestsFilterBar';
 import MyRequestsList from '../../requests/MyRequestsList';
 import { useRequestChanges } from '../../requests/use-request-changes';
 import { useOturum } from '../../oturum/OturumSaglayici';
@@ -18,6 +27,7 @@ type ListState =
 
 // Talepler sekmesi: Taleplerim listesi (GNL-2.6-T2), veri 09 · Taleplerim sorgusundan (GNL-2.6-T1).
 // "Talep oluştur" formu ayrı ekranda açar (requests/new.tsx, GNL-2.1-T4); detay requests/[id].tsx.
+// Durum ve tür filtresi (31 · GNL-2.7-T1): varsayılan Tümü; değişince liste ilk sayfadan yeniden istenir.
 export default function RequestsTab() {
   const [state, setState] = useState<ListState>({ status: 'loading' });
 
@@ -26,6 +36,14 @@ export default function RequestsTab() {
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreFailed, setMoreFailed] = useState(false);
+
+  // 31 · GNL-2.7-T1: seçili filtreler ve tablodan okunan seçenekler. Seçenekler okunamazsa filtre çubuğu
+  // gösterilmez, liste yine açılır (hata yutulmaz, kaydedilir).
+  const [filters, setFilters] = useState<MyRequestsFilters>(ALL_FILTERS);
+  const [filterOptions, setFilterOptions] = useState<MyRequestsFilterOptions | null>(null);
+  // Sonraki sayfa beklenirken filtre değişirse geç gelen sayfa yeni listeye eklenmesin diye güncel filtre.
+  // Yalnız changeFilters günceller (render sırasında değil).
+  const filtersRef = useRef<MyRequestsFilters>(ALL_FILTERS);
 
   // Ekrana her dönüldüğünde de ilk sayfa yeniden okunur: detayda iptal edilen talep listede
   // "İptal edildi" görünür. Bu sırada eski liste ekranda kalır.
@@ -42,7 +60,7 @@ export default function RequestsTab() {
     if (!focused) return;
     // Ekrandan çıkıldıysa ya da yeni istek başladıysa eski cevap yok sayılır.
     let stale = false;
-    fetchMyRequests().then(
+    fetchMyRequests({ filters }).then(
       (page) => {
         if (stale) return;
         setState({ status: 'ready', requests: page.requests, nextCursor: page.nextCursor });
@@ -60,7 +78,33 @@ export default function RequestsTab() {
     return () => {
       stale = true;
     };
+  }, [focused, attempt, filters]);
+
+  // Seçenekler de ekrana her dönüşte ve yenilemede okunur: tabloya eklenen tür kendiliğinden çıkar.
+  useEffect(() => {
+    if (!focused) return;
+    let stale = false;
+    fetchMyRequestsFilterOptions().then(
+      (options) => {
+        if (!stale) setFilterOptions(options);
+      },
+      (error: unknown) => {
+        console.error('Taleplerim filtre seçenekleri okunamadı', error);
+      },
+    );
+    return () => {
+      stale = true;
+    };
   }, [focused, attempt]);
+
+  // Liste ekranda kalır, üstte yenileme göstergesi döner; ilk sayfa yeni filtreyle gelir.
+  function changeFilters(next: MyRequestsFilters) {
+    if (sameFilters(next, filters)) return;
+    setRefreshing(true);
+    setMoreFailed(false);
+    filtersRef.current = next;
+    setFilters(next);
+  }
 
   function retry() {
     setState({ status: 'loading' });
@@ -78,11 +122,13 @@ export default function RequestsTab() {
     if (state.status !== 'ready' || state.nextCursor === null || loadingMore || refreshing) return;
     if (moreFailed && !retryAfterError) return;
     const cursor = state.nextCursor;
+    const requestedFilters = filters;
     setMoreFailed(false);
     setLoadingMore(true);
     try {
-      const page = await fetchMyRequests({ cursor });
-      // Bu arada liste yenilendiyse (imleç değiştiyse) eski sayfa eklenmez.
+      const page = await fetchMyRequests({ cursor, filters: requestedFilters });
+      // Bu arada liste yenilendiyse (imleç değiştiyse) ya da filtre değiştiyse eski sayfa eklenmez.
+      if (!sameFilters(requestedFilters, filtersRef.current)) return;
       setState((prev) =>
         prev.status === 'ready' && prev.nextCursor === cursor
           ? {
@@ -132,6 +178,12 @@ export default function RequestsTab() {
         refreshing={refreshing}
         onRefresh={refresh}
         onEndReached={() => void loadMore()}
+        filtered={isFiltered(filters)}
+        filterBar={
+          filterOptions ? (
+            <MyRequestsFilterBar options={filterOptions} value={filters} onChange={changeFilters} />
+          ) : null
+        }
         footer={
           loadingMore ? (
             <ActivityIndicator color={RENK.metin} style={styles.footer} />

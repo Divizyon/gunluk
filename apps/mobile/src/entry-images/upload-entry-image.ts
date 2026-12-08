@@ -90,3 +90,9 @@ export async function deleteEntryImage(path: string): Promise<void> {
   const { error } = await supabase.storage.from(BUCKET).remove([path]);
   if (error) throw new EntryImageUploadError(`Görsel silinemedi: ${error.message}`, null, { cause: error });
 }
+
+/** Birden çok bağlanmamış dosyayı tek istekte siler (form kapanınca, 25 · GNL-1.7-T2). Kurallar `deleteEntryImage` ile aynı. */
+export async function deleteEntryImages(paths: readonly string[]): Promise<void> {
+  const { error } = await supabase.storage.from(BUCKET).remove([...paths]);
+  if (error) throw new EntryImageUploadError(`Görseller silinemedi: ${error.message}`, null, { cause: error });
+}
