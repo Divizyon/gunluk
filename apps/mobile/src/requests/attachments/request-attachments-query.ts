@@ -60,6 +60,40 @@ export async function fetchRequestAttachments(requestId: string): Promise<Reques
   return data.map(toRequestAttachment);
 }
 
+export type MessageAttachment = RequestAttachment & { messageId: string };
+
+/**
+ * Talebin mesajlarına bağlı ekleri (message_id dolu) tek sorguyla getirir (GNL-2.10-T3).
+ * Okuma yetkisi talebinkiyle aynı (RLS "request_attachments: gorebilen okur", can_see_request).
+ * Mesaj kimlikleri adrese yazılmaz (çok mesajlı talepte adres uzar); talebin bütün mesaj ekleri okunur,
+ * sonuç verilen mesajlara süzülür: iki sorgu arasında yazılan mesajın eki listede sahipsiz kalmaz.
+ * Mesaj listesi boşsa istek atılmaz. Hata olursa fırlatır.
+ */
+export async function fetchMessageAttachments(
+  requestId: string,
+  messageIds: string[],
+): Promise<MessageAttachment[]> {
+  if (messageIds.length === 0) return [];
+
+  const { data, error } = await supabase
+    .schema('gunluk')
+    .from('request_attachments')
+    .select('id, message_id, storage_path, file_name, mime_type, size_bytes, created_at')
+    .eq('request_id', requestId)
+    .not('message_id', 'is', null)
+    .order('created_at', { ascending: true })
+    .order('id', { ascending: true })
+    .overrideTypes<(RequestAttachmentRow & { message_id: string })[], { merge: false }>();
+
+  if (error) {
+    throw error;
+  }
+  const wanted = new Set(messageIds);
+  return data
+    .filter((row) => wanted.has(row.message_id))
+    .map((row) => ({ ...toRequestAttachment(row), messageId: row.message_id }));
+}
+
 /** Tek dosya için kısa ömürlü imzalı adres verir. Yetkisi yoksa fırlatır. */
 export async function createAttachmentUrl(storagePath: string): Promise<string> {
   const { data, error } = await supabase.storage

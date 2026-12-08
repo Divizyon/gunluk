@@ -28,3 +28,17 @@ export function hasContent(body: string): boolean {
 export function canSave(body: string, kind: RecordKind | null): boolean {
   return kind !== null && hasContent(body) && body.length <= BODY_MAX_LENGTH;
 }
+
+/** Kaydetme neden başarısız oldu? offline = ağa ulaşılamadı; rejected = sunucu isteği reddetti (izin, kısıt, oturum). */
+export type SaveFailure = 'offline' | 'rejected';
+
+/** Kaydetme sonucu: istisna fırlatılmaz, form sonucu görüp kendi durumunu günceller. */
+export type SaveResult = { ok: true } | { ok: false; failure: SaveFailure };
+
+/**
+ * İstek sunucuya hiç ulaşamadıysa PostgREST `status: 0` ve boş hata kodu döner (ağ yok, zaman aşımı);
+ * veritabanının ya da API'nin reddi her zaman bir kod taşır (42501, 23514, PGRST301 ...).
+ */
+export function classifySaveFailure(result: { status: number; error: { code?: string | null } }): SaveFailure {
+  return result.status === 0 || !result.error.code ? 'offline' : 'rejected';
+}
