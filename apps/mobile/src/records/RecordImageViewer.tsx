@@ -36,9 +36,7 @@ export default function RecordImageViewer({ images, openIndex, onClose }: Props)
     >
       {/* Modal kendi ağacında güvenli alan bilgisini almak için sağlayıcı ister. */}
       <SafeAreaProvider>
-        {openIndex !== null ? (
-          <Gallery images={images} initialIndex={openIndex} onClose={onClose} />
-        ) : null}
+        {openIndex !== null ? <Gallery images={images} initialIndex={openIndex} onClose={onClose} /> : null}
       </SafeAreaProvider>
     </Modal>
   );
@@ -59,8 +57,8 @@ function Gallery({
   const start = Math.min(Math.max(initialIndex, 0), images.length - 1);
   const [index, setIndex] = useState(start);
   const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
-  // Sayfa boyutu galerinin gerçekte kapladığı alandan ölçülür; pencere boyutu modalın alanıyla her zaman aynı
-  // değildir (Android'de sistem çubukları). Ölçü gelmeden liste çizilmez, ilk görsel doğru sayfada açılır.
+  // Sayfa boyutu görsel alanının gerçekte kapladığı yerden ölçülür; pencere boyutu bu alanla aynı değildir
+  // (sistem çubukları, üst şerit). Ölçü gelmeden liste çizilmez, ilk görsel doğru sayfada açılır.
   const [size, setSize] = useState<Size | null>(null);
 
   function onLayout(event: LayoutChangeEvent) {
@@ -78,40 +76,45 @@ function Gallery({
   }
 
   return (
-    <View style={styles.screen} onLayout={onLayout}>
-      {size ? (
-        <FlatList
-          data={images}
-          keyExtractor={(image) => image.id}
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          initialScrollIndex={start}
-          getItemLayout={(_, i) => ({ length: size.width, offset: size.width * i, index: i })}
-          onMomentumScrollEnd={onScrollEnd}
-          renderItem={({ item, index: i }) => (
-            // Genişlik ve yükseklik sabit verilir; flex kullanılmaz, yoksa yatay listede sayfa ekran genişliğinden
-            // sapar ve kaydırma sayfaya oturmaz.
-            <View style={[styles.page, size]}>
-              {failed.has(item.id) ? (
-                <Text style={styles.error}>Görsel gösterilemedi.</Text>
-              ) : (
-                <Image
-                  source={item.source}
-                  style={size}
-                  resizeMode="contain"
-                  accessibilityLabel={`Görsel ${i + 1} / ${images.length}`}
-                  onError={(event) => {
-                    console.error('Kayıt görseli gösterilemedi', event.nativeEvent.error);
-                    setFailed((previous) => new Set(previous).add(item.id));
-                  }}
-                />
-              )}
-            </View>
-          )}
-        />
-      ) : null}
-      <View style={[styles.top, { paddingTop: insets.top + 12 }]} pointerEvents="box-none">
+    // Arka plan tam ekran siyahtır; görsel güvenli alanın içine sığdırılır. Böylece Dynamic Island, çentik ve
+    // ana ekran çubuğu görselin hiçbir kısmını örtmez.
+    <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+      <View style={styles.area} onLayout={onLayout}>
+        {size ? (
+          <FlatList
+            data={images}
+            keyExtractor={(image) => image.id}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            initialScrollIndex={start}
+            getItemLayout={(_, i) => ({ length: size.width, offset: size.width * i, index: i })}
+            onMomentumScrollEnd={onScrollEnd}
+            renderItem={({ item, index: i }) => (
+              // Genişlik ve yükseklik sabit verilir; flex kullanılmaz, yoksa yatay listede sayfa ekran genişliğinden
+              // sapar ve kaydırma sayfaya oturmaz.
+              <View style={[styles.page, size]}>
+                {failed.has(item.id) ? (
+                  <Text style={styles.error}>Görsel gösterilemedi.</Text>
+                ) : (
+                  <Image
+                    source={item.source}
+                    style={size}
+                    resizeMode="contain"
+                    accessibilityLabel={`Görsel ${i + 1} / ${images.length}`}
+                    onError={(event) => {
+                      console.error('Kayıt görseli gösterilemedi', event.nativeEvent.error);
+                      setFailed((previous) => new Set(previous).add(item.id));
+                    }}
+                  />
+                )}
+              </View>
+            )}
+          />
+        ) : null}
+      </View>
+      {/* Kapat ve sayaç görselin üstünde yüzer; güvenli alanın tepesine (Island'ın hemen altına) hizalanır. */}
+      <View style={[styles.top, { top: insets.top }]} pointerEvents="box-none">
         {images.length > 1 ? (
           <Text style={styles.counter} accessibilityLiveRegion="polite">
             {index + 1} / {images.length}
@@ -139,15 +142,16 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#000' },
   page: { justifyContent: 'center', alignItems: 'center' },
   error: { color: '#fff', fontSize: 15 },
+  area: { flex: 1 },
   top: {
     position: 'absolute',
-    top: 0,
     left: 0,
     right: 0,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
+    paddingVertical: 8,
   },
   counter: {
     color: '#fff',
