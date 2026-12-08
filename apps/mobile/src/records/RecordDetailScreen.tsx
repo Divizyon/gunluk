@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 
+import RecordImageViewer from './RecordImageViewer';
 import type { RecordDetail } from './record-types';
 import {
   OFF_PROGRAM_LABEL,
@@ -37,6 +38,8 @@ export default function RecordDetailScreen({ recordId }: Props) {
   const [state, setState] = useState<State>({ status: 'loading' });
   // "Tekrar dene" bu sayacı artırır; yükleme effect'i yeniden çalışır.
   const [attempt, setAttempt] = useState(0);
+  // Tam ekran açık görselin sırası (26 · GNL-1.7-T3); null iken kapalı.
+  const [openImage, setOpenImage] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -122,17 +125,25 @@ export default function RecordDetailScreen({ recordId }: Props) {
           {record.images.map((image, i) => (
             // Boyutu çerçeve belirler; görsel onu doldurur. Görselin kendi boyutu (ör. 1600 px) yerleşime
             // girmez, kartı taşırmaz.
-            <View key={image.id} style={styles.imageFrame}>
-              <Image
-                source={image.source}
-                style={StyleSheet.absoluteFill}
-                resizeMode="cover"
-                accessibilityLabel={`Görsel ${i + 1} / ${record.images.length}`}
-              />
-            </View>
+            // Dokununca tam ekran açılır, yana kaydırarak diğerlerine geçilir (26 · GNL-1.7-T3).
+            <Pressable
+              key={image.id}
+              onPress={() => setOpenImage(i)}
+              accessibilityRole="imagebutton"
+              accessibilityLabel={`Görsel ${i + 1} / ${record.images.length}, tam ekran aç`}
+              style={({ pressed }) => [styles.imageFrame, pressed && styles.pressed]}
+            >
+              <Image source={image.source} style={StyleSheet.absoluteFill} resizeMode="cover" />
+            </Pressable>
           ))}
         </View>
       ) : null}
+
+      <RecordImageViewer
+        images={record.images}
+        openIndex={openImage}
+        onClose={() => setOpenImage(null)}
+      />
     </ScrollView>
   );
 }
@@ -186,6 +197,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
     backgroundColor: '#eef0f3',
+  },
+  pressed: {
+    opacity: 0.7,
   },
   center: {
     flex: 1,
