@@ -3,6 +3,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 
 import RequestAttachments from './attachments/RequestAttachments';
 import { AUDIENCE_OPTIONS } from './audience';
+import RequestMessages from './messages/RequestMessages';
 import type { RequestDetails } from './my-requests';
 import ProjectProposalDetails from './ProjectProposalDetails';
 import { formatDate } from '../utils/format-date';
@@ -86,6 +87,8 @@ export default function RequestDetail({ request, onBack, onCancel, cancelling = 
       </Field>
       {/* Ekler (GNL-2.2-T4, AC5): talebi görebilen herkese görünür; yetkiyi veritabanı korur. Eki yoksa bölüm çizilmez. */}
       <RequestAttachments requestId={request.id} />
+      {/* Yazışma (25 · GNL-2.10-T3): kendi yükleme ve hata durumu var; okunamazsa detay açık kalır. */}
+      <RequestMessages requestId={request.id} responsibleUserIds={request.responsibleUserIds} />
 
       {onCancel && <CancelButton onConfirm={onCancel} busy={cancelling} />}
     </ScrollView>
