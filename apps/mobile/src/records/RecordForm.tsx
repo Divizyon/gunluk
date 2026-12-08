@@ -18,6 +18,7 @@ import { RENK } from '../giris/tema';
 import EntryKindSelector from './EntryKindSelector';
 import { formatToday } from './record-date';
 import type { RecordKind } from './record-types';
+import type { NewEntry } from './save-entry';
 import {
   BODY_MAX_LENGTH,
   canSave,
@@ -33,8 +34,10 @@ type RecordFormProps = {
    * Kaydı yazar ve sonucu döner (22 · GNL-1.1-T3). Başarıda ekranı kapatmak çağıranın işidir; hatada metin ve tür
    * formda kalır, "Tekrar dene" aynı kaydı yeniden gönderir.
    * Tarih gönderilmez: kaydın tarihi her zaman bugündür (11 · GNL-1.2-T3).
+   * `id` form açılınca üretilir; görseller bu kimliğin klasörüne yüklenir ve kayıt aynı kimlikle yazılır.
+   * `imagePaths`: yüklenmiş görsellerin yolları, eklenme sırasıyla (25 · GNL-1.7-T2).
    */
-  onSave: (record: { kind: RecordKind; body: string }) => Promise<SaveResult>;
+  onSave: (record: NewEntry) => Promise<SaveResult>;
 };
 
 const HINT = 'Ne üzerinde çalıştın, nereye kadar geldin?';
@@ -58,7 +61,7 @@ export default function RecordForm({ onSave }: RecordFormProps) {
   const [focused, setFocused] = useState(false);
   const [save, setSave] = useState<SaveState>({ phase: 'idle' });
   // Kaydın kimliği form açılınca üretilir: görseller kayıttan önce bu kimliğin klasörüne yüklenir ve kayıt
-  // aynı kimlikle eklenir (GNL-1.5-T4; kaydetme ve kayda bağlama 25'te).
+  // aynı kimlikle yazılır (GNL-1.5-T4, 25 · GNL-1.7-T2). Tekrar denemede de aynı kimlik gider, çift kayıt olmaz.
   const [entryId] = useState(() => uuid.v4());
   const uploads = useEntryImageUploads(entryId);
   // Tür seçilmeden ve yükleme sürerken "Kaydet" bekler; görsel isteğe bağlıdır.
@@ -93,7 +96,12 @@ export default function RecordForm({ onSave }: RecordFormProps) {
     if (kind === null || busy) return;
     Keyboard.dismiss();
     setSave({ phase: 'saving' });
-    const result = await onSave({ kind, body });
+    const imagePaths = uploads.uploadedPaths;
+    // Gönderilen dosyalar istek sürerken form kapanırsa (X ya da başarıda ekranın kapanması) silinmez: kayıt onları
+    // bağlıyor olabilir. Kayıt başarısız olursa yine bağlanmamış sayılır, form kapanınca silinir.
+    uploads.markLinked(imagePaths);
+    const result = await onSave({ id: entryId, kind, body, imagePaths });
+    if (!result.ok) uploads.unmarkLinked(imagePaths);
     setSave(result.ok ? { phase: 'saved' } : { phase: 'failed', failure: result.failure });
   };
 
