@@ -5,10 +5,12 @@ import { Suspense } from "react";
 import AccessDenied from "@/components/AccessDenied";
 import AttachmentList from "@/components/AttachmentList";
 import MessageThread from "@/components/MessageThread";
+import ReassignForm from "@/components/ReassignForm";
 import ReplyBox from "@/components/ReplyBox";
 import { checkRequestsAccess } from "@/lib/panel-access";
 import { formatRecordDate } from "@/lib/record-format";
 import { fetchRequestDetail } from "@/lib/request-detail-query";
+import { canReassignRequests, fetchCurrentAssignment, fetchReassignOptions } from "@/lib/request-reassign";
 import { markRequestOpenedInPanel } from "@/lib/requests-query";
 import styles from "./page.module.css";
 
@@ -45,6 +47,10 @@ async function RequestDetailContent({ params }: Pick<PageProps<"/requests/[id]">
     notFound();
   }
 
+  // 16 · GNL-3.9-T1: elle atanan kişi herkese gösterilir; yönlendirme bölümü yalnız yönlendirme izni olana (AC1).
+  const [assignment, canReassign] = await Promise.all([fetchCurrentAssignment(request.id), canReassignRequests()]);
+  const reassignOptions = canReassign ? await fetchReassignOptions() : null;
+
   // GNL-3.6-T1: panelde ilk açılma zamanı. Yalnız sorumlu yazabilir, alan doluysa değişmez; hata sayfayı bozmaz.
   // Talep kutusundaki kalın satır (GNL-3.6-T2, AC5) bundan sonra normal yazıyla görünür.
   if (request.firstOpenedInPanel) {
@@ -78,8 +84,22 @@ async function RequestDetailContent({ params }: Pick<PageProps<"/requests/[id]">
 
         <dt>Atanan grup</dt>
         <dd>
-          {request.groupName === null ? <span className={styles.unassigned}>Atama bekliyor</span> : request.groupName}
+          {request.groupName !== null ? (
+            request.groupName
+          ) : assignment?.userName ? (
+            "—"
+          ) : (
+            <span className={styles.unassigned}>Atama bekliyor</span>
+          )}
         </dd>
+
+        {/* 16 · GNL-3.9-T1: talep gruba değil bir kişiye yönlendirildiyse */}
+        {assignment?.userName ? (
+          <>
+            <dt>Atanan kişi</dt>
+            <dd>{assignment.userName}</dd>
+          </>
+        ) : null}
 
         <dt>Üstlenenler</dt>
         <dd>{request.claimants.length > 0 ? request.claimants.map((c) => c.name).join(", ") : "—"}</dd>
@@ -89,6 +109,13 @@ async function RequestDetailContent({ params }: Pick<PageProps<"/requests/[id]">
           <time dateTime={request.createdAt}>{formatRecordDate(request.createdAt)}</time>
         </dd>
       </dl>
+
+      {reassignOptions && assignment ? (
+        <section className={styles.section}>
+          <h2>Yönlendir</h2>
+          <ReassignForm requestId={request.id} options={reassignOptions} current={assignment} />
+        </section>
+      ) : null}
 
       <section className={styles.section}>
         <h2>Açıklama</h2>
@@ -102,7 +129,7 @@ async function RequestDetailContent({ params }: Pick<PageProps<"/requests/[id]">
 
       <section className={styles.section}>
         <h2>Yazışma</h2>
-        <MessageThread messages={request.messages} />
+        <MessageThread messages={request.messages} canMarkResolution={request.canMarkResolution} />
       </section>
 
       {/* 13 · GNL-3.7-T3 · Yanıt gönderme kutusu. Kimin yazabileceğine ve kapanmış talebe yazılamamasına veritabanı karar verir. */}

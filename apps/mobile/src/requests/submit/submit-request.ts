@@ -14,6 +14,7 @@
 
 import type { Audience } from '../audience';
 import type { PickedAttachment } from '../attachments/attachment-types';
+import type { ProjectProposal } from '../project-proposal';
 
 /** offline = ağa ulaşılamadı (tekrar denenebilir); rejected = sunucu reddetti ya da beklenmeyen hata. */
 export type SubmitFailure = 'offline' | 'rejected';
@@ -27,6 +28,8 @@ export type SubmitInput = {
   title: string;
   description: string;
   audience: Audience;
+  // Yalnız proje önerisi türünde dolu (GNL-2.3-T2); `create_request`'in `p_project` parametresine gider.
+  projectProposal: ProjectProposal | null;
   attachments: PickedAttachment[];
 };
 
@@ -55,6 +58,7 @@ export type SubmitDeps = {
     title: string;
     description: string;
     audience: Audience;
+    projectProposal: ProjectProposal | null;
     attachments: UploadedAttachment[];
   }) => Promise<SubmitResult>;
 };
@@ -148,6 +152,7 @@ export function createRequestSubmitter(deps: SubmitDeps): (input: SubmitInput) =
       title: input.title,
       description: input.description,
       audience: input.audience,
+      projectProposal: input.projectProposal,
       attachments: input.attachments.map((attachment) => uploaded.get(attachment.id) as UploadedAttachment),
     });
     if (!result.ok && result.failure === 'rejected') await discardAll();

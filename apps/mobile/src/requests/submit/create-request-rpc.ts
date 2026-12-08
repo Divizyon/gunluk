@@ -1,5 +1,6 @@
 import { supabase } from '../../lib/supabase';
 import type { Audience } from '../audience';
+import { toProjectProposalParam, type ProjectProposal } from '../project-proposal';
 import type { SubmitFailure, SubmitResult, UploadedAttachment } from './submit-request';
 
 type Payload = {
@@ -9,12 +10,13 @@ type Payload = {
   title: string;
   description: string;
   audience: Audience;
+  projectProposal: ProjectProposal | null;
   attachments: UploadedAttachment[];
 };
 
 /**
  * Talebi `gunluk.create_request` ile yazar (GNL-2.1-T3). Takip numarası, sahip ve tarih sunucudan gelir;
- * istemci göndermez. Proje önerisi alanları (`p_project`) ayrı task'ta eklenir.
+ * istemci göndermez. Proje önerisi türünde dört alan `p_project` ile aynı işlemde yazılır (GNL-2.3-T2).
  */
 export async function createRequestRpc(payload: Payload): Promise<SubmitResult> {
   try {
@@ -25,6 +27,7 @@ export async function createRequestRpc(payload: Payload): Promise<SubmitResult> 
       p_title: payload.title,
       p_description: payload.description,
       p_audience: payload.audience,
+      p_project: payload.projectProposal === null ? null : toProjectProposalParam(payload.projectProposal),
       p_attachments: payload.attachments,
     });
     if (error) {
