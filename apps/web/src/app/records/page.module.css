@@ -7,3 +7,9 @@
   padding: 24px;
   text-align: left;
 }
+
+/* Mentorun ekip adı (GNL-3.3-T1) */
+.squads {
+  margin-top: -8px;
+  color: #525252;
+}

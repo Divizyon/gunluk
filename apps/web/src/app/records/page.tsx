@@ -34,8 +34,11 @@ async function RecordsContent({ searchParams }: Pick<PageProps<"/records">, "sea
     return <AccessDenied />;
   }
 
+  // Mentor yalnız kendi ekibinin kayıtlarını görür (GNL-3.3-T1, AC2)
+  const mentorSquads = access.scope.kind === "squads" ? access.scope.squads : null;
+
   const page = parsePage((await searchParams).page);
-  const result = await fetchRecordsPage(page);
+  const result = await fetchRecordsPage(page, mentorSquads?.map((s) => s.id));
 
   // Son sayfadan büyük bir sayfa istendiyse son sayfaya gönder
   if (result.total > 0 && result.rows.length === 0) {
@@ -45,6 +48,11 @@ async function RecordsContent({ searchParams }: Pick<PageProps<"/records">, "sea
   return (
     <main className={styles.page}>
       <h1>Kayıtlar</h1>
+      {mentorSquads && (
+        <p className={styles.squads}>
+          {mentorSquads.length > 1 ? "Ekipler" : "Ekip"}: {mentorSquads.map((s) => s.name).join(", ")}
+        </p>
+      )}
       {result.total === 0 ? (
         // AC6
         <p>Henüz kayıt yok</p>

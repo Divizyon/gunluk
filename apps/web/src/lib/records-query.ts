@@ -42,14 +42,24 @@ export type RecordsPage = {
   pageCount: number;
 };
 
-export async function fetchRecordsPage(page: number): Promise<RecordsPage> {
+/**
+ * @param squadIds Verilirse yalnız bu squad'ların kayıtları (mentor, GNL-3.3-T1). Kaydın squad'ı,
+ *   yazıldığı gün yazarın üye olduğu squad'dır (panel_entries.squad_id).
+ */
+export async function fetchRecordsPage(page: number, squadIds?: number[]): Promise<RecordsPage> {
   const supabase = await createClient();
   const from = (page - 1) * PAGE_SIZE;
 
-  const { data, count, error } = await supabase
+  let query = supabase
     .schema("gunluk")
     .from("panel_entries")
-    .select(COLUMNS, { count: "exact" })
+    .select(COLUMNS, { count: "exact" });
+
+  if (squadIds) {
+    query = query.in("squad_id", squadIds);
+  }
+
+  const { data, count, error } = await query
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .range(from, from + PAGE_SIZE - 1)
