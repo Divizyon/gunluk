@@ -29,6 +29,8 @@ export type UpdateRequestResult = 'updated' | 'notEditable';
  *
  * Başlık ve proje alanları iki ayrı tabloda; istemciden tek işlemde yazılamaz. İlk yazma başarılı olup ikincisi
  * hata verirse ekran formu açık tutar ve "tekrar dene" der; aynı değerlerle tekrar yazmak zararsızdır.
+ * Çok nadir bir durum: başlık yazıldıktan hemen sonra talebe ilk yanıt gelirse proje alanları yazılmaz (notEditable)
+ * ama başlık değişmiş kalır. İkisini tek işlemde yazan bir veritabanı fonksiyonu bunu tamamen kapatır.
  */
 export async function updateRequest(requestId: string, changes: RequestChanges): Promise<UpdateRequestResult> {
   if (changes.text) {

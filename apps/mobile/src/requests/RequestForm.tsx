@@ -11,6 +11,7 @@ import {
   PROJECT_PROPOSAL_FIELDS,
   PROJECT_PROPOSAL_MAX_LENGTH,
   projectProposalToSend,
+  trimProjectProposal,
   type ProjectProposal,
 } from './project-proposal';
 import { DESCRIPTION_MAX_LENGTH, TITLE_MAX_LENGTH, type RequestType } from './request-types';
@@ -109,7 +110,7 @@ export default function RequestForm(props: Props) {
       props.onSave({
         title: title.trim(),
         description: description.trim(),
-        projectProposal: isProposal ? trimProposal(proposal) : null,
+        projectProposal: isProposal ? trimProjectProposal(proposal) : null,
       });
       return;
     }
@@ -237,16 +238,6 @@ export default function RequestForm(props: Props) {
       </Pressable>
     </ScrollView>
   );
-}
-
-/** Proje alanlarının baştaki ve sondaki boşlukları atılır (yeni talepte projectProposalToSend de aynısını yapar). */
-function trimProposal(proposal: ProjectProposal): ProjectProposal {
-  return {
-    problem: proposal.problem.trim(),
-    targetAudience: proposal.targetAudience.trim(),
-    whyNow: proposal.whyNow.trim(),
-    teamNeed: proposal.teamNeed.trim(),
-  };
 }
 
 function FieldLabel({ label, missing }: { label: string; missing: boolean }) {
