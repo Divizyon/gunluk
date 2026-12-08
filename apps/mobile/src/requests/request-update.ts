@@ -1,17 +1,21 @@
-// 19 · GNL-2.4-T2 · Talebi düzenleme: başlık ve açıklamayı günceller.
+// 19 · GNL-2.4-T2 · Talebi düzenleme: başlık, açıklama ve proje önerisi alanlarını günceller.
 // Kim, ne zaman düzenleyebilir kuralı veritabanında (divizyon-veri #112, gunluk.can_edit_request):
-// yalnız talep sahibi, talep Açık ya da Üstlenildi iken ve ilk yanıt gelmeden. "requests: sahibi ilk yanita kadar
-// gunceller" politikası bu fonksiyona bağlı; istemcinin yazabildiği kolonlar yalnız title ve description.
+// yalnız talep sahibi, talep Açık ya da Üstlenildi iken ve ilk yanıt gelmeden. İki politika bu fonksiyona bağlı:
+//   "requests: sahibi ilk yanita kadar gunceller" (istemcinin yazabildiği kolonlar yalnız title ve description) ve
+//   "request_project_details: sahibi ilk yanita kadar gunceller" (dört alan; AC4).
 // Kural burada kopyalanmaz: ekranı atlayan istek de reddedilir.
 //
-// Proje önerisi alanları ve ekler aynı görevin devamı: talep formuna proje alanları (#63) ve ek listesi (#69)
-// girince burada request_project_details ve request_attachments güncellemesi eklenecek.
+// Ekler aynı görevin devamı: dosya yükleme talep gönderme akışında (GNL-2.1-T6, gunluk #95) gelince eklenecek.
 
 import { supabase } from '../lib/supabase';
+import type { ProjectProposal } from './project-proposal';
 
+/** Yalnız değişen kısımlar verilir; verilmeyen kısma yazılmaz. */
 export type RequestChanges = {
-  title: string;
-  description: string;
+  /** Başlık ve açıklama; ikisi birlikte yazılır. */
+  text?: { title: string; description: string };
+  /** Proje önerisinin dört alanı (yalnız proje önerisi türünde). */
+  projectProposal?: ProjectProposal;
 };
 
 /**
@@ -20,17 +24,50 @@ export type RequestChanges = {
  */
 export type UpdateRequestResult = 'updated' | 'notEditable';
 
-/** Başlık ve açıklamayı günceller. Ağ ya da veritabanı hatasında fırlatır. */
+/**
+ * Değişiklikleri yazar. Ağ ya da veritabanı hatasında fırlatır.
+ *
+ * Başlık ve proje alanları iki ayrı tabloda; istemciden tek işlemde yazılamaz. İlk yazma başarılı olup ikincisi
+ * hata verirse ekran formu açık tutar ve "tekrar dene" der; aynı değerlerle tekrar yazmak zararsızdır.
+ */
 export async function updateRequest(requestId: string, changes: RequestChanges): Promise<UpdateRequestResult> {
-  const { data, error } = await supabase
-    .schema('gunluk')
-    .from('requests')
-    .update({ title: changes.title, description: changes.description })
-    .eq('id', requestId)
-    .select('id');
+  if (changes.text) {
+    const { data, error } = await supabase
+      .schema('gunluk')
+      .from('requests')
+      .update({ title: changes.text.title, description: changes.text.description })
+      .eq('id', requestId)
+      .select('id');
 
-  if (error) {
-    throw error;
+    if (error) {
+      throw error;
+    }
+    if (data.length === 0) {
+      return 'notEditable';
+    }
   }
-  return data.length > 0 ? 'updated' : 'notEditable';
+
+  if (changes.projectProposal) {
+    const proposal = changes.projectProposal;
+    const { data, error } = await supabase
+      .schema('gunluk')
+      .from('request_project_details')
+      .update({
+        problem: proposal.problem,
+        target_audience: proposal.targetAudience,
+        why_now: proposal.whyNow,
+        team_need: proposal.teamNeed,
+      })
+      .eq('request_id', requestId)
+      .select('request_id');
+
+    if (error) {
+      throw error;
+    }
+    if (data.length === 0) {
+      return 'notEditable';
+    }
+  }
+
+  return 'updated';
 }

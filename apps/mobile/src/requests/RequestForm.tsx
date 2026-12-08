@@ -30,6 +30,8 @@ export type NewRequest = {
 export type RequestEdit = {
   title: string;
   description: string;
+  // Proje önerisinin dört alanı (AC4); talep proje önerisi değilse null ve form alanları göstermez.
+  projectProposal: ProjectProposal | null;
 };
 
 type Props =
@@ -41,8 +43,9 @@ type Props =
       onSubmit: (request: NewRequest) => void;
     }
   | {
-      // 19 · GNL-2.4-T2 · Düzenleme: form talebin mevcut başlığı ve açıklamasıyla açılır. Tür, alt tür ve
-      // "Kim görebilir" değiştirilemediği için gösterilmez. Ekler ve proje alanları (#69, #63) gelince eklenecek.
+      // 19 · GNL-2.4-T2 · Düzenleme: form talebin mevcut başlığı, açıklaması ve (proje önerisiyse) dört proje
+      // alanıyla açılır. Tür, alt tür ve "Kim görebilir" değiştirilemediği için gösterilmez. Ekler, dosya yükleme
+      // talep gönderme akışında (GNL-2.1-T6, #95) gelince eklenecek.
       mode: 'edit';
       initial: RequestEdit;
       onSave: (changes: RequestEdit) => void;
@@ -60,7 +63,9 @@ export default function RequestForm(props: Props) {
   const [audience, setAudience] = useState<Audience>(DEFAULT_AUDIENCE);
   // Tür değişince yazılanlar silinmez; kullanıcı geri dönerse kaybolmaz. Ama yalnız proje önerisinde
   // görünür ve gönderilir (projectProposalToSend).
-  const [proposal, setProposal] = useState<ProjectProposal>(EMPTY_PROJECT_PROPOSAL);
+  const [proposal, setProposal] = useState<ProjectProposal>(
+    props.mode === 'edit' && props.initial.projectProposal ? props.initial.projectProposal : EMPTY_PROJECT_PROPOSAL,
+  );
   const [attachments, setAttachments] = useState<PickedAttachment[]>([]);
 
   const selectedType = types.find((type) => type.id === typeId);
@@ -69,17 +74,23 @@ export default function RequestForm(props: Props) {
   const typeMissing = typeId === null;
   const titleMissing = title.trim().length === 0;
   const descriptionMissing = description.trim().length === 0;
-  // Düzenlemede tür listesi boş gelir (types = []), bu yüzden isProposal false olur: proje alanları düzenlemede
-  // görünmez ve "Kaydet"i engellemez. Proje alanlarının düzenlenmesi GNL-2.4-T2'de ayrıca eklenecek.
-  const isProposal = isProjectProposal(selectedType?.code);
+  // Düzenlemede tür listesi gelmez (tür değiştirilemez); talebin proje önerisi olup olmadığını mevcut proje
+  // alanları söyler (detay sorgusu yalnız proje önerisinde doldurur). Yeni talepte seçilen türün koduna bakılır.
+  const isProposal =
+    props.mode === 'edit' ? props.initial.projectProposal !== null : isProjectProposal(selectedType?.code);
   const proposalMissing = isProposal && !isProjectProposalComplete(proposal);
   // Düzenlemede tür zaten seçilidir; "Kaydet" yalnız bir şey değişince açılır.
   const changed =
     props.mode === 'edit' &&
-    (title.trim() !== props.initial.title || description.trim() !== props.initial.description);
+    (title.trim() !== props.initial.title ||
+      description.trim() !== props.initial.description ||
+      (props.initial.projectProposal !== null &&
+        PROJECT_PROPOSAL_FIELDS.some(
+          (field) => proposal[field.key].trim() !== props.initial.projectProposal?.[field.key],
+        )));
   const saving = props.mode === 'edit' && props.saving === true;
   const canSubmit = editing
-    ? !titleMissing && !descriptionMissing && changed && !saving
+    ? !titleMissing && !descriptionMissing && !proposalMissing && changed && !saving
     : !typeMissing && !titleMissing && !descriptionMissing && !proposalMissing;
 
   function setProposalField(field: keyof ProjectProposal, value: string) {
@@ -95,7 +106,11 @@ export default function RequestForm(props: Props) {
   function submit() {
     if (!canSubmit) return;
     if (props.mode === 'edit') {
-      props.onSave({ title: title.trim(), description: description.trim() });
+      props.onSave({
+        title: title.trim(),
+        description: description.trim(),
+        projectProposal: isProposal ? trimProposal(proposal) : null,
+      });
       return;
     }
     if (typeId === null) return;
@@ -222,6 +237,16 @@ export default function RequestForm(props: Props) {
       </Pressable>
     </ScrollView>
   );
+}
+
+/** Proje alanlarının baştaki ve sondaki boşlukları atılır (yeni talepte projectProposalToSend de aynısını yapar). */
+function trimProposal(proposal: ProjectProposal): ProjectProposal {
+  return {
+    problem: proposal.problem.trim(),
+    targetAudience: proposal.targetAudience.trim(),
+    whyNow: proposal.whyNow.trim(),
+    teamNeed: proposal.teamNeed.trim(),
+  };
 }
 
 function FieldLabel({ label, missing }: { label: string; missing: boolean }) {

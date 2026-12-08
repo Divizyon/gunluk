@@ -7,7 +7,8 @@ import { IkincilButon } from '../../../giris/GirisBilesenleri';
 import { RENK } from '../../../giris/tema';
 import type { RequestDetails } from '../../../requests/my-requests';
 import { fetchRequestDetail } from '../../../requests/request-detail-query';
-import { updateRequest } from '../../../requests/request-update';
+import { PROJECT_PROPOSAL_FIELDS, type ProjectProposal } from '../../../requests/project-proposal';
+import { updateRequest, type RequestChanges } from '../../../requests/request-update';
 import RequestForm, { type RequestEdit } from '../../../requests/RequestForm';
 
 type LoadState =
@@ -17,7 +18,8 @@ type LoadState =
   | { status: 'ready'; request: RequestDetails | null };
 
 // 19 · GNL-2.4-T2 · Talebi düzenleme ekranı. Talep detayındaki "Talebi düzenle" ile açılır.
-// Form talebin mevcut başlığı ve açıklamasıyla açılır; kaydedince detaya dönülür, detay yeniden okunur.
+// Form talebin mevcut başlığı, açıklaması ve (proje önerisiyse) dört proje alanıyla açılır (AC1, AC4);
+// kaydedince detaya dönülür, detay yeniden okunur. Yalnız değişen kısım yazılır.
 // Düzenlenebilirliği veritabanı söyler (canEdit, gunluk.can_edit_request) ve kaydederken yeniden uygular.
 export default function EditRequestScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -54,10 +56,10 @@ export default function EditRequestScreen() {
     }
   }
 
-  async function save(changes: RequestEdit) {
+  async function save(initial: RequestEdit, edited: RequestEdit) {
     setSaving(true);
     try {
-      const result = await updateRequest(id, changes);
+      const result = await updateRequest(id, changesBetween(initial, edited));
       if (result === 'updated') {
         goBack();
         return;
@@ -122,6 +124,12 @@ export default function EditRequestScreen() {
     );
   }
 
+  const initial: RequestEdit = {
+    title: request.title,
+    description: request.description,
+    projectProposal: request.projectProposal,
+  };
+
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.header}>
@@ -131,12 +139,28 @@ export default function EditRequestScreen() {
       </View>
       <RequestForm
         mode="edit"
-        initial={{ title: request.title, description: request.description }}
-        onSave={(changes) => void save(changes)}
+        initial={initial}
+        onSave={(edited) => void save(initial, edited)}
         saving={saving}
       />
     </SafeAreaView>
   );
+}
+
+/** Formdaki değerlerden yalnız değişen kısımları çıkarır; değişmeyen tabloya yazılmaz. */
+function changesBetween(initial: RequestEdit, edited: RequestEdit): RequestChanges {
+  const changes: RequestChanges = {};
+  if (edited.title !== initial.title || edited.description !== initial.description) {
+    changes.text = { title: edited.title, description: edited.description };
+  }
+  if (edited.projectProposal && initial.projectProposal && proposalChanged(initial.projectProposal, edited.projectProposal)) {
+    changes.projectProposal = edited.projectProposal;
+  }
+  return changes;
+}
+
+function proposalChanged(before: ProjectProposal, after: ProjectProposal): boolean {
+  return PROJECT_PROPOSAL_FIELDS.some((field) => before[field.key] !== after[field.key]);
 }
 
 const styles = StyleSheet.create({
