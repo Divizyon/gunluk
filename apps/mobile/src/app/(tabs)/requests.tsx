@@ -8,6 +8,8 @@ import { RENK } from '../../giris/tema';
 import type { RequestSummary } from '../../requests/my-requests';
 import { fetchMyRequests } from '../../requests/my-requests-query';
 import MyRequestsList from '../../requests/MyRequestsList';
+import { useRequestChanges } from '../../requests/use-request-changes';
+import { useOturum } from '../../oturum/OturumSaglayici';
 
 type ListState =
   | { status: 'loading' }
@@ -28,6 +30,13 @@ export default function RequestsTab() {
   // Ekrana her dönüldüğünde de ilk sayfa yeniden okunur: detayda iptal edilen talep listede
   // "İptal edildi" görünür. Bu sırada eski liste ekranda kalır.
   const focused = useIsFocused();
+
+  // Anlık güncelleme (GNL-2.6-T4): ekran odaktayken kişinin talepleri değişince ilk sayfa yeniden okunur.
+  // Liste ekranda kalır; yenileme göstergesi dönmez.
+  const userId = useOturum().kullanici?.id ?? null;
+  useRequestChanges(focused && userId ? `user_id=eq.${userId}` : null, () =>
+    setAttempt((n) => n + 1),
+  );
 
   useEffect(() => {
     if (!focused) return;
