@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -13,10 +13,13 @@ import EntryKindBadge from './EntryKindBadge';
 import OffProgramTag from './OffProgramTag';
 import type { RecordDetail } from './record-types';
 import { formatCreatedAt, formatEditedAt, formatProgramDay } from './record-labels';
+import { useReloadOnFocus } from '../lib/use-reload-on-focus';
 import { fetchRecord } from './record-detail-query';
 
 type Props = {
   recordId: string;
+  /** Kayıt okununca çağrılır; route "Düzenle"yi sahibine göstermek için kullanır (31 · GNL-1.12-T2). */
+  onLoaded?: (record: RecordDetail) => void;
 };
 
 type State =
@@ -31,11 +34,17 @@ type State =
 // 24 · GNL-1.3-T3: tür etiketi EntryKindBadge (Akış ve Profil'le aynı bileşen).
 // Görünüm tasarım dosyasından (Demo Tasarımı · Kayıt detayı): etiketler, altında tek satır gri bilgi
 // (tarih-saat · program günü · sprint), metin, görseller; Düzenlendi altta bilgi kartında.
-// Diğer story'ler bu ekrana ekleme yapar: düzenle ve sil.
-export default function RecordDetailScreen({ recordId }: Props) {
+// Düzenlemeden (31 · GNL-1.12-T2) dönünce kayıt sessizce yeniden okunur (yükleniyor göstergesi çıkmaz).
+// Diğer story'ler bu ekrana ekleme yapar: sil.
+export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
   const [state, setState] = useState<State>({ status: 'loading' });
   // "Tekrar dene" bu sayacı artırır; yükleme effect'i yeniden çalışır.
   const [attempt, setAttempt] = useState(0);
+  // Route her çizimde yeni fonksiyon verebilir; kayıt bu yüzden yeniden okunmasın diye son hâli ref'te tutulur.
+  const onLoadedRef = useRef(onLoaded);
+  useEffect(() => {
+    onLoadedRef.current = onLoaded;
+  }, [onLoaded]);
 
   useEffect(() => {
     let cancelled = false;
@@ -43,6 +52,7 @@ export default function RecordDetailScreen({ recordId }: Props) {
       .then((record) => {
         if (cancelled) return;
         setState(record ? { status: 'ready', record } : { status: 'not_found' });
+        if (record) onLoadedRef.current?.(record);
       })
       .catch((error: unknown) => {
         if (cancelled) return;
@@ -58,6 +68,9 @@ export default function RecordDetailScreen({ recordId }: Props) {
     setState({ status: 'loading' });
     setAttempt((previous) => previous + 1);
   }, []);
+
+  const reload = useCallback(() => setAttempt((previous) => previous + 1), []);
+  useReloadOnFocus(reload);
 
   if (state.status === 'loading') {
     return (
