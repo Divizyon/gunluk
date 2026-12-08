@@ -5,7 +5,7 @@
 // da açar (GNL-1.8). RLS tek başına "yalnızca benimkiler" demez; filtreyi biz koyarız (AC1).
 //
 // Sütunlar divizyon-veri'de birleşmiş migration'lara göre. Henüz olmayanlar:
-//   entry_date (divizyon-veri #31): gelince sıralamanın başına eklenir; şimdilik gün created_at'ten.
+//   entry_date (divizyon-veri #31): gelince sıralamanın başına eklenir; gün gösterimi entry_date'i kullanır.
 //   deleted_at (GNL-1.13): gelince .is('deleted_at', null) eklenir.
 
 import { supabase } from '../lib/supabase';
@@ -26,10 +26,24 @@ export type RecordRow = {
   body: string;
   /** Son düzenlenme zamanı; düzenlenmemiş kayıtta null (divizyon-veri #91, GNL-1.12-T1). */
   edited_at: string | null;
+  /**
+   * divizyon-veri #31 (GNL-1.2-T2) ile gelen dört alan; o migration dev'e uygulanana kadar satırda yok.
+   * Sunucu hepsini ekleme anında yazar, istemci göndermez.
+   */
+  entry_date?: string | null;
+  program_day_id?: number | null;
+  sprint_id?: number | null;
+  is_off_program?: boolean | null;
 };
 
-/** Okunan kolonlar açık liste: tabloya yeni kolon eklenince istemciye kendiliğinden gelmez (K-09). */
-export const RECORD_COLUMNS = 'id, created_at, kind, body, edited_at';
+/**
+ * Okunan kolonlar. Normalde açık liste olmalı (K-09: tabloya yeni kolon eklenince istemciye kendiliğinden
+ * gelmez). Şimdilik tüm kolonlar okunur: entry_date, program_day_id, sprint_id ve is_off_program (divizyon-veri
+ * #31, GNL-1.2-T2) dev'e uygulanana kadar tabloda yok ve açık listede olsalardı sorgu 42703 ile düşerdi.
+ * #31 uygulanınca açık listeye dönülür: 'id, created_at, kind, body, edited_at, entry_date, program_day_id,
+ * sprint_id, is_off_program'.
+ */
+export const RECORD_COLUMNS: string = '*';
 
 /** Türkiye 2016'dan beri yaz saati uygulamıyor: İstanbul her zaman UTC+3. */
 const ISTANBUL_OFFSET_MS = 3 * 60 * 60 * 1000;
@@ -51,10 +65,14 @@ export function toSummary(row: RecordRow): RecordSummary {
   }
   return {
     id: row.id,
-    recordDate: istanbulDate(row.created_at),
+    // entry_date (#31) kaydın günüdür; kolon gelene kadar gün created_at'ten türetilir.
+    recordDate: row.entry_date ?? istanbulDate(row.created_at),
     createdAt: row.created_at,
     // Program günü sırası ortak veride program günleri gelince eklenecek (GNL-1.2); şimdilik gösterilmez.
     programDay: null,
+    programDayId: row.program_day_id ?? null,
+    sprintId: row.sprint_id ?? null,
+    isOffProgram: row.is_off_program === true,
     kind: row.kind,
     body: row.body,
     editedAt: row.edited_at,
