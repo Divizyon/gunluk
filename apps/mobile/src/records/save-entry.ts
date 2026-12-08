@@ -5,13 +5,13 @@
 // bugündür (11 · GNL-1.2-T3). Yazma izni, metin kısıtları ve görsel yolu denetimi veritabanındadır.
 
 import { supabase } from '../lib/supabase';
-import type { EntryKind } from './record-kinds';
+import type { RecordKind } from './record-types';
 import { classifySaveFailure, type SaveResult } from './record-rules';
 
 export type NewEntry = {
   /** Form açılınca üretilen kayıt kimliği; görseller bu kimliğin klasörüne yüklenmiştir. */
   id: string;
-  kind: EntryKind;
+  kind: RecordKind;
   body: string;
   /** Yüklenmiş görsellerin Storage yolları, eklenme sırasıyla. Görselsiz kayıtta boş. */
   imagePaths: readonly string[];

@@ -11,13 +11,13 @@ import {
 import { uuid } from 'expo-modules-core';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AnaButon, UyariKutusu } from '../giris/GirisBilesenleri';
 import EntryImagesField from '../entry-images/EntryImagesField';
 import { useEntryImageUploads } from '../entry-images/use-entry-image-uploads';
-import { AnaButon, UyariKutusu } from '../giris/GirisBilesenleri';
 import { RENK } from '../giris/tema';
 import EntryKindSelector from './EntryKindSelector';
 import { formatToday } from './record-date';
-import type { EntryKind } from './record-kinds';
+import type { RecordKind } from './record-types';
 import type { NewEntry } from './save-entry';
 import {
   BODY_MAX_LENGTH,
@@ -56,7 +56,7 @@ type SaveState =
 
 export default function RecordForm({ onSave }: RecordFormProps) {
   // Tür ve metin ayrı durumlardır: tür değişince yazılan metin korunur (GNL-1.3-T2 · AC4).
-  const [kind, setKind] = useState<EntryKind | null>(null);
+  const [kind, setKind] = useState<RecordKind | null>(null);
   const [body, setBody] = useState('');
   const [focused, setFocused] = useState(false);
   const [save, setSave] = useState<SaveState>({ phase: 'idle' });
@@ -64,7 +64,7 @@ export default function RecordForm({ onSave }: RecordFormProps) {
   // aynı kimlikle yazılır (GNL-1.5-T4, 25 · GNL-1.7-T2). Tekrar denemede de aynı kimlik gider, çift kayıt olmaz.
   const [entryId] = useState(() => uuid.v4());
   const uploads = useEntryImageUploads(entryId);
-  // Görsel isteğe bağlıdır; yalnız yükleme sürerken "Kaydet" bekler.
+  // Tür seçilmeden ve yükleme sürerken "Kaydet" bekler; görsel isteğe bağlıdır.
   const saveDisabled = !canSave(body, kind) || uploads.pending;
   const busy = save.phase === 'saving' || save.phase === 'saved';
   const todayLabel = formatToday(useToday());
@@ -146,8 +146,6 @@ export default function RecordForm({ onSave }: RecordFormProps) {
           </Text>
         </View>
 
-        <EntryImagesField uploads={uploads} />
-
         {/* Tarih seçilmez, yalnızca bugün gösterilir; seçici ya da düzenlenebilir alan yok (11 · GNL-1.2-T3). */}
         <View
           testID="entry-date"
@@ -158,6 +156,8 @@ export default function RecordForm({ onSave }: RecordFormProps) {
           <Text style={styles.label}>Tarih</Text>
           <Text style={styles.dateValue}>{todayLabel}</Text>
         </View>
+
+        <EntryImagesField uploads={uploads} />
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: footerBottom }]}>

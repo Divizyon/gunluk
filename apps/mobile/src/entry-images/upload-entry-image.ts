@@ -32,7 +32,7 @@ type UploadArgs = {
  * Görseli entry-images bucket'ına yükler ve ilerlemeyi 0–1 arası bildirir.
  * supabase-js'in `upload`'u ilerleme vermediği için Storage REST uç noktasına `expo-file-system`
  * (`File.upload`, iOS'ta 58.0.16+ gerekir) ile doğrudan yüklenir. Upsert kullanılmaz: aynı yola ikinci
- * yükleme reddedilir (divizyon-veri 20261209282600).
+ * yükleme reddedilir (divizyon-veri 20261211002000).
  */
 export async function uploadEntryImage({
   fileUri,
