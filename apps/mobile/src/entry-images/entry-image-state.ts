@@ -73,3 +73,13 @@ export function updateImage(
 export function removeImage(images: readonly EntryImage[], key: number): EntryImage[] {
   return images.filter((image) => image.key !== key);
 }
+
+/**
+ * Form kapanınca silinecek dosya yolları: yolu olan (yüklenmiş, yüklenirken iptal edilmiş, kaldırılamamış) ve kayda
+ * bağlanmamış görseller. Yolu boş görselin (hazırlanıyor) dosyası yoktur.
+ */
+export function orphanPaths(images: readonly EntryImage[], linked: ReadonlySet<string>): string[] {
+  return images
+    .map((image) => image.storagePath)
+    .filter((path) => path !== '' && !linked.has(path));
+}

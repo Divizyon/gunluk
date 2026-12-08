@@ -1,12 +1,13 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
-import { ENTRY_KINDS, type EntryKind } from './record-kinds';
+import { kindLabel } from './record-labels';
+import { RECORD_KINDS, type RecordKind } from './record-types';
 
 type EntryKindSelectorProps = {
   /** Seçili tür; form her açılışta türsüz (null) başlar, önceden seçili tür yoktur. */
-  value: EntryKind | null;
-  onChange: (kind: EntryKind) => void;
+  value: RecordKind | null;
+  onChange: (kind: RecordKind) => void;
 };
 
 /**
@@ -19,7 +20,8 @@ export default function EntryKindSelector({ value, onChange }: EntryKindSelector
     <View style={styles.root}>
       <Text style={styles.label}>Kayıt türü</Text>
       <View accessibilityRole="radiogroup" accessibilityLabel="Kayıt türü" style={styles.chips}>
-        {ENTRY_KINDS.map(({ value: kind, label }) => {
+        {RECORD_KINDS.map((kind) => {
+          const label = kindLabel(kind);
           const selected = kind === value;
           return (
             <Pressable
