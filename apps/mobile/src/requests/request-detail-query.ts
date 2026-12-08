@@ -19,7 +19,7 @@ import { fetchProjectProposal, isProjectProposal, type ProjectProposal } from '.
  * divizyon-veri 20261208190000); bağlantı adıyla yazılmazsa PostgREST PGRST201 verir.
  */
 export const REQUEST_DETAIL_COLUMNS =
-  'id, tracking_no, title, status, updated_at, created_at, description, audience, ' +
+  'id, tracking_no, title, status, updated_at, created_at, description, audience, user_id, closed_at, ' +
   'type:request_types(name, code), status_info:request_statuses(name, description), ' +
   'subtype:request_subtypes!requests_subtype_id_fkey(name)';
 
@@ -30,6 +30,8 @@ export type RequestDetailRow = Omit<RequestRow, 'type'> & {
   description: string;
   audience: string;
   subtype: { name: string } | null;
+  user_id: string;
+  closed_at: string | null;
 };
 
 export type ClaimerRow = { id: string; name: string; surname: string };
@@ -60,6 +62,7 @@ export function toDetails(
   claimers: (ClaimerRow | null)[],
   canEdit: boolean,
   projectProposal: ProjectProposal | null = null,
+  currentUserId: string | null = null,
 ): RequestDetails {
   if (!isAudience(row.audience)) {
     throw new Error(`Bilinmeyen "Kim görebilir" değeri: ${row.audience}`);
@@ -75,6 +78,8 @@ export function toDetails(
     // toSummary tür ilişkisi boşsa zaten fırlatır; buraya gelindiyse type doludur.
     typeCode: row.type?.code ?? '',
     projectProposal,
+    isOwner: currentUserId !== null && row.user_id === currentUserId,
+    closedAt: row.closed_at,
   };
 }
 
@@ -147,6 +152,14 @@ export async function fetchRequestDetail(id: string): Promise<RequestDetails | n
     ? await fetchProjectProposal(id)
     : null;
 
+  // 28 · GNL-2.9-T2: oturum yalnız "Çözüldü, kapat" ve "Yeniden aç" düğmelerinin sahibe görünmesi için
+  // okunur; yetkiyi veritabanı korur. Okunamazsa düğmeler gizlenir (güvenli taraf), detay açılmaya devam eder.
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) {
+    console.error('Oturum okunamadı; kapatma ve yeniden açma gizlendi', { requestId: id, sessionError });
+  }
+  const currentUserId = sessionData.session?.user.id ?? null;
+
   // "Hâlâ değiştirilip iptal edilebilir mi?" kuralı tek yerde, veritabanında (divizyon-veri #112):
   // sahip + Açık/Üstlenildi + ilk yanıt yok. İlk yanıt = sahipten başkasının mesajı ya da talebin bir kez
   // Yanıtlandı olması. İptal işlemi (_apply_transition) aynı tanımı kullanır; kural burada kopyalanmaz.
@@ -161,8 +174,8 @@ export async function fetchRequestDetail(id: string): Promise<RequestDetails | n
       requestId: id,
       error: canEditError ?? canEdit,
     });
-    return toDetails(row, claimers, false, projectProposal);
+    return toDetails(row, claimers, false, projectProposal, currentUserId);
   }
 
-  return toDetails(row, claimers, canEdit, projectProposal);
+  return toDetails(row, claimers, canEdit, projectProposal, currentUserId);
 }
