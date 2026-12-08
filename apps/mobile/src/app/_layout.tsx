@@ -7,6 +7,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { RENK } from '../giris/tema';
 import { OturumSaglayici, useOturum } from '../oturum/OturumSaglayici';
 import { FONT_FILES } from '../theme/fonts';
+import ToastHost from '../ui/ToastHost';
 
 // Uygulamanın kökü. Oturum varsa uygulama ekranları, yoksa giriş ekranları açılır (Stack.Protected).
 // Yeni ekran ekleyen: oturum gerektiren route'u ilk Protected grubuna, girişten önce açılanı ikinciye yaz.
@@ -14,6 +15,7 @@ export default function KokDuzen() {
   return (
     <OturumSaglayici>
       <Gezinti />
+      <ToastHost />
       <StatusBar style="dark" />
     </OturumSaglayici>
   );
@@ -46,7 +48,6 @@ function Gezinti() {
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: RENK.zemin } }}>
       <Stack.Protected guard={girisVar}>
-        {/* Alt sekme çubuğu: Kayıtlar ve Talepler ((tabs)/_layout.tsx). Ana ekran (tabs)/index.tsx'te. */}
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="create-record" />
         <Stack.Screen name="my-records/index" />
@@ -54,6 +55,7 @@ function Gezinti() {
         {/* Talep formu ve talep detayı, sekme çubuğunun üstünde açılır. */}
         <Stack.Screen name="requests/new" />
         <Stack.Screen name="requests/[id]" />
+        <Stack.Screen name="requests/edit/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={!girisVar}>
         <Stack.Screen name="giris/index" />

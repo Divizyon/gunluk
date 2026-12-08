@@ -7,12 +7,13 @@ import { supabase } from '../lib/supabase';
 import {
   entryImagePath,
   hasPendingUploads,
+  orphanPaths,
   removeImage,
   updateImage,
   uploadedPaths,
   type EntryImage,
 } from './entry-image-state';
-import { deleteEntryImage, uploadEntryImage } from './upload-entry-image';
+import { deleteEntryImage, deleteEntryImages, uploadEntryImage } from './upload-entry-image';
 
 /**
  * Formdaki görsellerin yüklenmesi (GNL-1.5-T4). Her görsel eklenince ayrı ayrı yüklenir ve kendi
@@ -22,8 +23,9 @@ import { deleteEntryImage, uploadEntryImage } from './upload-entry-image';
  * ile yeniden silinir (dosya silinmeden listeden çıkmaz). Yüklenmemiş görsel hemen listeden çıkar.
  *
  * `entryId`: form açılınca üretilen kayıt kimliği; dosyalar bu kimliğin klasörüne yüklenir ve kayıt
- * aynı kimlikle eklenir (kaydetme ve kayda bağlama 25'te).
- * Form kapanırsa süren yüklemeler iptal edilir; yüklenmiş ama kayda bağlanmamış dosyaların temizliği 25'te.
+ * aynı kimlikle eklenir (25 · GNL-1.7-T2).
+ * Form kapanınca (kaydedilmeden ya da kaydedildikten sonra) süren yüklemeler iptal edilir ve kayda bağlanmamış
+ * dosyalar silinir (en iyi çaba, 25). Silinemeyenleri sunucudaki saatlik temizlik 24 saat sonra siler.
  *
  * Boyut ve biçim yüklenecek dosyada, prepareImage'dan sonra denetlenir (GNL-1.5-T3): ham fotoğraf sınırı
  * aşabilir ama küçültülmüş hali sığar. Uymayan görsel listeden çıkar ve `notice` ile bildirilir.
@@ -34,12 +36,29 @@ export function useEntryImageUploads(entryId: string) {
   const limitsRef = useRef<ImageLimits | null>(null);
   const nextKey = useRef(1);
   const controllers = useRef(new Map<number, AbortController>());
+  // Kapanışta silinecek dosyaları bulmak için son liste ve kayda bağlanan yollar.
+  const imagesRef = useRef<EntryImage[]>(images);
+  const linkedRef = useRef(new Set<string>());
+
+  useEffect(() => {
+    imagesRef.current = images;
+  }, [images]);
 
   useEffect(() => {
     const running = controllers.current;
+    // Küme yeniden atanmaz, yalnız içine eklenir; kapanışta güncel içeriği okunur.
+    const linked = linkedRef.current;
     return () => {
       running.forEach((controller) => controller.abort());
       running.clear();
+      // Bağlanmamış dosyalar: kaydedilmeden kapanan form, kaldırılamayan ya da iptal edilen yükleme.
+      // Kayda bağlı dosyayı veritabanı zaten sildirmez; burada hiç denenmez.
+      const orphans = orphanPaths(imagesRef.current, linked);
+      if (orphans.length > 0) {
+        deleteEntryImages(orphans).catch((e: unknown) =>
+          console.error('Kaydedilmeyen kaydın görselleri silinemedi', e),
+        );
+      }
     };
   }, []);
 
@@ -177,6 +196,16 @@ export function useEntryImageUploads(entryId: string) {
     [images, removeUploaded],
   );
 
+  /** Bu yollar kayda bağlanıyor (kayıt isteği gitti): form kapanınca silinmez. */
+  const markLinked = useCallback((paths: readonly string[]) => {
+    paths.forEach((path) => linkedRef.current.add(path));
+  }, []);
+
+  /** Kayıt başarısız: yollar yine bağlanmamış sayılır, form kapanınca silinir. */
+  const unmarkLinked = useCallback((paths: readonly string[]) => {
+    paths.forEach((path) => linkedRef.current.delete(path));
+  }, []);
+
   return {
     images,
     /** Son eklenen görsel sınıra uymadığı için eklenmediyse kullanıcıya gösterilecek metin. */
@@ -186,7 +215,9 @@ export function useEntryImageUploads(entryId: string) {
     remove,
     /** Hazırlanan, yüklenen ya da kaldırılan görsel varken "Kaydet" bekler. */
     pending: hasPendingUploads(images),
-    /** Kayda bağlanacak yollar (25). */
+    /** Kayda bağlanacak yollar, eklenme sırasıyla (25). */
     uploadedPaths: uploadedPaths(images),
+    markLinked,
+    unmarkLinked,
   };
 }

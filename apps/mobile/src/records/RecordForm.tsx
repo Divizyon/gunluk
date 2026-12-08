@@ -11,33 +11,62 @@ import {
 import { uuid } from 'expo-modules-core';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AnaButon } from '../giris/GirisBilesenleri';
+import { AnaButon, UyariKutusu } from '../giris/GirisBilesenleri';
 import EntryImagesField from '../entry-images/EntryImagesField';
 import { useEntryImageUploads } from '../entry-images/use-entry-image-uploads';
 import { RENK } from '../giris/tema';
+import EntryKindSelector from './EntryKindSelector';
 import { formatToday } from './record-date';
-import { BODY_MAX_LENGTH, canSave, formatCount, isNearLimit } from './record-rules';
+import type { RecordKind } from './record-types';
+import type { NewEntry } from './save-entry';
+import {
+  BODY_MAX_LENGTH,
+  canSave,
+  formatCount,
+  isNearLimit,
+  type SaveFailure,
+  type SaveResult,
+} from './record-rules';
 import { useToday } from './use-today';
 
 type RecordFormProps = {
   /**
-   * Kaydetme akışı ayrı task'ta (22 · GNL-1.1-T3); verilmezse "Kaydet" bir şey yapmaz.
-   * Tarih gönderilmez: entry_date'i veritabanı İstanbul'daki bugün olarak doldurur (11 · GNL-1.2-T3).
+   * Kaydı yazar ve sonucu döner (22 · GNL-1.1-T3). Başarıda ekranı kapatmak çağıranın işidir; hatada metin ve tür
+   * formda kalır, "Tekrar dene" aynı kaydı yeniden gönderir.
+   * Tarih gönderilmez: kaydın tarihi her zaman bugündür (11 · GNL-1.2-T3).
+   * `id` form açılınca üretilir; görseller bu kimliğin klasörüne yüklenir ve kayıt aynı kimlikle yazılır.
+   * `imagePaths`: yüklenmiş görsellerin yolları, eklenme sırasıyla (25 · GNL-1.7-T2).
    */
-  onSave?: (body: string) => void;
+  onSave: (record: NewEntry) => Promise<SaveResult>;
 };
 
 const HINT = 'Ne üzerinde çalıştın, nereye kadar geldin?';
 
+// Hata metni (tasarım sistemi §8): ne oldu + ne yapmalı; teknik terim ve kod yok.
+const FAILURE_MESSAGES: Record<SaveFailure, string> = {
+  offline: 'Bağlantı yok. Yazdığın metin silinmedi; bağlantın gelince tekrar dene.',
+  rejected: 'Kayıt kaydedilemedi. Yazdığın metin silinmedi; biraz sonra tekrar dene.',
+};
+
+type SaveState =
+  | { phase: 'idle' }
+  | { phase: 'saving' }
+  | { phase: 'saved' }
+  | { phase: 'failed'; failure: SaveFailure };
+
 export default function RecordForm({ onSave }: RecordFormProps) {
+  // Tür ve metin ayrı durumlardır: tür değişince yazılan metin korunur (GNL-1.3-T2 · AC4).
+  const [kind, setKind] = useState<RecordKind | null>(null);
   const [body, setBody] = useState('');
   const [focused, setFocused] = useState(false);
+  const [save, setSave] = useState<SaveState>({ phase: 'idle' });
   // Kaydın kimliği form açılınca üretilir: görseller kayıttan önce bu kimliğin klasörüne yüklenir ve kayıt
-  // aynı kimlikle eklenir (GNL-1.5-T4; kaydetme ve kayda bağlama 25'te).
+  // aynı kimlikle yazılır (GNL-1.5-T4, 25 · GNL-1.7-T2). Tekrar denemede de aynı kimlik gider, çift kayıt olmaz.
   const [entryId] = useState(() => uuid.v4());
   const uploads = useEntryImageUploads(entryId);
-  // Görsel isteğe bağlıdır; yalnız yükleme sürerken "Kaydet" bekler.
-  const saveDisabled = !canSave(body) || uploads.pending;
+  // Tür seçilmeden ve yükleme sürerken "Kaydet" bekler; görsel isteğe bağlıdır.
+  const saveDisabled = !canSave(body, kind) || uploads.pending;
+  const busy = save.phase === 'saving' || save.phase === 'saved';
   const todayLabel = formatToday(useToday());
   const insets = useSafeAreaInsets();
   const [keyboardHeight, setKeyboardHeight] = useState(0);
@@ -62,9 +91,37 @@ export default function RecordForm({ onSave }: RecordFormProps) {
 
   const footerBottom = keyboardHeight > 0 ? keyboardHeight + 16 : insets.bottom + 16;
 
+  // Kaydet ve Tekrar dene aynı işi yapar: o anki tür ve metni gönderir. İş sürerken ikinci dokunuş yok sayılır.
+  const submit = async () => {
+    if (kind === null || busy) return;
+    Keyboard.dismiss();
+    setSave({ phase: 'saving' });
+    const imagePaths = uploads.uploadedPaths;
+    // Gönderilen dosyalar istek sürerken form kapanırsa (X ya da başarıda ekranın kapanması) silinmez: kayıt onları
+    // bağlıyor olabilir. Kayıt başarısız olursa yine bağlanmamış sayılır, form kapanınca silinir.
+    uploads.markLinked(imagePaths);
+    const result = await onSave({ id: entryId, kind, body, imagePaths });
+    if (!result.ok) uploads.unmarkLinked(imagePaths);
+    setSave(result.ok ? { phase: 'saved' } : { phase: 'failed', failure: result.failure });
+  };
+
+  const buttonLabel =
+    save.phase === 'saving'
+      ? 'Kaydediliyor…'
+      : save.phase === 'saved'
+        ? 'Kaydedildi'
+        : save.phase === 'failed'
+          ? 'Tekrar dene'
+          : 'Kaydet';
+
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {/* Bölümler arası 24: içerik aralığı (8) + 16. */}
+        <View style={styles.kindSection}>
+          <EntryKindSelector value={kind} onChange={setKind} />
+        </View>
+
         <Text style={styles.label}>Metin</Text>
         <TextInput
           testID="record-body"
@@ -104,7 +161,12 @@ export default function RecordForm({ onSave }: RecordFormProps) {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: footerBottom }]}>
-        <AnaButon baslik="Kaydet" pasif={saveDisabled} onPress={() => onSave?.(body)} />
+        {save.phase === 'failed' ? (
+          <View testID="save-error">
+            <UyariKutusu>{FAILURE_MESSAGES[save.failure]}</UyariKutusu>
+          </View>
+        ) : null}
+        <AnaButon baslik={buttonLabel} pasif={saveDisabled} mesgul={busy} onPress={() => void submit()} />
       </View>
     </View>
   );
@@ -115,6 +177,7 @@ export default function RecordForm({ onSave }: RecordFormProps) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: RENK.zemin },
   content: { padding: 24, gap: 8 },
+  kindSection: { marginBottom: 16 },
   label: {
     fontSize: 14,
     lineHeight: 20,
@@ -122,8 +185,9 @@ const styles = StyleSheet.create({
     color: RENK.metin,
   },
   // Kenarlık 1 → 2 px olurken içerik kaymasın diye iç boşluk 1 px azalır.
+  // Tasarımdaki başlangıç yüksekliği 92; metin uzadıkça alan büyür.
   bodyInput: {
-    minHeight: 200,
+    minHeight: 92,
     borderWidth: 1,
     borderColor: RENK.borderStrong,
     borderRadius: 8,

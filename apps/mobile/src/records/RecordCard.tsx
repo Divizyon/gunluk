@@ -3,7 +3,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { textPreview } from '@gunluk/shared';
 
 import type { RecordSummary } from './record-types';
-import { formatEditedAt, formatProgramDay, formatRecordDate, kindLabel as labelForKind } from './record-labels';
+import {
+  OFF_PROGRAM_LABEL,
+  formatEditedAt,
+  formatProgramDay,
+  formatRecordDate,
+  kindLabel as labelForKind,
+} from './record-labels';
 
 type Props = {
   record: RecordSummary;
@@ -12,6 +18,7 @@ type Props = {
 };
 
 // GNL-1.10 AC3: tarih, program günü, tür ve metnin ilk 140 karakteri.
+// 23 · GNL-1.2-T4 (AC4): program dışı günde kayıtta "Program dışı gün" etiketi görünür.
 // Görünürlük etiketi yok (GNL-1.8 AC3, PO revizyonu 6 Aralık).
 function RecordCard({ record, onPress }: Props) {
   const programDay = formatProgramDay(record.programDay);
@@ -23,7 +30,7 @@ function RecordCard({ record, onPress }: Props) {
     <Pressable
       onPress={onPress ? () => onPress(record) : undefined}
       accessibilityRole="button"
-      accessibilityLabel={`${date}, ${kindLabel} kaydı${edited ? `, ${edited}` : ''}`}
+      accessibilityLabel={`${date}, ${kindLabel} kaydı${record.isOffProgram ? `, ${OFF_PROGRAM_LABEL}` : ''}${edited ? `, ${edited}` : ''}`}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <View style={styles.topRow}>
@@ -33,6 +40,7 @@ function RecordCard({ record, onPress }: Props) {
 
       <View style={styles.tags}>
         <Text style={styles.tag}>{kindLabel}</Text>
+        {record.isOffProgram ? <Text style={[styles.tag, styles.offProgramTag]}>{OFF_PROGRAM_LABEL}</Text> : null}
       </View>
 
       {/* 32 · GNL-1.12-T3 (AC4): düzenlenen kayıtta etiket ve son düzenleme zamanı. */}
@@ -83,6 +91,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 3,
     overflow: 'hidden',
+  },
+  offProgramTag: {
+    backgroundColor: '#fdf1d6',
   },
   edited: {
     fontSize: 13,

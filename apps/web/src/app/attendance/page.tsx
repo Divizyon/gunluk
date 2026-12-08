@@ -34,9 +34,11 @@ function firstValue(value: string | string[] | undefined): string | undefined {
 }
 
 async function AttendanceContent({ searchParams }: Pick<PageProps<"/attendance">, "searchParams">) {
-  // Ekranı panel izni olanlar (program ekibi, mentor) görür; Direktörlük kişi bazlı veri görmez (PO, 7 Aralık).
+  // Ekranı şimdilik yalnız program ekibi (panel_records izni, scope "all") görür; Direktörlük kişi bazlı veri
+  // görmez (PO, 7 Aralık). Mentor da erişim yok sayfasını görür: squad_attendance panel_records istiyor
+  // (divizyon-veri #122), mentorda bu izin yok. Mentorun katılım erişimi GNL-3.3-T4'te gelecek.
   const access = await checkRecordsAccess();
-  if (access.status === "denied") {
+  if (access.status === "denied" || access.scope.kind !== "all") {
     return <AccessDenied />;
   }
 
