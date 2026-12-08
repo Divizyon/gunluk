@@ -1,3 +1,7 @@
+.scroll {
+  overflow-x: auto;
+}
+
 .table {
   width: 100%;
   border-collapse: collapse;
@@ -23,6 +27,8 @@
 
 .body {
   width: 100%;
+  /* Dar ekranda metin sütunu birkaç harfe sıkışmasın; tablo genişler, kutu kaydırılır. */
+  min-width: 16rem;
   overflow-wrap: anywhere;
 }
 

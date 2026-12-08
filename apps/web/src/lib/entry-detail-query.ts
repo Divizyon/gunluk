@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
-import type { RecordKind } from "@/lib/records-query";
+import type { RecordKind } from "@/lib/records-filters";
 
 // 06 · GNL-3.1-T4 · Kayıt detay paneli verisi (AC5): tam metin ve kayda ait tüm görseller.
 // Okuma izni RLS'tedir (gunluk.can_read_entry); görünmeyen kayıt null döner. Görsel satırları ve entry-images
