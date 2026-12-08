@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { uuid } from 'expo-modules-core';
 
 import type { PickedAttachment } from './attachments/attachment-types';
 import AttachmentPicker from './attachments/AttachmentPicker';
 import { AUDIENCE_OPTIONS, DEFAULT_AUDIENCE, type Audience } from './audience';
 import { DESCRIPTION_MAX_LENGTH, TITLE_MAX_LENGTH, type RequestType } from './request-types';
+import type { SubmitFailure, SubmitResult } from './submit/submit-request';
 
 export type NewRequest = {
+  // Form açılınca bir kez üretilir, her denemede aynı gider: aynı talep iki kez oluşmaz (GNL-2.1-T6 · AC5).
+  clientRequestId: string;
   typeId: string;
   subtypeId: string | null;
   title: string;
@@ -18,11 +22,28 @@ export type NewRequest = {
 type Props = {
   // Tür ve alt tür listesi tablodan okunup verilir (request-types-query.ts).
   types: RequestType[];
-  // Kaydetme işlemi (GNL-2.1-T2) henüz yok; formu kullanan yer bu fonksiyonu verir.
-  onSubmit: (request: NewRequest) => void;
+  // Talebi gönderir ve sonucu döner (GNL-2.1-T6). Başarıda "Talebiniz iletildi" görünür; hatada alanlar ve
+  // ekler formda kalır, "Tekrar dene" aynı talebi yeniden gönderir.
+  onSubmit: (request: NewRequest) => Promise<SubmitResult>;
+  // Başarı ekranındaki "Taleplerim'e dön" düğmesi.
+  onDone: () => void;
 };
 
-export default function RequestForm({ types, onSubmit }: Props) {
+// Hata metni: ne oldu + ne yapmalı; teknik terim yok.
+const FAILURE_MESSAGES: Record<SubmitFailure, string> = {
+  offline: 'Bağlantı yok. Yazdıkların ve eklerin silinmedi; bağlantın gelince tekrar dene.',
+  rejected: 'Talep gönderilemedi. Yazdıkların ve eklerin silinmedi; biraz sonra tekrar dene.',
+};
+
+type SendState =
+  | { phase: 'idle' }
+  | { phase: 'sending' }
+  | { phase: 'failed'; failure: SubmitFailure }
+  | { phase: 'sent'; trackingNo: string };
+
+export default function RequestForm({ types, onSubmit, onDone }: Props) {
+  const [clientRequestId] = useState(() => uuid.v4());
+  const [send, setSend] = useState<SendState>({ phase: 'idle' });
   const [typeId, setTypeId] = useState<string | null>(null);
   const [subtypeId, setSubtypeId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
@@ -36,7 +57,8 @@ export default function RequestForm({ types, onSubmit }: Props) {
   const typeMissing = typeId === null;
   const titleMissing = title.trim().length === 0;
   const descriptionMissing = description.trim().length === 0;
-  const canSubmit = !typeMissing && !titleMissing && !descriptionMissing;
+  const sending = send.phase === 'sending';
+  const canSubmit = !typeMissing && !titleMissing && !descriptionMissing && !sending;
 
   function selectType(newTypeId: string) {
     setTypeId(newTypeId);
@@ -44,9 +66,11 @@ export default function RequestForm({ types, onSubmit }: Props) {
     setSubtypeId(null);
   }
 
-  function submit() {
+  async function submit() {
     if (!canSubmit || typeId === null) return;
-    onSubmit({
+    setSend({ phase: 'sending' });
+    const result = await onSubmit({
+      clientRequestId,
       typeId,
       subtypeId,
       title: title.trim(),
@@ -54,6 +78,24 @@ export default function RequestForm({ types, onSubmit }: Props) {
       audience,
       attachments,
     });
+    setSend(result.ok ? { phase: 'sent', trackingNo: result.trackingNo } : { phase: 'failed', failure: result.failure });
+  }
+
+  if (send.phase === 'sent') {
+    return (
+      <View style={styles.sent} testID="request-sent">
+        <Text style={styles.sentTitle} accessibilityRole="header">
+          Talebiniz iletildi
+        </Text>
+        <Text style={styles.sentText}>Takip numarası</Text>
+        <Text style={styles.trackingNo} selectable testID="tracking-no">
+          {send.trackingNo}
+        </Text>
+        <Pressable style={styles.submit} onPress={onDone} accessibilityRole="button">
+          <Text style={styles.submitText}>{"Taleplerim'e dön"}</Text>
+        </Pressable>
+      </View>
+    );
   }
 
   return (
@@ -133,14 +175,22 @@ export default function RequestForm({ types, onSubmit }: Props) {
 
       <AttachmentPicker value={attachments} onChange={setAttachments} />
 
+      {send.phase === 'failed' && (
+        <View style={styles.failure} testID="submit-error" accessibilityRole="alert">
+          <Text style={styles.failureText}>{FAILURE_MESSAGES[send.failure]}</Text>
+        </View>
+      )}
+
       <Pressable
         style={[styles.submit, !canSubmit && styles.submitDisabled]}
-        onPress={submit}
+        onPress={() => void submit()}
         disabled={!canSubmit}
         accessibilityRole="button"
-        accessibilityState={{ disabled: !canSubmit }}
+        accessibilityState={{ disabled: !canSubmit, busy: sending }}
       >
-        <Text style={styles.submitText}>Gönder</Text>
+        <Text style={styles.submitText}>
+          {sending ? 'Gönderiliyor…' : send.phase === 'failed' ? 'Tekrar dene' : 'Gönder'}
+        </Text>
       </Pressable>
     </ScrollView>
   );
@@ -184,6 +234,12 @@ const MIN_TOUCH_SIZE = 44;
 
 const styles = StyleSheet.create({
   container: { padding: 16, gap: 6 },
+  sent: { flex: 1, justifyContent: 'center', padding: 24, gap: 8 },
+  sentTitle: { fontSize: 22, fontWeight: '700', textAlign: 'center' },
+  sentText: { fontSize: 15, textAlign: 'center' },
+  trackingNo: { fontSize: 24, fontWeight: '700', textAlign: 'center', marginBottom: 16 },
+  failure: { borderWidth: 1, borderColor: RED, borderRadius: 8, padding: 12, marginTop: 8 },
+  failureText: { fontSize: 14, color: RED },
   heading: { fontSize: 22, fontWeight: '700', marginBottom: 8 },
   fieldLabel: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
   label: { fontSize: 15, fontWeight: '600' },
