@@ -68,3 +68,51 @@ export async function fetchProjectProposal(requestId: string): Promise<ProjectPr
   }
   return data ? toProjectProposal(data) : null;
 }
+
+// 16 · GNL-2.3-T2 · Talep formundaki proje önerisi alanları.
+
+/** Her alan en fazla 500 karakter (AC2; veritabanında request_project_details kısıtıyla aynı). */
+export const PROJECT_PROPOSAL_MAX_LENGTH = 500;
+
+/** Formun başlangıç değeri: dört alan boş. */
+export const EMPTY_PROJECT_PROPOSAL: ProjectProposal = {
+  problem: '',
+  targetAudience: '',
+  whyNow: '',
+  teamNeed: '',
+};
+
+/** Dört alan da dolu mu? Yalnız boşluktan oluşan alan boş sayılır (AC2: dördü zorunlu). */
+export function isProjectProposalComplete(proposal: ProjectProposal): boolean {
+  return PROJECT_PROPOSAL_FIELDS.every((field) => proposal[field.key].trim().length > 0);
+}
+
+/**
+ * Formdan gönderilecek proje alanları. Tür proje önerisi değilse null döner: alanlara yazılmış
+ * bir şey olsa bile gönderilmez ("Başka bir tür seçilince alanlar gönderilmesin").
+ * Veritabanı da yalnız proje önerisi türünde bu alanları kabul eder (create_request).
+ */
+export function projectProposalToSend(
+  requestTypeCode: string | null | undefined,
+  proposal: ProjectProposal,
+): ProjectProposal | null {
+  if (!isProjectProposal(requestTypeCode)) {
+    return null;
+  }
+  return {
+    problem: proposal.problem.trim(),
+    targetAudience: proposal.targetAudience.trim(),
+    whyNow: proposal.whyNow.trim(),
+    teamNeed: proposal.teamNeed.trim(),
+  };
+}
+
+/** gunluk.create_request'in p_project parametresi (kaydetme işlemi, GNL-2.1-T6, bunu kullanır). */
+export function toProjectProposalParam(proposal: ProjectProposal): Record<string, string> {
+  return {
+    problem: proposal.problem,
+    target_audience: proposal.targetAudience,
+    why_now: proposal.whyNow,
+    team_need: proposal.teamNeed,
+  };
+}

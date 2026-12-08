@@ -1,20 +1,20 @@
 import "server-only";
 
+import type { RecordKind, RecordsFilters } from "@/lib/records-filters";
 import { createClient } from "@/lib/supabase/server";
 
 // 05 · GNL-3.1-T3 · Kayıt listesi sorgusu: en yeni önce, 50'şerli sayfa (AC4).
-// Kaynak gunluk.panel_entries görünümü (divizyon-veri, 20261209282300_gunluk_panel_entries.sql).
-// Görünüm sorgulayanın yetkisiyle çalışır; hangi kayıtların döneceğine RLS karar verir.
+// 07 · GNL-3.2-T1 · Arama ve filtreler: gunluk.search_panel_entries fonksiyonu
+//   (divizyon-veri, 20261211015000_gunluk_panel_search.sql). Ad soyadda ve kayıt metninde büyük-küçük harf
+//   duyarsız, kısmi arar (Türkçe harfler dahil); ekip, sprint, tür ve tarih filtreleri aramayla birlikte uygulanır.
+// Fonksiyon gunluk.panel_entries görünümünün (20261209282300_gunluk_panel_entries.sql) satırlarını döner ve
+// sorgulayanın yetkisiyle çalışır; hangi kayıtların döneceğine RLS karar verir.
 //
 // GEÇİCİ TİPLER: veritabanından üretilen tipler @gunluk/shared'e gelince (T35) bu tipler onlara bağlanır.
 // Görünürlük yok: PO revizyonuyla (6 Aralık, GNL-1.8) görünürlük ayrımı kaldırıldı.
 
 /** Bir sayfadaki kayıt sayısı (AC4). */
 export const PAGE_SIZE = 50;
-
-/** Değerler gunluk.entry_kind'den (20261208130200_gunluk_kayit; interaction ve memory divizyon-veri #84 ile eklendi). Sıra veritabanındaki gibi (GNL-1.3). */
-export const RECORD_KINDS = ["work_done", "experience", "interaction", "memory", "learning"] as const;
-export type RecordKind = (typeof RECORD_KINDS)[number];
 
 /** gunluk.panel_entries'ten okunan kolonlar. */
 export type PanelEntryRow = {
@@ -43,23 +43,65 @@ export type RecordsPage = {
 };
 
 /**
- * @param squadIds Verilirse yalnız bu squad'ların kayıtları (mentor, GNL-3.3-T1). Kaydın squad'ı,
+ * Üretilmiş tipler olmadığı için istemci fonksiyonun satır kümesi döndüğünü bilemez; burada söylenir (T35'e kadar).
+ */
+type SearchRpc = {
+  Row: PanelEntryRow;
+  Result: PanelEntryRow[];
+  RelationName: "search_panel_entries";
+  Relationships: null;
+};
+
+/** gunluk.search_panel_entries parametreleri; null olan filtre gönderilmez. */
+type SearchArgs = {
+  p_query?: string;
+  p_squad_ids?: number[];
+  p_sprint_id?: number;
+  p_kinds?: RecordKind[];
+  p_from?: string;
+  p_to?: string;
+};
+
+/**
+ * Ekip filtresi ile mentorun kapsamını birleştirir. Mentor (GNL-3.3-T1) yalnız kendi ekiplerini görür;
+ * başka bir ekip seçtiyse sonuç boş kalır (boş dizi hiçbir kaydı getirmez).
+ */
+function squadFilter(selected: number[] | null, scope: number[] | undefined): number[] | null {
+  if (!scope) return selected;
+  return selected ? selected.filter((id) => scope.includes(id)) : scope;
+}
+
+function searchArgs(filters: RecordsFilters, scopeSquadIds: number[] | undefined): SearchArgs {
+  const args: SearchArgs = {};
+  const squadIds = squadFilter(filters.squadIds, scopeSquadIds);
+  if (filters.query) args.p_query = filters.query;
+  if (squadIds) args.p_squad_ids = squadIds;
+  if (filters.sprintId !== null) args.p_sprint_id = filters.sprintId;
+  if (filters.kinds) args.p_kinds = filters.kinds;
+  if (filters.from) args.p_from = filters.from;
+  if (filters.to) args.p_to = filters.to;
+  return args;
+}
+
+/**
+ * @param filters Arama ve filtreler (GNL-3.2-T1); hepsi boşsa tüm liste.
+ * @param scopeSquadIds Verilirse yalnız bu squad'ların kayıtları (mentor, GNL-3.3-T1). Kaydın squad'ı,
  *   yazıldığı gün yazarın üye olduğu squad'dır (panel_entries.squad_id).
  */
-export async function fetchRecordsPage(page: number, squadIds?: number[]): Promise<RecordsPage> {
+export async function fetchRecordsPage(
+  page: number,
+  filters: RecordsFilters,
+  scopeSquadIds?: number[],
+): Promise<RecordsPage> {
   const supabase = await createClient();
   const from = (page - 1) * PAGE_SIZE;
 
-  let query = supabase
+  const { data, count, error } = await supabase
     .schema("gunluk")
-    .from("panel_entries")
-    .select(COLUMNS, { count: "exact" });
-
-  if (squadIds) {
-    query = query.in("squad_id", squadIds);
-  }
-
-  const { data, count, error } = await query
+    .rpc<"search_panel_entries", SearchArgs, SearchRpc>("search_panel_entries", searchArgs(filters, scopeSquadIds), {
+      count: "exact",
+    })
+    .select(COLUMNS)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .range(from, from + PAGE_SIZE - 1)
