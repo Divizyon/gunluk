@@ -11,6 +11,7 @@
 import { supabase } from '../lib/supabase';
 import { createCursor, cursorFilter } from './my-requests-cursor';
 import type { RequestSummary } from './my-requests';
+import { ALL_FILTERS, type MyRequestsFilters } from './my-requests-filters';
 
 /** Bir sayfadaki talep sayısı. Kabul kriterinde sayı yok; Kayıtlarım'la (GNL-1.10) aynı tutuldu. */
 export const PAGE_SIZE = 50;
@@ -64,6 +65,11 @@ export function toSummary(row: RequestRow): RequestSummary {
 type MyRequestsOptions = {
   /** Önceki sayfanın `nextCursor` değeri; ilk sayfa için verilmez. */
   cursor?: string | null;
+  /**
+   * 31 · GNL-2.7-T1: durum ve tür filtresi; verilmezse Tümü. İmleç yalnız aynı filtreyle üretildiği sorguda
+   * geçerlidir: filtre değişince liste ilk sayfadan (imleçsiz) yeniden istenir.
+   */
+  filters?: MyRequestsFilters;
 };
 
 /**
@@ -72,6 +78,7 @@ type MyRequestsOptions = {
  */
 export async function fetchMyRequests({
   cursor = null,
+  filters = ALL_FILTERS,
 }: MyRequestsOptions = {}): Promise<MyRequestsPage> {
   // Burada oturum yalnızca "kimin talepleri" filtresi için okunur; yetkiyi RLS korur.
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
@@ -88,6 +95,14 @@ export async function fetchMyRequests({
     .from('requests')
     .select(REQUEST_COLUMNS)
     .eq('user_id', userId);
+
+  // Filtreler sıralamayı değiştirmez; imleç (updated_at, id) filtreli listede de aynı şekilde çalışır.
+  if (filters.status !== null) {
+    query = query.eq('status', filters.status);
+  }
+  if (filters.typeId !== null) {
+    query = query.eq('type_id', filters.typeId);
+  }
 
   if (cursor !== null) {
     query = query.or(cursorFilter(cursor));

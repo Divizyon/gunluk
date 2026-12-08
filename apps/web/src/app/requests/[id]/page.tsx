@@ -1,0 +1,119 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import AccessDenied from "@/components/AccessDenied";
+import AttachmentList from "@/components/AttachmentList";
+import MessageThread from "@/components/MessageThread";
+import ReplyBox from "@/components/ReplyBox";
+import { checkRequestsAccess } from "@/lib/panel-access";
+import { formatRecordDate } from "@/lib/record-format";
+import { fetchRequestDetail } from "@/lib/request-detail-query";
+import { markRequestOpenedInPanel } from "@/lib/requests-query";
+import styles from "./page.module.css";
+
+export const metadata: Metadata = {
+  title: "Talep",
+};
+
+/** Bu durumlardaki talebe mesaj yazılamaz (veritabanı tetikleyicisi 42501 ile reddeder; GNL-2.10-T2 AC5). */
+const CLOSED_STATUSES = ["closed", "cancelled"];
+
+// 11 · GNL-3.7-T1 · Talep detay sayfası
+// Oturum ve talep id'si isteğe bağlı olduğu için ikisi de Suspense içinde okunur (cacheComponents).
+export default function RequestDetailPage({ params }: PageProps<"/requests/[id]">) {
+  return (
+    <Suspense fallback={<p>Yükleniyor…</p>}>
+      <RequestDetailContent params={params} />
+    </Suspense>
+  );
+}
+
+async function RequestDetailContent({ params }: Pick<PageProps<"/requests/[id]">, "params">) {
+  // İnceleme isteği (#73): talep ekranlarına yalnız sorumlu grup üyeleri ve requests_all izni olanlar girer.
+  const access = await checkRequestsAccess();
+
+  if (access.status === "denied") {
+    return <AccessDenied />;
+  }
+
+  const { id } = await params;
+  const request = await fetchRequestDetail(id);
+
+  // Talep yoksa ya da kişi göremiyorsa (RLS) ayrım yapılmaz: ikisinde de "bulunamadı".
+  if (!request) {
+    notFound();
+  }
+
+  // GNL-3.6-T1: panelde ilk açılma zamanı. Yalnız sorumlu yazabilir, alan doluysa değişmez; hata sayfayı bozmaz.
+  // Talep kutusundaki kalın satır (GNL-3.6-T2, AC5) bundan sonra normal yazıyla görünür.
+  if (request.firstOpenedInPanel) {
+    await markRequestOpenedInPanel(request.id);
+  }
+
+  return (
+    <main className={styles.page}>
+      <Link href="/requests" className={styles.back}>
+        ← Talepler
+      </Link>
+
+      <p className={styles.trackingNo}>{request.trackingNo}</p>
+      <h1 className={styles.title}>{request.title}</h1>
+
+      <dl className={styles.fields}>
+        <dt>Talep sahibi</dt>
+        <dd>
+          {request.ownerName}
+          {request.ownerRole ? ` · ${request.ownerRole}` : null}
+        </dd>
+
+        <dt>Tür</dt>
+        <dd>
+          {request.typeName}
+          {request.subtypeName ? ` · ${request.subtypeName}` : null}
+        </dd>
+
+        <dt>Durum</dt>
+        <dd>{request.statusName}</dd>
+
+        <dt>Atanan grup</dt>
+        <dd>
+          {request.groupName === null ? <span className={styles.unassigned}>Atama bekliyor</span> : request.groupName}
+        </dd>
+
+        <dt>Üstlenenler</dt>
+        <dd>{request.claimants.length > 0 ? request.claimants.map((c) => c.name).join(", ") : "—"}</dd>
+
+        <dt>Oluşturulma</dt>
+        <dd>
+          <time dateTime={request.createdAt}>{formatRecordDate(request.createdAt)}</time>
+        </dd>
+      </dl>
+
+      <section className={styles.section}>
+        <h2>Açıklama</h2>
+        <p className={styles.description}>{request.description}</p>
+      </section>
+
+      <section className={styles.section}>
+        <h2>Ekler</h2>
+        {request.attachments.length > 0 ? <AttachmentList items={request.attachments} /> : <p>Ek yok.</p>}
+      </section>
+
+      <section className={styles.section}>
+        <h2>Yazışma</h2>
+        <MessageThread messages={request.messages} />
+      </section>
+
+      {/* 13 · GNL-3.7-T3 · Yanıt gönderme kutusu. Kimin yazabileceğine ve kapanmış talebe yazılamamasına veritabanı karar verir. */}
+      <section className={styles.section}>
+        {/* QA revizesi (7 Aralık): kapanmış ya da iptal edilmiş talepte kutu gösterilmez; yazılsa da gönderilemiyordu. */}
+        {CLOSED_STATUSES.includes(request.statusCode) ? (
+          <p className={styles.closedNote}>Talebin durumu “{request.statusName}” olduğu için yanıt yazılamaz.</p>
+        ) : (
+          <ReplyBox requestId={request.id} />
+        )}
+      </section>
+    </main>
+  );
+}
