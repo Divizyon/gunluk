@@ -1,0 +1,47 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.table th,
+.table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid #e5e5e5;
+  vertical-align: top;
+}
+
+.table th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table td:not(.title) {
+  white-space: nowrap;
+}
+
+.title {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.title a {
+  color: inherit;
+}
+
+/* AC5: panelde henüz açılmamış talep */
+.unopened td {
+  font-weight: 700;
+}
+
+/* AC4: grubu olmayan talep */
+.unassigned {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #fff4d6;
+  color: #7a5200;
+}

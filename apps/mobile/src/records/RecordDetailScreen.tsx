@@ -10,7 +10,13 @@ import {
 } from 'react-native';
 
 import type { RecordDetail } from './record-types';
-import { formatEditedAt, formatProgramDay, formatRecordDate, kindLabel } from './record-labels';
+import {
+  OFF_PROGRAM_LABEL,
+  formatCreatedAt,
+  formatEditedAt,
+  formatProgramDay,
+  kindLabel,
+} from './record-labels';
 import { fetchRecord } from './record-detail-query';
 
 type Props = {
@@ -25,8 +31,8 @@ type State =
 
 // 21 · GNL-1.10-T3 (AC4): karta dokununca tam metin ve görsellerle detay açılır.
 // Görünürlük bilgisi yok: PO revizyonuyla (6 Aralık, GNL-1.8) her kayıt programa kayıtlı herkese açık.
-// Diğer story'ler bu ekrana ekleme yapar: tarih-saat/sprint/Program dışı (23), tür etiketi (24),
-// düzenle ve sil.
+// 23 · GNL-1.2-T4 (AC4, AC5): oluşturulma tarihi-saati, program günü, sprint ve Program dışı gün etiketi.
+// Diğer story'ler bu ekrana ekleme yapar: tür etiketi (24), düzenle ve sil.
 export default function RecordDetailScreen({ recordId }: Props) {
   const [state, setState] = useState<State>({ status: 'loading' });
   // "Tekrar dene" bu sayacı artırır; yükleme effect'i yeniden çalışır.
@@ -87,13 +93,20 @@ export default function RecordDetailScreen({ recordId }: Props) {
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.meta}>
-        <Text style={styles.date}>{formatRecordDate(record.recordDate)}</Text>
+        <Text style={styles.date}>{formatCreatedAt(record.createdAt)}</Text>
         {programDay ? <Text style={styles.secondary}>{programDay}</Text> : null}
       </View>
 
       <View style={styles.tags}>
         <Text style={styles.tag}>{kindLabel(record.kind)}</Text>
+        {record.isOffProgram ? <Text style={[styles.tag, styles.offProgramTag]}>{OFF_PROGRAM_LABEL}</Text> : null}
       </View>
+
+      {record.sprintName ? (
+        <Text style={styles.secondary} accessibilityLabel={`Sprint: ${record.sprintName}`}>
+          {record.sprintName}
+        </Text>
+      ) : null}
 
       {/* 32 · GNL-1.12-T3 (AC4): düzenlenen kayıtta etiket ve son düzenleme zamanı. */}
       {record.editedAt ? (
@@ -155,6 +168,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 3,
     overflow: 'hidden',
+  },
+  offProgramTag: {
+    backgroundColor: '#fdf1d6',
   },
   body: {
     fontSize: 16,
