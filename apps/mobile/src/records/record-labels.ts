@@ -1,7 +1,7 @@
 import type { RecordKind } from './record-types';
 
 // Etiket metinleri GNL-1.3'teki beş tür adıyla aynı: kayıt formundaki tür seçimi de bu adları kullanıyor
-// (record-kinds.ts, #48 zinciri). Etiketin görsel bileşenini 24 · GNL-1.3-T3 yapacak; bu harita o task'a kadar
+// (EntryKindSelector.tsx, GNL-1.3-T2). Etiketin görsel bileşenini 24 · GNL-1.3-T3 yapacak; bu harita o task'a kadar
 // kartın düz metin göstermesi içindir. Görünürlük etiketi yok: PO revizyonu (6 Aralık, GNL-1.8 AC3) kartta
 // kapsam etiketi istemiyor.
 export const KIND_LABELS: Record<RecordKind, string> = {
@@ -38,7 +38,15 @@ export function formatEditedAt(timestamp: string): string {
   return `${formatRecordDate(local.toISOString().slice(0, 10))}, ${hh}:${mm}`;
 }
 
-/** 12 → "12. gün". Program dışı gün (null) için etiket 23 · GNL-1.2-T4'te eklenecek. */
+/** "2026-12-06T11:05:00+00:00" → "6 Ara 2026, 14:05" (İstanbul saati). Oluşturulma tarihi-saati için (GNL-1.2 AC5). */
+export function formatCreatedAt(timestamp: string): string {
+  return formatEditedAt(timestamp);
+}
+
+/** 12 → "12. gün". Program dışı günde (null) bunun yerine OFF_PROGRAM_LABEL gösterilir. */
 export function formatProgramDay(programDay: number | null): string | null {
   return programDay === null ? null : `${programDay}. gün`;
 }
+
+/** Program günü olmayan tarihteki kayıtta kartta ve detayda görünen etiket (GNL-1.2 AC4). */
+export const OFF_PROGRAM_LABEL = 'Program dışı gün';

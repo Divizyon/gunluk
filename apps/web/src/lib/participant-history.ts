@@ -2,7 +2,7 @@
 // gruplar. Saf fonksiyonlar; sunucuya ve Supabase'e bağlı değil.
 
 import type { DateRange } from "@/lib/attendance-query";
-import type { RecordKind } from "@/lib/records-query";
+import type { RecordKind } from "@/lib/records-filters";
 
 /** gunluk.panel_entries'ten geçmiş paneli için okunan kolonlar. */
 export type ParticipantEntry = {

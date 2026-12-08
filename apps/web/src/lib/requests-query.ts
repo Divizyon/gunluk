@@ -1,5 +1,6 @@
 import "server-only";
 
+import { createdAtBounds, type RequestFilters } from "@/lib/request-filters";
 import { createClient } from "@/lib/supabase/server";
 
 // 03 · GNL-3.6-T1 · Talep görme kuralını bağla ve "panelde ilk açılma" alanını doldur.
@@ -135,8 +136,11 @@ const INBOX_COLUMNS =
 /** Talep kutusunun bir sekmesi: en yeni INBOX_LIMIT talep; daha fazlası varsa `hasMore` true. */
 export type InboxPage = { rows: InboxRow[]; hasMore: boolean };
 
-/** Talep kutusunda seçili sekmenin talepleri, en yeni önce, en çok INBOX_LIMIT tane. */
-export async function fetchInbox(tab: InboxTab, userId: string): Promise<InboxPage> {
+/**
+ * Talep kutusunda seçili sekmenin talepleri, en yeni önce, en çok INBOX_LIMIT tane.
+ * Filtreler (GNL-3.6-T3) sekmeyle "ve" ile birleşir: ikisine de uyan talepler gelir.
+ */
+export async function fetchInbox(tab: InboxTab, userId: string, filters: RequestFilters): Promise<InboxPage> {
   const supabase = await createClient();
 
   let query = supabase
@@ -158,10 +162,18 @@ export async function fetchInbox(tab: InboxTab, userId: string): Promise<InboxPa
     query = query.in("assigned_group_id", groupIds);
   }
 
+  // 10 · GNL-3.6-T3 · Filtreler (AC3). Görünürlüğe yine yalnız RLS karar verir; filtreler yalnız daraltır.
+  if (filters.typeId) query = query.eq("type_id", filters.typeId);
+  if (filters.status) query = query.eq("status", filters.status);
+  if (filters.groupId) query = query.eq("assigned_group_id", filters.groupId);
+  const createdAt = createdAtBounds(filters);
+  if (createdAt.gte) query = query.gte("created_at", createdAt.gte);
+  if (createdAt.lt) query = query.lt("created_at", createdAt.lt);
+
   const { data, error } = await query.overrideTypes<InboxRequestRow[], { merge: false }>();
 
   if (error) {
-    console.error("Panel: talep kutusu okunamadı", { tab, error });
+    console.error("Panel: talep kutusu okunamadı", { tab, filters, error });
     throw new Error("Talepler yüklenemedi.");
   }
 
@@ -248,4 +260,64 @@ async function fetchUserNames(userIds: string[]): Promise<Map<string, string>> {
   return new Map(
     (data ?? []).map((row) => [row.id, `${row.name ?? ""} ${row.surname ?? ""}`.trim() || "—"]),
   );
+}
+
+// ---------------------------------------------------------------------------------------------
+// 10 · GNL-3.6-T3 · Filtre seçenekleri
+//
+// Tür, durum ve grup seçenekleri tablolardan okunur, koda yazılmaz (kabul kriteri 2). Pasif tür ve gruplar da
+// listelenir: eski talepler onlara bağlı kalabilir (gruplar için helpers.sql'deki "pasif grup" tasarım tercihi).
+// Üç tablo da oturum açan herkese okunur (RLS "okur" politikaları).
+// ---------------------------------------------------------------------------------------------
+
+export type FilterOption = { value: string; label: string };
+
+export type RequestFilterOptions = {
+  types: FilterOption[];
+  statuses: FilterOption[];
+  groups: FilterOption[];
+};
+
+export async function fetchRequestFilterOptions(): Promise<RequestFilterOptions> {
+  const supabase = await createClient();
+
+  const [typesResult, statusesResult, groupsResult] = await Promise.all([
+    supabase
+      .schema("gunluk")
+      .from("request_types")
+      .select("id, name, is_active")
+      .order("sort_order")
+      .order("name")
+      .overrideTypes<{ id: string; name: string; is_active: boolean }[], { merge: false }>(),
+    supabase
+      .schema("gunluk")
+      .from("request_statuses")
+      .select("code, name")
+      .order("sort_order")
+      .overrideTypes<{ code: string; name: string }[], { merge: false }>(),
+    supabase
+      .schema("gunluk")
+      .from("groups")
+      .select("id, name, is_active")
+      .order("name")
+      .overrideTypes<{ id: string; name: string; is_active: boolean }[], { merge: false }>(),
+  ]);
+
+  const failed = [typesResult, statusesResult, groupsResult].find((result) => result.error);
+  if (failed?.error) {
+    console.error("Panel: filtre seçenekleri okunamadı", failed.error);
+    throw new Error("Talepler yüklenemedi.");
+  }
+
+  return {
+    types: (typesResult.data ?? []).map((t) => ({
+      value: t.id,
+      label: t.is_active ? t.name : `${t.name} (pasif)`,
+    })),
+    statuses: (statusesResult.data ?? []).map((s) => ({ value: s.code, label: s.name })),
+    groups: (groupsResult.data ?? []).map((g) => ({
+      value: g.id,
+      label: g.is_active ? g.name : `${g.name} (pasif)`,
+    })),
+  };
 }

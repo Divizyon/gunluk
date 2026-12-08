@@ -1,0 +1,128 @@
+// 25 · GNL-2.10-T3 · Talep detayındaki yazışma: mesajlar, gönderen adları ve mesaj ekleri.
+//
+// Tablo divizyon-veri'de (gunluk.request_messages, GNL-2.10-T2; belge docs/gunluk/yazisma-mesajlari.md).
+// Okuma yetkisini veritabanı korur: RLS "request_messages: gorebilen okur" (can_see_request); talebi
+// göremeyen kişiye mesaj da ek de gelmez. Gönderen, rol ve zaman tetikleyicide yazılır; istemci değiştiremez.
+// Üretilen DB tipleri henüz yok; satır tipleri elle yazıldı, tipler gelince onlarla değiştirilir.
+
+import { supabase } from '../../lib/supabase';
+import { isImageMimeType } from '../attachments/attachment-format';
+import {
+  createAttachmentUrls,
+  fetchMessageAttachments,
+  type RequestAttachment,
+} from '../attachments/request-attachments-query';
+import { UNKNOWN_CLAIMER } from '../request-detail-query';
+import { senderRoleLabel } from './sender-role';
+
+export type RequestMessageRow = {
+  id: string;
+  sender_id: string;
+  sender_role: string;
+  body: string;
+  created_at: string;
+};
+
+type SenderRow = { id: string; name: string; surname: string };
+
+export type RequestMessage = {
+  id: string;
+  senderId: string;
+  // Veritabanındaki ham değer (owner, program_ekibi, ...); "Katkı" kararı buna bakar.
+  senderRole: string;
+  // Ekranda görünen ad ve rol; okunamazsa "—".
+  senderName: string;
+  roleLabel: string;
+  // ISO 8601 tarih metni (sunucunun yazdığı created_at)
+  createdAt: string;
+  body: string;
+  attachments: RequestAttachment[];
+};
+
+export type RequestMessages = {
+  messages: RequestMessage[];
+  // Mesaj eklerindeki görsellerin imzalı adresleri (storagePath → adres).
+  imageUrls: Map<string, string>;
+};
+
+/**
+ * Mesajda "Katkı" etiketi görünür mü? Gönderen talep sahibi değilse ve talebin sorumluları
+ * (üstlenenler ve elle atanan kişi, RequestDetails.responsibleUserIds) arasında değilse evet.
+ * Atanan grubun üyeliğine bakılmaz: group_members RLS'i yalnız kişinin kendi satırını açar.
+ */
+export function isContribution(
+  message: Pick<RequestMessage, 'senderId' | 'senderRole'>,
+  responsibleUserIds: readonly string[],
+): boolean {
+  return message.senderRole !== 'owner' && !responsibleUserIds.includes(message.senderId);
+}
+
+/**
+ * Talebin mesajlarını eskiden yeniye (created_at, eşitlikte id) getirir; her mesajın gönderen adını,
+ * rolünü ve eklerini ekler. Ağ ya da veritabanı hatasında fırlatır; bölüm kendi hata durumunu gösterir.
+ */
+export async function fetchRequestMessages(requestId: string): Promise<RequestMessages> {
+  const { data: rows, error } = await supabase
+    .schema('gunluk')
+    .from('request_messages')
+    .select('id, sender_id, sender_role, body, created_at')
+    .eq('request_id', requestId)
+    .order('created_at', { ascending: true })
+    .order('id', { ascending: true })
+    .overrideTypes<RequestMessageRow[], { merge: false }>();
+
+  if (error) {
+    throw error;
+  }
+  if (rows.length === 0) {
+    return { messages: [], imageUrls: new Map() };
+  }
+
+  // Adlar ortak.users'tan (oturum açan herkes okur). Şemalar arası ilişki kurulamadığı için ayrı sorgu;
+  // üstlenen adlarıyla aynı yöntem (request-detail-query.ts).
+  const senderIds = [...new Set(rows.map((row) => row.sender_id))];
+  const { data: senders, error: sendersError } = await supabase
+    .schema('ortak')
+    .from('users')
+    .select('id, name, surname')
+    .in('id', senderIds)
+    .overrideTypes<SenderRow[], { merge: false }>();
+
+  if (sendersError) {
+    throw sendersError;
+  }
+
+  const attachments = await fetchMessageAttachments(
+    requestId,
+    rows.map((row) => row.id),
+  );
+  const imageUrls = await createAttachmentUrls(
+    attachments
+      .filter((attachment) => isImageMimeType(attachment.mimeType))
+      .map((attachment) => attachment.storagePath),
+  );
+
+  const messages = rows.map((row): RequestMessage => {
+    const sender = senders.find((s) => s.id === row.sender_id);
+    if (!sender) {
+      // Adı okunamayan gönderen mesajı gizlemez; yerine "—" gösterilir. Durum yutulmaz, kaydedilir.
+      console.error('Mesajı gönderenin adı okunamadı', {
+        requestId,
+        messageId: row.id,
+        senderId: row.sender_id,
+      });
+    }
+    return {
+      id: row.id,
+      senderId: row.sender_id,
+      senderRole: row.sender_role,
+      senderName: sender ? `${sender.name} ${sender.surname}`.trim() : UNKNOWN_CLAIMER,
+      roleLabel: senderRoleLabel(row.sender_role),
+      createdAt: row.created_at,
+      body: row.body,
+      attachments: attachments.filter((attachment) => attachment.messageId === row.id),
+    };
+  });
+
+  return { messages, imageUrls };
+}
