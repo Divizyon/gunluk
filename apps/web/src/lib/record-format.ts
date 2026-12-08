@@ -1,4 +1,5 @@
-import type { PanelEntryRow, RecordKind } from "@/lib/records-query";
+import type { RecordKind } from "@/lib/records-filters";
+import type { PanelEntryRow } from "@/lib/records-query";
 
 // Kayıt listesinde ekrana yazılan değerler. Tür etiketleri GNL-1.3'teki adlar; mobildeki
 // record-labels.ts ve kayıt formu da aynı adları kullanıyor.
