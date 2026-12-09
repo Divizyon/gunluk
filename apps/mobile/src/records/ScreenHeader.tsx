@@ -13,8 +13,7 @@ export default function ScreenHeader({ title }: Props) {
         onPress={() => router.back()}
         accessibilityRole="button"
         accessibilityLabel="Geri"
-        hitSlop={8}
-        style={styles.back}
+        style={({ pressed }) => [styles.back, pressed && styles.pressed]}
       >
         <Text style={styles.backArrow}>‹</Text>
       </Pressable>
@@ -25,32 +24,41 @@ export default function ScreenHeader({ title }: Props) {
   );
 }
 
-/** Kayıt ekranlarının zemini; kartlar beyaz. */
-export const RECORD_BACKGROUND = '#F6F7F9';
+/** Kayıt ekranlarının zemini (tasarım: #FEFEFE); kartlar beyaz ve gölgeli. */
+export const RECORD_BACKGROUND = '#FEFEFE';
 
+// Tasarım: kenarlıklı yuvarlak 44 px geri düğmesi, yanında 17 px kalın başlık.
 const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingTop: 4,
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingTop: 8,
+    paddingBottom: 8,
   },
   back: {
     width: 44,
     height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#E3E6ED',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  pressed: {
+    opacity: 0.6,
+  },
   backArrow: {
-    fontSize: 30,
-    lineHeight: 32,
-    color: '#1C1F24',
+    fontSize: 26,
+    lineHeight: 28,
+    marginTop: -2,
+    color: '#212121',
   },
   title: {
     flex: 1,
-    fontSize: 24,
+    fontSize: 17,
     fontWeight: '700',
-    color: '#1C1F24',
+    color: '#212121',
   },
 });
