@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { RENK } from '../../giris/tema';
 import MyRecordsScreen from '../../records/MyRecordsScreen';
 import { RECORD_BACKGROUND } from '../../records/ScreenHeader';
 
@@ -33,6 +34,6 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     fontSize: 24,
     fontWeight: '700',
-    color: '#1C1F24',
+    color: RENK.metin,
   },
 });
