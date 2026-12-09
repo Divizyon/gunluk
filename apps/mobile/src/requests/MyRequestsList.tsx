@@ -45,7 +45,19 @@ export default function MyRequestsList({
       ListHeaderComponent={
         isEmpty && !filtered ? undefined : (
           <View style={styles.header}>
-            <Text style={styles.heading}>Taleplerim</Text>
+            {/* Liste doluyken de yeni talep açılabilsin: boş durumdaki düğme yalnız liste boşken görünür. */}
+            <View style={styles.headingRow}>
+              <Text style={styles.heading}>Taleplerim</Text>
+              <Pressable
+                testID="create-request-button"
+                style={styles.createSmall}
+                onPress={onCreateRequest}
+                accessibilityRole="button"
+                accessibilityLabel="Talep oluştur"
+              >
+                <Text style={styles.createText}>+ Talep oluştur</Text>
+              </Pressable>
+            </View>
             {filterBar}
           </View>
         )
@@ -121,7 +133,8 @@ const MIN_TOUCH_SIZE = 44;
 const styles = StyleSheet.create({
   list: { padding: 16, gap: 10 },
   header: { gap: 8 },
-  heading: { fontSize: 22, fontWeight: '700', marginBottom: 4 },
+  headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  heading: { fontSize: 22, fontWeight: '700', marginBottom: 4, flexShrink: 1 },
   row: {
     minHeight: MIN_TOUCH_SIZE,
     borderWidth: 1,
@@ -156,6 +169,13 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingVertical: 12,
     paddingHorizontal: 24,
+  },
+  createSmall: {
+    minHeight: MIN_TOUCH_SIZE,
+    justifyContent: 'center',
+    backgroundColor: BLUE,
+    borderRadius: 8,
+    paddingHorizontal: 14,
   },
   createText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });
