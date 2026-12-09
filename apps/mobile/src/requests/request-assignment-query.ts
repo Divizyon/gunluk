@@ -10,6 +10,7 @@
 // Üretilen DB tipleri henüz yok; satır tipleri elle yazıldı, tipler gelince onlarla değiştirilir.
 
 import { supabase } from '../lib/supabase';
+import { senderRoleLabel } from './messages/sender-role';
 import { UNKNOWN_CLAIMER } from './request-detail-query';
 
 /** gunluk.requests'ten bu bölümün okuduğu sütunlar. requests → groups tek FK, ilişki adı gerekmez. */
@@ -27,9 +28,10 @@ export type UserNameRow = { id: string; name: string | null; surname: string | n
 export type AssignedUser = {
   name: string;
   /**
-   * Rolün ekranda görünen adı. Şimdilik hiç doldurulmuyor: ortak.user_roles RLS'i başkasının rolünü açmıyor.
-   * Veritabanında talebi görebilene atanan kişinin rol anahtarını döndüren security definer fonksiyon
-   * gelince doldurulacak (etiket eşlemesi messages/sender-role.ts ile, CU-z8r3fe9h4u).
+   * Rolün ekranda görünen adı. ortak.user_roles RLS'i başkasının rolünü açmadığından rol anahtarı
+   * gunluk.request_assignee_role security definer fonksiyonundan okunur (divizyon-veri #160); etiket
+   * eşlemesi messages/sender-role.ts ile (CU-z8r3fe9h4u). Fonksiyon null döner, yoksa ya da hata verirse
+   * boş kalır.
    */
   role?: string;
 };
@@ -61,6 +63,7 @@ export function toAssignment(
   row: AssignmentRow,
   users: UserNameRow[],
   claimerIds: string[],
+  assignedUserRole?: string,
 ): RequestAssignment {
   const nameOf = (userId: string): string | null => {
     const user = users.find((u) => u.id === userId);
@@ -72,7 +75,10 @@ export function toAssignment(
     assignedUser:
       row.assigned_user_id === null
         ? null
-        : { name: nameOf(row.assigned_user_id) ?? UNKNOWN_CLAIMER },
+        : {
+            name: nameOf(row.assigned_user_id) ?? UNKNOWN_CLAIMER,
+            ...(assignedUserRole === undefined ? {} : { role: assignedUserRole }),
+          },
     claimedBy: claimerIds.map((claimerId) => nameOf(claimerId) ?? UNKNOWN_CLAIMER),
   };
 }
@@ -133,8 +139,21 @@ export async function fetchRequestAssignment(id: string): Promise<RequestAssignm
     console.error('Atanan ya da üstlenen kişinin adı okunamadı', { requestId: id, userIds: missing });
   }
 
-  // Rol: buraya, atanan kişinin rol anahtarını döndüren security definer fonksiyonun çağrısı gelecek
-  // (divizyon-veri'de ayrı istek). Fonksiyon yokken çağrılmaz; AssignedUser.role boş kalır.
+  // Atanan kişinin rolü, yalnız atanan kişi varsa (gunluk.request_assignee_role, divizyon-veri #160).
+  // Fonksiyon null dönerse rol boş kalır. Fonksiyon yoksa ya da hata dönerse bölüm hataya düşmez:
+  // rol boş kalır, durum yutulmaz, kaydedilir.
+  let assignedUserRole: string | undefined;
+  if (row.assigned_user_id !== null) {
+    const { data: roleKey, error: roleError } = await supabase
+      .schema('gunluk')
+      .rpc('request_assignee_role', { p_request_id: id });
 
-  return toAssignment(row, users, claimerIds);
+    if (roleError) {
+      console.error('request_assignee_role okunamadı; rol boş kaldı', { requestId: id, error: roleError });
+    } else if (typeof roleKey === 'string') {
+      assignedUserRole = senderRoleLabel(roleKey);
+    }
+  }
+
+  return toAssignment(row, users, claimerIds, assignedUserRole);
 }

@@ -1,9 +1,12 @@
 // 24 · GNL-2.5-T2 · Talep detayı açıkken atama ve üstlenme değişikliklerini dinler.
 //
 // VERİTABANI BAĞIMLILIĞI (divizyon-veri, bu repoda yapılmaz):
-// - gunluk.requests ve gunluk.request_claims, supabase_realtime publication'ına eklenmeli. Eklenene kadar
-//   abonelik açılır ama hiç olay gelmez; ekran yine çalışır, yalnız kendiliğinden güncellenmez.
-// - request_claims'te DELETE olayının request_id filtresiyle gelmesi için REPLICA IDENTITY FULL gerekir.
+// - gunluk.requests supabase_realtime yayınında: divizyon-veri #144 (birleşti, migration
+//   20261211037000_gunluk_talep_anlik_yayin.sql). requests üzerindeki UPDATE dinlemesi bugün çalışır.
+// - gunluk.request_claims yayına divizyon-veri #160 ile eklenir. İlk üstlenme talebin durumunu
+//   değiştirdiği için requests UPDATE'iyle bugün de ekrana yansır; #160 birleşene kadar yalnız ikinci ve
+//   sonraki üstlenmeler kendiliğinden görünmez (ekran yine çalışır).
+// - Üstlenmeler silinmez (yalnız INSERT); varsayılan replica identity yeterli.
 // Realtime olayları RLS'ten geçer: kişi yalnız görebildiği talebin değişikliğini alır.
 
 import { REALTIME_SUBSCRIBE_STATES } from '@supabase/supabase-js';
