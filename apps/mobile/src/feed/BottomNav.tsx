@@ -13,14 +13,14 @@ type NavItemData = {
   routeName: string | null;
 };
 
-// Menü: Akış, Takvim, +, Kayıtlar, Profil (PO kararı: Kayıtlarım menüde, Talepler Profil'in içinde).
+// Menü: Akış, Takvim, +, Kayıtlarım, Profil (PO kararı: Kayıtlarım menüde, Talepler Profil'in içinde).
 // Kayıtlar sekmesi (tabs)/records.tsx'te; Talepler (GNL-2.6-T2) Profil ekranında.
 const LEFT_ITEMS: NavItemData[] = [
   { label: 'Akış', icon: 'feed', routeName: 'index' },
   { label: 'Takvim', icon: 'calendar', routeName: 'calendar' },
 ];
 const RIGHT_ITEMS: NavItemData[] = [
-  { label: 'Kayıtlar', icon: 'book', routeName: 'records' },
+  { label: 'Kayıtlarım', icon: 'book', routeName: 'records' },
   { label: 'Profil', icon: 'profile', routeName: 'profile' },
 ];
 
