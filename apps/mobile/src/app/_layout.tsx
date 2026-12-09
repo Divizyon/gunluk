@@ -7,7 +7,11 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { RENK } from '../giris/tema';
 import { OturumSaglayici, useOturum } from '../oturum/OturumSaglayici';
 import { FONT_FILES } from '../theme/fonts';
+import { lockLightTheme } from '../theme/lock-light-theme';
 import ToastHost from '../ui/ToastHost';
+
+// Tema açığa kilitli (koyu tema yok; Android'de arka plandan dönünce koyuya geçmesin). Bkz. theme/lock-light-theme.ts.
+lockLightTheme();
 
 // Uygulamanın kökü. Oturum varsa uygulama ekranları, yoksa giriş ekranları açılır (Stack.Protected).
 // Yeni ekran ekleyen: oturum gerektiren route'u ilk Protected grubuna, girişten önce açılanı ikinciye yaz.
