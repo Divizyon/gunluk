@@ -110,11 +110,7 @@ export default function RequestDetail({
       {/* Ekler (GNL-2.2-T4, AC5): talebi görebilen herkese görünür; yetkiyi veritabanı korur. Eki yoksa bölüm çizilmez. */}
       <RequestAttachments requestId={request.id} />
       {/* Yazışma (25 · GNL-2.10-T3): kendi yükleme ve hata durumu var; okunamazsa detay açık kalır. */}
-      <RequestMessages
-        key={messagesVersion}
-        requestId={request.id}
-        responsibleUserIds={request.responsibleUserIds}
-      />
+      <RequestMessages key={messagesVersion} requestId={request.id} />
       {/* Mesaj yazma (CU-z8r3fe9h4v): kapalı ve iptal edilmiş talepte pasif, nedeni yazar. */}
       <MessageComposer
         requestId={request.id}
