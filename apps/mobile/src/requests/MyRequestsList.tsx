@@ -20,6 +20,8 @@ type Props = {
   filterBar?: ReactElement | null;
   // Bir filtre seçiliyse boş liste "Bu filtreye uyan talep yok" der (AC3), "Henüz talebin yok" demez.
   filtered?: boolean;
+  // Listenin en üstüne konan blok (Profil'de kişi bilgisi); başlık ve filtrenin üstünde, liste boşken de görünür.
+  listHeader?: ReactElement | null;
 };
 
 export default function MyRequestsList({
@@ -32,6 +34,7 @@ export default function MyRequestsList({
   footer = null,
   filterBar = null,
   filtered = false,
+  listHeader = null,
 }: Props) {
   // Sıra (en yeniden en eskiye, AC2) sorgudan gelir; sayfalar eklendikçe bozulmasın diye burada
   // yeniden sıralanmaz.
@@ -43,7 +46,9 @@ export default function MyRequestsList({
       keyExtractor={(request) => request.id}
       contentContainerStyle={isEmpty ? [styles.list, styles.emptyContainer] : styles.list}
       ListHeaderComponent={
-        isEmpty && !filtered ? undefined : (
+        <>
+          {listHeader}
+          {isEmpty && !filtered ? undefined : (
           <View style={styles.header}>
             {/* Liste doluyken de yeni talep açılabilsin: boş durumdaki düğme yalnız liste boşken görünür. */}
             <View style={styles.headingRow}>
@@ -60,7 +65,8 @@ export default function MyRequestsList({
             </View>
             {filterBar}
           </View>
-        )
+          )}
+        </>
       }
       // Boş liste de FlatList içinde: aşağı çekip yenileme orada da çalışsın.
       ListEmptyComponent={
