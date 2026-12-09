@@ -34,7 +34,7 @@ export default function RecordDetailRoute() {
   );
 
   if (!id) {
-    return <Redirect href="/my-records" />;
+    return <Redirect href="/records" />;
   }
 
   return (
