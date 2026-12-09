@@ -137,7 +137,7 @@ export default function RequestDetailScreen() {
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace('/requests');
+      router.replace('/profile');
     }
   }
 

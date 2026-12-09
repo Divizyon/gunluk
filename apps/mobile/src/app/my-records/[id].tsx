@@ -10,7 +10,7 @@ export default function RecordDetailRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
 
   if (!id) {
-    return <Redirect href="/my-records" />;
+    return <Redirect href="/records" />;
   }
 
   return (
