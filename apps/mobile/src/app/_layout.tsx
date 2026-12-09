@@ -55,6 +55,7 @@ function Gezinti() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="create-record" />
         <Stack.Screen name="my-records/[id]" />
+        <Stack.Screen name="my-records/edit/[id]" />
         {/* Talep formu ve talep detayı, sekme çubuğunun üstünde açılır. */}
         <Stack.Screen name="requests/new" />
         <Stack.Screen name="requests/[id]" />
