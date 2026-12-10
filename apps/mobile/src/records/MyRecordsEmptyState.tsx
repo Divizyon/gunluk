@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { FONT } from '../theme/fonts';
 
 type Props = {
   /** "Kayıt oluştur" formunu açar; form 10 · GNL-1.1-T2'de yapılıyor. */
@@ -33,11 +34,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   title: {
+    fontFamily: FONT.bold,
     fontSize: 18,
-    fontWeight: '700',
     color: '#1c1f24',
   },
   description: {
+    fontFamily: FONT.regular,
     fontSize: 15,
     lineHeight: 21,
     color: '#5b6270',
@@ -59,7 +61,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: '#fff',
+    fontFamily: FONT.semibold,
     fontSize: 15,
-    fontWeight: '600',
   },
 });

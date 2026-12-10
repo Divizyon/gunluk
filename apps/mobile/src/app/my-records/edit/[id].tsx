@@ -16,6 +16,7 @@ import RecordHeader from '../../../records/RecordHeader';
 import type { SaveResult } from '../../../records/record-rules';
 import { updateEntry } from '../../../records/update-entry';
 import { showToast } from '../../../ui/toast';
+import { FONT } from '../../../theme/fonts';
 
 type LoadState =
   | { status: 'loading' }
@@ -156,6 +157,7 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   message: {
+    fontFamily: FONT.regular,
     fontSize: 15,
     lineHeight: 22,
     color: RENK.metin,

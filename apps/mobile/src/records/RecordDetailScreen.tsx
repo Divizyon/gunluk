@@ -15,6 +15,7 @@ import type { RecordDetail } from './record-types';
 import { formatCreatedAt, formatEditedAt, formatProgramDay } from './record-labels';
 import { useReloadOnFocus } from '../lib/use-reload-on-focus';
 import { fetchRecord } from './record-detail-query';
+import { FONT } from '../theme/fonts';
 
 type Props = {
   recordId: string;
@@ -167,6 +168,7 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   secondary: {
+    fontFamily: FONT.regular,
     fontSize: 13,
     lineHeight: 18,
     color: '#60697B',
@@ -177,6 +179,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   body: {
+    fontFamily: FONT.regular,
     fontSize: 15.5,
     lineHeight: 24,
     color: '#212121',
@@ -209,10 +212,12 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   infoLabel: {
+    fontFamily: FONT.regular,
     fontSize: 14,
     color: '#60697B',
   },
   infoValue: {
+    fontFamily: FONT.regular,
     fontSize: 14,
     color: '#212121',
   },
@@ -223,6 +228,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   infoText: {
+    fontFamily: FONT.regular,
     fontSize: 15,
     color: '#2b2f36',
   },
@@ -234,8 +240,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   retryText: {
+    fontFamily: FONT.semibold,
     fontSize: 15,
-    fontWeight: '600',
     color: '#1c1f24',
   },
 });

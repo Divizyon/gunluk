@@ -13,6 +13,7 @@ import {
   formatShortDate,
   kindLabel as labelForKind,
 } from './record-labels';
+import { FONT } from '../theme/fonts';
 
 type Props = {
   record: RecordSummary;
@@ -84,6 +85,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   body: {
+    fontFamily: FONT.regular,
     fontSize: 15,
     lineHeight: 22,
     color: '#212121',
@@ -95,6 +97,7 @@ const styles = StyleSheet.create({
     rowGap: 2,
   },
   metaText: {
+    fontFamily: FONT.regular,
     fontSize: 12,
     lineHeight: 16,
     color: '#60697B',

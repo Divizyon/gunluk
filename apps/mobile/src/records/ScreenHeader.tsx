@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import Icon from '../ui/Icon';
+import { FONT } from '../theme/fonts';
 
 type Props = {
   title: string;
@@ -65,6 +66,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   backArrow: {
+    fontFamily: FONT.regular,
     fontSize: 26,
     lineHeight: 28,
     marginTop: -2,
@@ -72,8 +74,8 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
+    fontFamily: FONT.bold,
     fontSize: 17,
-    fontWeight: '700',
     color: '#212121',
   },
 });
