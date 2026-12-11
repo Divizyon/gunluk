@@ -1,8 +1,7 @@
 // 24 · GNL-2.5-T2 · Talep detayında atanan grup, elle atanan kişi ve üstlenenler.
 //
-// Bu bölüm kendi verisini okur (RequestAttachments gibi); talep detayı sorgusu (request-detail-query.ts)
-// bilerek değiştirilmedi, çünkü başka dallar da onu kullanıyor. Üstlenenler şimdilik iki yerde okunuyor;
-// detay sorgusundaki okuma sonra temizlenecek.
+// Bu bölüm kendi verisini okur (RequestAttachments gibi). Üstlenenlerin adları yalnız burada okunur;
+// talep detayı sorgusu (request-detail-query.ts) üstlenenlerin yalnız kimliklerini okur.
 //
 // Görme yetkisini veritabanı korur: requests ve request_claims'i RLS (can_see_request) talebi görebilene açar;
 // gunluk.groups ve ortak.users oturum açan herkese okunur.
@@ -10,7 +9,7 @@
 // Üretilen DB tipleri henüz yok; satır tipleri elle yazıldı, tipler gelince onlarla değiştirilir.
 
 import { supabase } from '../lib/supabase';
-import { senderRoleLabel } from './messages/sender-role';
+import { knownRoleLabel } from './messages/sender-role';
 import { UNKNOWN_CLAIMER } from './request-detail-query';
 
 /** gunluk.requests'ten bu bölümün okuduğu sütunlar. requests → groups tek FK, ilişki adı gerekmez. */
@@ -31,7 +30,7 @@ export type AssignedUser = {
    * Rolün ekranda görünen adı. ortak.user_roles RLS'i başkasının rolünü açmadığından rol anahtarı
    * gunluk.request_assignee_role security definer fonksiyonundan okunur (divizyon-veri #160); etiket
    * eşlemesi messages/sender-role.ts ile (CU-z8r3fe9h4u). Fonksiyon null döner, yoksa ya da hata verirse
-   * boş kalır.
+   * boş kalır. Rolün etiketi yoksa (ör. katilimci, direktor) da boş kalır, ekran yalnız adı yazar.
    */
   role?: string;
 };
@@ -140,7 +139,8 @@ export async function fetchRequestAssignment(id: string): Promise<RequestAssignm
   }
 
   // Atanan kişinin rolü, yalnız atanan kişi varsa (gunluk.request_assignee_role, divizyon-veri #160).
-  // Fonksiyon null dönerse rol boş kalır. Fonksiyon yoksa ya da hata dönerse bölüm hataya düşmez:
+  // Fonksiyon null dönerse rol boş kalır. Rolün etiketi yoksa (ör. katilimci, direktor) rol boş kalır,
+  // ekran yalnız adı yazar. Fonksiyon yoksa ya da hata dönerse bölüm hataya düşmez:
   // rol boş kalır, durum yutulmaz, kaydedilir.
   let assignedUserRole: string | undefined;
   if (row.assigned_user_id !== null) {
@@ -151,7 +151,7 @@ export async function fetchRequestAssignment(id: string): Promise<RequestAssignm
     if (roleError) {
       console.error('request_assignee_role okunamadı; rol boş kaldı', { requestId: id, error: roleError });
     } else if (typeof roleKey === 'string') {
-      assignedUserRole = senderRoleLabel(roleKey);
+      assignedUserRole = knownRoleLabel(roleKey);
     }
   }
 
