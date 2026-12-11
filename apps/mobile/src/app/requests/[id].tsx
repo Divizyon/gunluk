@@ -11,6 +11,7 @@ import { fetchRequestDetail } from '../../requests/request-detail-query';
 import { closeRequest, outcomeActions, reopenRequest } from '../../requests/request-outcome';
 import RequestDetail from '../../requests/RequestDetail';
 import RequestOutcomeActions from '../../requests/RequestOutcomeActions';
+import { useRequestChanges } from '../../requests/use-request-changes';
 
 type LoadState =
   | { status: 'loading' }
@@ -38,6 +39,10 @@ export default function RequestDetailScreen() {
 
   // Her artışta talep yeniden istenir ("Tekrar dene").
   const [attempt, setAttempt] = useState(0);
+
+  // Anlık güncelleme (GNL-2.6-T4): talep başka cihazda ya da panelde değişince yeniden okunur.
+  // Ekran son hâliyle kalır; yükleniyor göstergesi çıkmaz.
+  useRequestChanges(id ? `id=eq.${id}` : null, () => setAttempt((n) => n + 1));
 
   useEffect(() => {
     // Ekran kapandıysa ya da yeni istek başladıysa eski cevap yok sayılır.

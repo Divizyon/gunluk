@@ -6,6 +6,7 @@ import { useOturum } from '../../oturum/OturumSaglayici';
 import { formatEditedAt } from '../../records/record-labels';
 import { formatDateTime } from '../../utils/format-date-time';
 import AttachmentList from '../attachments/AttachmentList';
+import { useRequestChanges } from '../use-request-changes';
 import { fetchRequestMessages, type RequestMessage } from './request-messages-query';
 import { canEditMessage, canSaveEdit, editTimeLeftMs } from './message-edit';
 import { fetchServerOffsetMs } from './server-clock';
@@ -43,6 +44,14 @@ export default function RequestMessages({ requestId }: Props) {
       stale = true;
     };
   }, [requestId]);
+
+  // Anlık güncelleme (GNL-2.6-T4, GNL-2.10 AC7): yeni mesaj gelince ya da bir mesaj çözüm olarak
+  // işaretlenince bölüm yeniden okunur. Mesajlar ekranda kalır; yükleniyor göstergesi çıkmaz.
+  useRequestChanges(
+    `request_id=eq.${requestId}`,
+    () => setAttempt((n) => n + 1),
+    'request_messages',
+  );
 
   useEffect(() => {
     // Ekran kapandıysa ya da yeni istek başladıysa eski cevap yok sayılır.
