@@ -10,7 +10,7 @@ type Props = {
 export default function MyRecordsEmptyState({ onCreateRecord }: Props) {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Henüz kayıt yok</Text>
+      <Text style={styles.title}>Henüz kaydın yok</Text>
       <Text style={styles.description}>Divizyon’daki gününü ilk kaydınla anlatmaya başla.</Text>
       <Pressable
         onPress={onCreateRecord}

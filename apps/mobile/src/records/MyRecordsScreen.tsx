@@ -1,22 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import RecordCard from './RecordCard';
 import MyRecordsEmptyState from './MyRecordsEmptyState';
-import type { RecordSummary } from './record-types';
-import { fetchMyRecords } from './my-records-query';
+import { formatDayHeader, groupByDay, type JournalRow } from './journal-days';
+import { fetchJournalPage, type JournalRecord } from './journal-query';
 import { FONT } from '../theme/fonts';
 
 type Props = {
-  onSelectRecord?: (record: RecordSummary) => void;
+  onSelectRecord?: (record: JournalRecord) => void;
   onCreateRecord?: () => void;
 };
 
 type Status = 'loading' | 'ready' | 'error';
 
 // 20 · GNL-1.10-T2: Kayıtlarım listesi. Aşağı kaydırınca sonraki 50 kayıt yüklenir (AC6).
+// 03 · GNL-4.1-T2: Günlüğüm. Kayıtlar en yeni üstte, gün başlıklarıyla gruplanır (AC2). Liste sekmede açık kaldığı
+// için detaydan dönünce kaydırma konumu korunur (AC5).
 export default function MyRecordsScreen({ onSelectRecord, onCreateRecord }: Props) {
-  const [records, setRecords] = useState<RecordSummary[]>([]);
+  const [records, setRecords] = useState<JournalRecord[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>('loading');
   const [pageLoading, setPageLoading] = useState(false);
@@ -33,7 +35,7 @@ export default function MyRecordsScreen({ onSelectRecord, onCreateRecord }: Prop
   useEffect(() => {
     let cancelled = false;
     requestInFlight.current = true;
-    fetchMyRecords()
+    fetchJournalPage()
       .then((page) => {
         if (cancelled) return;
         setRecords(page.records);
@@ -61,7 +63,7 @@ export default function MyRecordsScreen({ onSelectRecord, onCreateRecord }: Prop
     setPageLoading(true);
     setPageError(false);
     try {
-      const page = await fetchMyRecords({ cursor: nextCursor });
+      const page = await fetchJournalPage({ cursor: nextCursor });
       setRecords((previous) => [...previous, ...page.records]);
       setNextCursor(page.nextCursor);
     } catch (error) {
@@ -73,6 +75,24 @@ export default function MyRecordsScreen({ onSelectRecord, onCreateRecord }: Prop
       setPageLoading(false);
     }
   }, [nextCursor]);
+
+  const rows = useMemo(() => groupByDay(records), [records]);
+
+  const renderRow = useCallback(
+    ({ item, index }: { item: JournalRow<JournalRecord>; index: number }) =>
+      item.type === 'day' ? (
+        <Text
+          style={[styles.dayHeader, index > 0 && styles.dayHeaderSpaced]}
+          accessibilityRole="header"
+          testID="journal-day-header"
+        >
+          {formatDayHeader(item.date, item.programDay)}
+        </Text>
+      ) : (
+        <RecordCard record={item.record} onPress={onSelectRecord} />
+      ),
+    [onSelectRecord],
+  );
 
   const retry = useCallback(() => {
     setStatus('loading');
@@ -104,9 +124,9 @@ export default function MyRecordsScreen({ onSelectRecord, onCreateRecord }: Prop
 
   return (
     <FlatList
-      data={records}
-      keyExtractor={(record) => record.id}
-      renderItem={({ item }) => <RecordCard record={item} onPress={onSelectRecord} />}
+      data={rows}
+      keyExtractor={(row) => row.key}
+      renderItem={renderRow}
       contentContainerStyle={styles.list}
       ItemSeparatorComponent={Separator}
       onEndReached={loadNextPage}
@@ -141,9 +161,20 @@ const styles = StyleSheet.create({
   list: {
     padding: 16,
   },
-  // Tasarım: kartlar arası 16 px.
+  // Tasarım: kartlar arası 12 px; başlık ile ilk kart arası da aynı.
   separator: {
-    height: 16,
+    height: 12,
+  },
+  // Gün başlığı: "9 Aralık Çarşamba · Gün 12" (tasarım kuralları §6.8).
+  dayHeader: {
+    fontFamily: FONT.semibold,
+    fontSize: 15,
+    lineHeight: 20,
+    color: '#1c1f24',
+  },
+  // Önceki günün son kartıyla arasında daha geniş boşluk: günler gözle ayrılsın.
+  dayHeaderSpaced: {
+    marginTop: 16,
   },
   footerLoading: {
     marginVertical: 16,
