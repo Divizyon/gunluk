@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
+import EmojiPicker from './EmojiPicker';
 import { QUICK_REACTIONS, sortedCounts, type ReactionState } from './reaction-state';
 import { useEntryReactions } from './use-entry-reactions';
 
@@ -11,8 +12,6 @@ type ReactionBarProps = {
   viewerId: string;
   /** Akıştan ya da detay sorgusundan gelen tepkiler. */
   initial: ReactionState;
-  /** "+" düğmesi (GNL-5.3-T3: emoji klavyesinden seçim). Verilmezse düğme pasif görünür. */
-  onAddPress?: (choose: (emoji: string) => void) => void;
 };
 
 /**
@@ -21,9 +20,11 @@ type ReactionBarProps = {
  * arkalarından gelir (AC3: her emoji sayısıyla gruplu). Kişinin kendi tepkisi vurgulanır.
  * Dokununca ekler, başka emojide değiştirir, aynı emojide geri alır (AC2); sayılar hemen değişir, kayıt
  * başarısız olursa geri alınır ve mesaj çıkar (AC6).
+ * "+" emoji klavyesini açar; seçilen herhangi bir emoji tepki olur (08 · GNL-5.3-T3).
  */
-export default function ReactionBar({ entryId, viewerId, initial, onAddPress }: ReactionBarProps) {
-  const { state, error, toggle } = useEntryReactions(entryId, viewerId, initial);
+export default function ReactionBar({ entryId, viewerId, initial }: ReactionBarProps) {
+  const { state, error, toggle, choose } = useEntryReactions(entryId, viewerId, initial);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   useEffect(() => {
     if (error) AccessibilityInfo.announceForAccessibility(error);
@@ -61,13 +62,12 @@ export default function ReactionBar({ entryId, viewerId, initial, onAddPress }: 
         })}
         <Pressable
           testID="reaction-add"
-          onPress={onAddPress ? () => onAddPress(toggle) : undefined}
-          disabled={!onAddPress}
+          onPress={() => setPickerOpen(true)}
           hitSlop={4}
           accessibilityRole="button"
           accessibilityLabel="Başka bir emojiyle tepki bırak"
-          accessibilityState={{ disabled: !onAddPress }}
-          style={({ pressed }) => [styles.chip, styles.add, pressed && styles.pressed, !onAddPress && styles.disabled]}
+          accessibilityHint="Emoji klavyesini açar"
+          style={({ pressed }) => [styles.chip, styles.add, pressed && styles.pressed]}
         >
           <Text style={styles.addText}>+</Text>
         </Pressable>
@@ -77,6 +77,7 @@ export default function ReactionBar({ entryId, viewerId, initial, onAddPress }: 
           {error}
         </Text>
       ) : null}
+      <EmojiPicker visible={pickerOpen} onPick={choose} onClose={() => setPickerOpen(false)} />
     </View>
   );
 }
@@ -100,7 +101,6 @@ const styles = StyleSheet.create({
   },
   chipMine: { backgroundColor: RENK.yumusak, borderColor: RENK.vurgu },
   pressed: { opacity: 0.7 },
-  disabled: { opacity: 0.4 },
   emoji: { fontSize: 16, lineHeight: 20 },
   count: { fontSize: 13, lineHeight: 16, fontWeight: '600', color: RENK.ikincil },
   countMine: { color: RENK.baglanti },
