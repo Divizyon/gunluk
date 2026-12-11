@@ -5,6 +5,7 @@ import RecordCard from './RecordCard';
 import MyRecordsEmptyState from './MyRecordsEmptyState';
 import type { RecordSummary } from './record-types';
 import { fetchMyRecords } from './my-records-query';
+import { FONT } from '../theme/fonts';
 
 type Props = {
   onSelectRecord?: (record: RecordSummary) => void;
@@ -155,6 +156,7 @@ const styles = StyleSheet.create({
     marginVertical: 8,
   },
   footerErrorText: {
+    fontFamily: FONT.regular,
     fontSize: 15,
     color: '#2b2f36',
   },
@@ -170,6 +172,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   errorText: {
+    fontFamily: FONT.regular,
     fontSize: 15,
     color: '#2b2f36',
   },
@@ -181,9 +184,9 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   retryText: {
+    fontFamily: FONT.semibold,
     fontSize: 15,
     lineHeight: 20,
-    fontWeight: '600',
     color: '#1c1f24',
   },
 });
