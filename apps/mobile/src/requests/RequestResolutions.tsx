@@ -17,7 +17,7 @@ type LoadState =
 /**
  * Talep detayının en üstündeki "Çözüm" bölümü (27 · GNL-2.8-T1).
  * - AC2: Çözümler "Çözüm" başlığıyla; her birinde yazanın adı, rolü ve tarih-saati. Birden fazlaysa hepsi.
- *   Çözüm bir katılımcının katkısıysa onun adı görünür (yazan kişi).
+ *   Çözümü kim yazdıysa onun adı görünür.
  * - AC3: Hiç çözüm yoksa (talep hiç "Yanıtlandı" olmadıysa) bölüm çizilmez; yüklenirken de yer kaplamaz.
  * - Ekran her öne geldiğinde çözümler yeniden okunur. Anlık güncelleme (ekran açıkken yeni çözümün
  *   kendiliğinden gelmesi) Supabase Realtime ister; veritabanında açık değil, PR'da TL'ye soruldu.

@@ -1,12 +1,16 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import Icon from '../ui/Icon';
+
 type Props = {
   title: string;
+  /** Sağdaki yuvarlak "Düzenle" (kalem) düğmesi; verilmezse çizilmez (31 · GNL-1.12-T2, tasarım: Kayıt detayı). */
+  onEdit?: () => void;
 };
 
 /** Kayıt ekranlarının geri oklu üst satırı. Android geri tuşunu Stack zaten karşılar. */
-export default function ScreenHeader({ title }: Props) {
+export default function ScreenHeader({ title, onEdit }: Props) {
   return (
     <View style={styles.header}>
       <Pressable
@@ -20,6 +24,17 @@ export default function ScreenHeader({ title }: Props) {
       <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
         {title}
       </Text>
+      {onEdit ? (
+        <Pressable
+          onPress={onEdit}
+          accessibilityRole="button"
+          accessibilityLabel="Düzenle"
+          accessibilityHint="Kaydı düzenleme ekranını açar"
+          style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+        >
+          <Icon name="pencil" color="#212121" size={18} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
