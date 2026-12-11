@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FONT } from '../theme/fonts';
 
 type Props = {
-  /** "Kayıt oluştur" formunu açar; form 10 · GNL-1.1-T2'de yapılıyor. */
+  /** "Kayıt oluştur" formunu açar. Verilmezse (pasif katılımcı, 04 · GNL-4.2-T1 AC2) düğme hiç çizilmez. */
   onCreateRecord?: () => void;
 };
 
@@ -11,16 +11,18 @@ export default function MyRecordsEmptyState({ onCreateRecord }: Props) {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Henüz kaydın yok</Text>
-      <Text style={styles.description}>Divizyon’daki gününü ilk kaydınla anlatmaya başla.</Text>
-      <Pressable
-        onPress={onCreateRecord}
-        disabled={!onCreateRecord}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !onCreateRecord }}
-        style={({ pressed }) => [styles.button, pressed && styles.pressed, !onCreateRecord && styles.disabled]}
-      >
-        <Text style={styles.buttonText}>Kayıt oluştur</Text>
-      </Pressable>
+      {onCreateRecord ? (
+        <>
+          <Text style={styles.description}>Divizyon’daki gününü ilk kaydınla anlatmaya başla.</Text>
+          <Pressable
+            onPress={onCreateRecord}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+          >
+            <Text style={styles.buttonText}>Kayıt oluştur</Text>
+          </Pressable>
+        </>
+      ) : null}
     </View>
   );
 }
@@ -54,10 +56,6 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
-  },
-  // Form ekranı (10 · GNL-1.1-T2) bağlanana kadar buton pasif görünür.
-  disabled: {
-    opacity: 0.4,
   },
   buttonText: {
     color: '#fff',
