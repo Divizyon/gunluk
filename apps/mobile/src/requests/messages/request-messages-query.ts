@@ -21,6 +21,7 @@ export type RequestMessageRow = {
   sender_role: string;
   body: string;
   created_at: string;
+  edited_at: string | null;
 };
 
 type SenderRow = { id: string; name: string; surname: string };
@@ -28,13 +29,15 @@ type SenderRow = { id: string; name: string; surname: string };
 export type RequestMessage = {
   id: string;
   senderId: string;
-  // Veritabanındaki ham değer (owner, program_ekibi, ...); "Katkı" kararı buna bakar.
+  // Veritabanındaki ham değer (owner, program_ekibi, ...); ekrandaki rol adı (roleLabel) bundan üretilir.
   senderRole: string;
   // Ekranda görünen ad ve rol; okunamazsa "—".
   senderName: string;
   roleLabel: string;
   // ISO 8601 tarih metni (sunucunun yazdığı created_at)
   createdAt: string;
+  // Metin düzenlendiyse son düzenlenme anı (ISO 8601); hiç düzenlenmediyse null (GNL-2.11-T1).
+  editedAt: string | null;
   body: string;
   attachments: RequestAttachment[];
 };
@@ -46,18 +49,6 @@ export type RequestMessages = {
 };
 
 /**
- * Mesajda "Katkı" etiketi görünür mü? Gönderen talep sahibi değilse ve talebin sorumluları
- * (üstlenenler ve elle atanan kişi, RequestDetails.responsibleUserIds) arasında değilse evet.
- * Atanan grubun üyeliğine bakılmaz: group_members RLS'i yalnız kişinin kendi satırını açar.
- */
-export function isContribution(
-  message: Pick<RequestMessage, 'senderId' | 'senderRole'>,
-  responsibleUserIds: readonly string[],
-): boolean {
-  return message.senderRole !== 'owner' && !responsibleUserIds.includes(message.senderId);
-}
-
-/**
  * Talebin mesajlarını eskiden yeniye (created_at, eşitlikte id) getirir; her mesajın gönderen adını,
  * rolünü ve eklerini ekler. Ağ ya da veritabanı hatasında fırlatır; bölüm kendi hata durumunu gösterir.
  */
@@ -65,7 +56,7 @@ export async function fetchRequestMessages(requestId: string): Promise<RequestMe
   const { data: rows, error } = await supabase
     .schema('gunluk')
     .from('request_messages')
-    .select('id, sender_id, sender_role, body, created_at')
+    .select('id, sender_id, sender_role, body, created_at, edited_at')
     .eq('request_id', requestId)
     .order('created_at', { ascending: true })
     .order('id', { ascending: true })
@@ -119,6 +110,7 @@ export async function fetchRequestMessages(requestId: string): Promise<RequestMe
       senderName: sender ? `${sender.name} ${sender.surname}`.trim() : UNKNOWN_CLAIMER,
       roleLabel: senderRoleLabel(row.sender_role),
       createdAt: row.created_at,
+      editedAt: row.edited_at,
       body: row.body,
       attachments: attachments.filter((attachment) => attachment.messageId === row.id),
     };
