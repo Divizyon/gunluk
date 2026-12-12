@@ -3,7 +3,7 @@
 // bırakır; başka emoji seçince tepkisi değişir, aynı emojiye tekrar dokununca geri alınır (AC2).
 
 /** Kart ve detaydaki hızlı tepkiler. "+" (GNL-5.3-T3) bunların dışındaki emojiler içindir. */
-export const QUICK_REACTIONS = ['👍', '❤️', '🎉', '👏', '💡'] as const;
+export const QUICK_REACTIONS = ['👍', '❤️', '🎉', '👏', '✅', '❌'] as const;
 
 export type ReactionCount = { emoji: string; count: number };
 
