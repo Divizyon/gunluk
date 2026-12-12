@@ -2,6 +2,7 @@
 // (ortak.users, ortak.squads, ortak.squad_members; rolü kişinin kendi satırı).
 
 import { fullNameOf, shortNameOf } from '../lib/person-name';
+import { istanbulDateOf } from '../lib/istanbul-time';
 import { supabase } from '../lib/supabase';
 
 export type ProfileInfo = {
@@ -14,7 +15,46 @@ export type ProfileInfo = {
   squadName: string | null;
   /** "Ömer F." biçiminde squad'ın mentoru. */
   mentorName: string | null;
+  /** Kendi kayıtlarının sayısı; okunamazsa null (etiket gizlenir). */
+  entryCount: number | null;
+  /** Program başından bugüne kadar geçen program günü sayısı (Akış'taki "Gün N" ile aynı sayım); okunamazsa null. */
+  programDayCount: number | null;
+  /** Kendi taleplerinin sayısı; okunamazsa null. */
+  requestCount: number | null;
 };
+
+/** Sayı okunamazsa profil yine açılır: o etiket gizlenir, hata kaydedilir. */
+async function countOrNull(label: string, run: () => PromiseLike<number>): Promise<number | null> {
+  try {
+    return await run();
+  } catch (error) {
+    console.error(`Profil: ${label} okunamadı`, error);
+    return null;
+  }
+}
+
+async function countRows(table: 'entries' | 'requests', userId: string): Promise<number> {
+  const { count, error } = await supabase
+    .schema('gunluk')
+    .from(table)
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId);
+  if (error) throw error;
+  return count ?? 0;
+}
+
+/** Başlamış program günleri (kind = 'program_gunu', starts_at ≤ şimdi); aynı İstanbul gününe düşenler tek sayılır. */
+async function countProgramDays(): Promise<number> {
+  const { data, error } = await supabase
+    .schema('ortak')
+    .from('events')
+    .select('starts_at')
+    .eq('kind', 'program_gunu')
+    .lte('starts_at', new Date().toISOString())
+    .overrideTypes<{ starts_at: string }[], { merge: false }>();
+  if (error) throw error;
+  return new Set(data.map((row) => istanbulDateOf(row.starts_at))).size;
+}
 
 type UserRow = { name: string; surname: string };
 type RoleRow = { roles: { app_id: string; name: string } | null };
@@ -29,7 +69,11 @@ export async function fetchProfile(): Promise<ProfileInfo> {
 
   const ortak = () => supabase.schema('ortak');
 
-  const [userResult, rolesResult, squadResult] = await Promise.all([
+  const [entryCount, programDayCount, requestCount, [userResult, rolesResult, squadResult]] = await Promise.all([
+    countOrNull('kayıt sayısı', () => countRows('entries', me)),
+    countOrNull('program günü sayısı', countProgramDays),
+    countOrNull('talep sayısı', () => countRows('requests', me)),
+    Promise.all([
     ortak().from('users').select('name, surname').eq('id', me).maybeSingle<UserRow>(),
     ortak()
       .from('user_roles')
@@ -43,6 +87,7 @@ export async function fetchProfile(): Promise<ProfileInfo> {
       .eq('user_id', me)
       .is('left_on', null)
       .overrideTypes<SquadRow[], { merge: false }>(),
+    ]),
   ]);
   if (userResult.error) throw userResult.error;
   if (rolesResult.error) throw rolesResult.error;
@@ -75,5 +120,8 @@ export async function fetchProfile(): Promise<ProfileInfo> {
     roleName,
     squadName: squad?.squads?.name ?? null,
     mentorName,
+    entryCount,
+    programDayCount,
+    requestCount,
   };
 }
