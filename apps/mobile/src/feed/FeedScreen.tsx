@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RENK } from '../giris/tema';
@@ -23,7 +23,7 @@ import SkeletonCard from '../ui/SkeletonCard';
 import StatusMessage from '../ui/StatusMessage';
 import TabScene from '../ui/TabScene';
 import FeedCard from './FeedCard';
-import { fetchFeed, type FeedEntry, type FeedScope } from './feed-query';
+import { fetchFeed, type FeedCursor, type FeedEntry, type FeedScope } from './feed-query';
 
 type KindFilter = RecordKind | 'all';
 
@@ -67,21 +67,54 @@ export default function FeedScreen() {
   const [query, setQuery] = useState('');
 
   // Sonuç hangi kapsamın olduğunu da taşır; kapsam değişince eski listesi yenisi gelene dek gösterilmez.
-  const load = useCallback(async () => ({ scope, entries: await fetchFeed(scope), at: new Date().toISOString() }), [scope]);
+  const load = useCallback(async () => ({ scope, page: await fetchFeed(scope), at: new Date().toISOString() }), [scope]);
   const { data, failed, loading, refreshing, reload, refresh } = useAsyncData(load);
   useReloadOnFocus(reload);
 
-  const entries: FeedEntry[] | null = data && data.scope === scope ? data.entries : null;
+  // İlk sayfadan sonra gelen 20'şerli sayfalar. İlk sayfa (data) her yenilenişte yeni nesne olur; `base` eşleşmeyince
+  // eski ek sayfalar atılır, yani yenileme ve kapsam değişimi listeyi baştan kurar.
+  const [more, setMore] = useState<{
+    base: unknown;
+    entries: FeedEntry[];
+    cursor: FeedCursor | null;
+    loading: boolean;
+    failed: boolean;
+  } | null>(null);
+  const extra = more && more.base === data ? more : null;
+  const nextCursor = extra ? extra.cursor : (data?.page.nextCursor ?? null);
+  const loadingMore = extra?.loading ?? false;
+
+  const loadMore = useCallback(() => {
+    if (!data || data.scope !== scope || !nextCursor || loadingMore) return;
+    const base = data;
+    const known = extra?.entries ?? [];
+    setMore({ base, entries: known, cursor: nextCursor, loading: true, failed: false });
+    fetchFeed(scope, nextCursor).then(
+      (page) =>
+        setMore((current) => {
+          if (current?.base !== base) return current;
+          // Aynı kayıt iki kez görünmesin (sayfalar arasında yeni kayıt gelmiş olabilir).
+          const seen = new Set(current.entries.map((entry) => entry.id));
+          const fresh = page.entries.filter((entry) => !seen.has(entry.id));
+          return { base, entries: [...current.entries, ...fresh], cursor: page.nextCursor, loading: false, failed: false };
+        }),
+      (error: unknown) => {
+        console.error('Akışın devamı yüklenemedi', error);
+        setMore((current) => (current?.base === base ? { ...current, loading: false, failed: true } : current));
+      },
+    );
+  }, [data, scope, nextCursor, loadingMore, extra]);
 
   const visible = useMemo(() => {
-    if (!entries) return null;
+    if (!data || data.scope !== scope) return null;
+    const entries = [...data.page.entries, ...(extra?.entries ?? [])];
     const needle = normalize(query.trim());
     return entries.filter(
       (entry) =>
         (kind === 'all' || entry.kind === kind) &&
         (needle === '' || normalize(entry.body).includes(needle) || normalize(entry.authorName ?? '').includes(needle)),
     );
-  }, [entries, kind, query]);
+  }, [data, scope, extra, kind, query]);
 
   const filtering = kind !== 'all' || query.trim() !== '';
 
@@ -182,6 +215,19 @@ export default function FeedScreen() {
                 <StatusMessage testID="feed-empty" title={EMPTY_MESSAGES[scope].title} body={EMPTY_MESSAGES[scope].body} />
               )
             }
+            onEndReached={loadMore}
+            onEndReachedThreshold={0.5}
+            ListFooterComponent={
+              loadingMore ? (
+                <View testID="feed-loading-more" style={styles.footer}>
+                  <ActivityIndicator color={RENK.metin} />
+                </View>
+              ) : extra?.failed ? (
+                <Pressable testID="feed-more-retry" onPress={loadMore} accessibilityRole="button" style={styles.footer}>
+                  <Text style={styles.staleText}>Devamı yüklenemedi. Tekrar dene.</Text>
+                </Pressable>
+              ) : undefined
+            }
             contentContainerStyle={styles.listContent}
             keyboardShouldPersistTaps="handled"
             refreshControl={refreshControl}
@@ -225,6 +271,7 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: 16, gap: 12 },
   listContent: { paddingHorizontal: 16, paddingBottom: BOTTOM_BAR_SPACE, flexGrow: 1 },
   separator: { height: 12 },
+  footer: { minHeight: 56, alignItems: 'center', justifyContent: 'center', paddingVertical: 12 },
   centered: { flex: 1, justifyContent: 'center' },
   stale: { marginBottom: 12 },
   staleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
