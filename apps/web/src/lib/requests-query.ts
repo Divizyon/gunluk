@@ -265,8 +265,9 @@ async function fetchUserNames(userIds: string[]): Promise<Map<string, string>> {
 // ---------------------------------------------------------------------------------------------
 // 10 · GNL-3.6-T3 · Filtre seçenekleri
 //
-// Tür, durum ve grup seçenekleri tablolardan okunur, koda yazılmaz (kabul kriteri 2). Pasif tür ve gruplar da
-// listelenir: eski talepler onlara bağlı kalabilir (gruplar için helpers.sql'deki "pasif grup" tasarım tercihi).
+// Tür, durum ve grup seçenekleri tablolardan okunur, koda yazılmaz (kabul kriteri 2). Pasif türler listelenir:
+// eski talepler onlara bağlı kalabilir. Kapalı (is_active = false) gruplar filtreden gizlenir (GNL-8.1-T2); yalnız
+// adresteki filtre kapalı bir grubu gösteriyorsa o grup "(kapalı)" etiketiyle kalır, seçim "Tüm gruplar"a düşmesin.
 // Üç tablo da oturum açan herkese okunur (RLS "okur" politikaları).
 // ---------------------------------------------------------------------------------------------
 
@@ -278,7 +279,7 @@ export type RequestFilterOptions = {
   groups: FilterOption[];
 };
 
-export async function fetchRequestFilterOptions(): Promise<RequestFilterOptions> {
+export async function fetchRequestFilterOptions(selectedGroupId: string | null = null): Promise<RequestFilterOptions> {
   const supabase = await createClient();
 
   const [typesResult, statusesResult, groupsResult] = await Promise.all([
@@ -315,9 +316,8 @@ export async function fetchRequestFilterOptions(): Promise<RequestFilterOptions>
       label: t.is_active ? t.name : `${t.name} (pasif)`,
     })),
     statuses: (statusesResult.data ?? []).map((s) => ({ value: s.code, label: s.name })),
-    groups: (groupsResult.data ?? []).map((g) => ({
-      value: g.id,
-      label: g.is_active ? g.name : `${g.name} (pasif)`,
-    })),
+    groups: (groupsResult.data ?? [])
+      .filter((g) => g.is_active || g.id === selectedGroupId)
+      .map((g) => ({ value: g.id, label: g.is_active ? g.name : `${g.name} (kapalı)` })),
   };
 }
