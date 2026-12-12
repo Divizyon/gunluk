@@ -31,8 +31,17 @@ export type FeedEntry = {
   images: FeedImages;
 };
 
-/** Akışta bir seferde gösterilen en yeni kayıt sayısı (sayfalama ayrı iş). */
-export const FEED_LIMIT = 50;
+/** Akışın bir sayfasındaki kayıt sayısı (05 · GNL-5.1-T1: 20'şerli, imleçli yükleme). */
+export const FEED_PAGE_SIZE = 20;
+
+/** Bir sonraki sayfanın başladığı yer: son kaydın (created_at, id) çifti. Sıralama bu çifte göre en yeniden en eskiye. */
+export type FeedCursor = { createdAt: string; id: string };
+
+export type FeedPage = {
+  entries: FeedEntry[];
+  /** Devamı varsa sonraki sayfanın imleci; liste bittiyse null. */
+  nextCursor: FeedCursor | null;
+};
 
 type EntryRow = { id: string; user_id: string; created_at: string; kind: string; body: string };
 type UserRow = { id: string; name: string; surname: string };
@@ -83,7 +92,7 @@ async function fetchSquadmateIds(me: string): Promise<string[]> {
   return [...new Set(data.map((row) => row.user_id))];
 }
 
-export async function fetchFeed(scope: FeedScope): Promise<FeedEntry[]> {
+export async function fetchFeed(scope: FeedScope, cursor: FeedCursor | null = null): Promise<FeedPage> {
   const me = await currentUserId();
 
   let query = supabase.schema('gunluk').from('entries').select('id, user_id, created_at, kind, body');
@@ -91,17 +100,26 @@ export async function fetchFeed(scope: FeedScope): Promise<FeedEntry[]> {
     query = query.eq('user_id', me);
   } else if (scope === 'squad') {
     const squadmateIds = await fetchSquadmateIds(me);
-    if (squadmateIds.length === 0) return [];
+    if (squadmateIds.length === 0) return { entries: [], nextCursor: null };
     query = query.in('user_id', squadmateIds);
   }
 
-  const { data: rows, error } = await query
+  // İmleçten sonrası: daha eski kayıt, ya da aynı anda oluşmuş ve id'si küçük olan kayıt (iki kayıt aynı created_at'e sahip olabilir).
+  if (cursor) {
+    query = query.or(`created_at.lt.${cursor.createdAt},and(created_at.eq.${cursor.createdAt},id.lt.${cursor.id})`);
+  }
+
+  // Bir fazla istenir: fazlası geldiyse devamı var demektir (boş sayfa çekilmez).
+  const { data: fetched, error } = await query
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
-    .limit(FEED_LIMIT)
+    .limit(FEED_PAGE_SIZE + 1)
     .overrideTypes<EntryRow[], { merge: false }>();
   if (error) throw error;
-  if (rows.length === 0) return [];
+  const rows = fetched.slice(0, FEED_PAGE_SIZE);
+  const last = rows[rows.length - 1];
+  const nextCursor: FeedCursor | null = fetched.length > FEED_PAGE_SIZE && last ? { createdAt: last.created_at, id: last.id } : null;
+  if (rows.length === 0) return { entries: [], nextCursor: null };
 
   const authorIds = [...new Set(rows.map((row) => row.user_id))];
   const [usersResult, memberships, reactions, images] = await Promise.all([
@@ -151,5 +169,5 @@ export async function fetchFeed(scope: FeedScope): Promise<FeedEntry[]> {
       images: images.get(row.id) ?? NO_IMAGES,
     });
   }
-  return entries;
+  return { entries, nextCursor };
 }
