@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import EntryKindBadge from './EntryKindBadge';
 import OffProgramTag from './OffProgramTag';
@@ -37,6 +37,10 @@ type State =
 // Diğer story'ler bu ekrana ekleme yapar: sil.
 export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
   const [state, setState] = useState<State>({ status: 'loading' });
+  // Görsel kenarı piksel olarak hesaplanır: iki sütun, yan boşluklar ve aradaki boşluk düşülür. Yüzde genişlik +
+  // aspectRatio ile çerçeve içindeki görsel iOS'ta 0 yükseklik alıyor ve detayda görünmüyordu.
+  const { width: windowWidth } = useWindowDimensions();
+  const imageSize = (windowWidth - 2 * SCREEN_PADDING - IMAGE_GAP) / 2;
   // "Tekrar dene" bu sayacı artırır; yükleme effect'i yeniden çalışır.
   const [attempt, setAttempt] = useState(0);
   // Route her çizimde yeni fonksiyon verebilir; kayıt bu yüzden yeniden okunmasın diye son hâli ref'te tutulur.
@@ -127,12 +131,11 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
       {record.images.length > 0 ? (
         <View style={styles.images}>
           {record.images.map((image, i) => (
-            // Boyutu çerçeve belirler; görsel onu doldurur. Görselin kendi boyutu (ör. 1600 px) yerleşime
-            // girmez, kartı taşırmaz.
-            <View key={image.id} style={styles.imageFrame}>
+            // Çerçeve ve görsel aynı sabit kenarı alır; görselin kendi boyutu (ör. 1600 px) yerleşime girmez.
+            <View key={image.id} style={[styles.imageFrame, { width: imageSize, height: imageSize }]}>
               <Image
                 source={image.source}
-                style={StyleSheet.absoluteFill}
+                style={{ width: imageSize, height: imageSize }}
                 resizeMode="cover"
                 accessibilityLabel={`Görsel ${i + 1} / ${record.images.length}`}
               />
@@ -157,10 +160,14 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
   );
 }
 
+/** Ekranın yan boşluğu ve görseller arası boşluk (px); görsel kenarı bunlardan hesaplanır. */
+const SCREEN_PADDING = 16;
+const IMAGE_GAP = 8;
+
 const styles = StyleSheet.create({
   // Tasarım: 16 px kenar boşluğu, öğeler arası 14 px.
   content: {
-    paddingHorizontal: 16,
+    paddingHorizontal: SCREEN_PADDING,
     paddingTop: 4,
     paddingBottom: 32,
     gap: 14,
@@ -168,10 +175,8 @@ const styles = StyleSheet.create({
   secondary: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   body: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 24, color: RENK.metin },
-  images: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  images: { flexDirection: 'row', flexWrap: 'wrap', gap: IMAGE_GAP },
   imageFrame: {
-    width: '48.5%',
-    aspectRatio: 1,
     borderRadius: 18,
     overflow: 'hidden',
     backgroundColor: RENK.bgMuted,
