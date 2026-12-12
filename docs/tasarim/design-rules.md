@@ -10,7 +10,7 @@ Mobil uygulama için arayüz kuralları. Kaynak: Süeda'nın ilk tasarımı ve �
 ## 1. Temel ilkeler
 
 1. **Günlük önce gelir.** Uygulama Günlük ekranıyla açılır; alt barda ilk sekme Günlük'tür ve turuncuyla vurgulanır.
-2. **Her kayıt görsellidir.** Görselsiz kayıt kaydedilemez ve Günlük'te görünmez.
+2. **Görsel isteğe bağlıdır.** Kayda görsel eklemek zorunlu değildir; görselsiz kayıt da kaydedilir. (Tasarım panosunda görsel zorunlu gösteriliyordu; bu kural onun yerine geçer.)
 3. **Ana eylem sağ üsttedir.** Kayıt ekle, Kaydet, Talep oluştur, Talebi oluştur hep sağ üstte, turuncu cam düğmedir. Alt barda + düğmesi yoktur.
 4. **Seçim, açılan menüyle yapılır.** Tür, durum ve kişi seçimleri sıralı çip düğmeler yerine basınca açılan cam menüdür.
 5. **Liste ekranlarında arama + filtre bir arada.** Arama çubuğu solda, filtre düğmeleri sağda yuvarlak cam düğme.
@@ -147,7 +147,7 @@ color: #1F1300;
 | Arama odağı | Alan 1.025 büyür, büyüteç 1.15 ve -8° döner; temizle düğmesi 0'dan yaylanarak çıkar |
 | Ekran geçişi | Sağdan 18 px kayarak belirir. 380 ms |
 | Bildirim (toast) | Alttan yaylanarak çıkar, 2.6 sn kalır |
-| Hata titremesi | Görsel ekle kutusu yatayda ±6 px titrer, çerçevesi kırmızı olur. 500 ms |
+| Hata titremesi | Görsel zorunlu olmadığı için "görselsiz kaydedilemez" uyarısında kullanılmaz; gerekirse başka bir hata için ayrılır. Görsel ekle kutusu yatayda ±6 px titrer, çerçevesi kırmızı olur. 500 ms |
 
 "Hareketi azalt" açıksa bütün animasyonlar kapanır, menüler anında açılır.
 
@@ -205,7 +205,7 @@ color: #1F1300;
 |---|---|
 | Giriş | E-posta → 8 haneli kod. Şifre yok. |
 | **Günlük** (açılış) | Takvim (yalnız kendi kayıtların + program etkinlikleri), seçili günün etkinlikleri ve kayıtları, sağ üstte Kayıt ekle |
-| Yeni kayıt / Kaydı düzenle | Tür menüsü, metin (2.000), tarih (değiştirilemez), görseller (en az 1, en çok 10), sağ üstte Kaydet |
+| Yeni kayıt / Kaydı düzenle | Tür menüsü, metin (2.000), tarih (değiştirilemez), görseller (isteğe bağlı, en çok 10), sağ üstte Kaydet |
 | Akış | "Divizyon Günlüğü" başlığı, arama + tür + kimin, kayıt kartları |
 | Kayıt detayı | Metin, görseller, beğeni, yorumlar, altta yorum yaz; kendi kaydında Düzenle |
 | Taleplerim | Arama + tür + durum, talep kartları, sağ üstte Talep oluştur |
