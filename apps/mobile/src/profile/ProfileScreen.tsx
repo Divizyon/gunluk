@@ -32,6 +32,7 @@ export default function ProfileScreen() {
   const details = [
     [info?.roleName, info?.squadName].filter(Boolean).join(' · '),
     info?.mentorName ? `Mentor: ${info.mentorName}` : '',
+    info?.programName ?? '',
   ].filter((line) => line !== '');
 
   return (
