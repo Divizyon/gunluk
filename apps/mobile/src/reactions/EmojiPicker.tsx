@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, type TextInputInstance }
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RENK } from '../giris/tema';
+import { FONT } from '../theme/fonts';
 import { isSingleEmoji } from './emoji';
 
 type EmojiPickerProps = {
@@ -101,7 +102,7 @@ export default function EmojiPicker({ visible, onPick, onClose }: EmojiPickerPro
 const styles = StyleSheet.create({
   backdrop: { flex: 1, paddingHorizontal: 24, backgroundColor: 'rgba(33,33,33,0.45)' },
   sheet: { backgroundColor: RENK.zemin, borderRadius: 16, padding: 20, gap: 12 },
-  title: { fontSize: 18, lineHeight: 24, fontWeight: '700', color: RENK.metin },
+  title: { fontFamily: FONT.bold, fontSize: 18, lineHeight: 24, color: RENK.metin },
   hint: { fontSize: 14, lineHeight: 20, color: RENK.ikincil },
   input: {
     height: 64,
@@ -112,8 +113,8 @@ const styles = StyleSheet.create({
     color: RENK.metin,
   },
   inputError: { borderColor: RENK.hata },
-  error: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: RENK.hata },
+  error: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, color: RENK.hata },
   cancel: { height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 999 },
   pressed: { opacity: 0.7 },
-  cancelText: { fontSize: 15, fontWeight: '600', color: RENK.metin },
+  cancelText: { fontFamily: FONT.semibold, fontSize: 15, color: RENK.metin },
 });
