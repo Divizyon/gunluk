@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, View }
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RENK } from '../giris/tema';
+import { FONT } from '../theme/fonts';
 import { useAsyncData } from '../lib/use-async-data';
 import { fetchReactors, type Reactor } from './reactors-api';
 
@@ -111,19 +112,19 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: RENK.kenar },
-  title: { fontSize: 18, lineHeight: 24, fontWeight: '700', color: RENK.metin },
+  title: { fontFamily: FONT.bold, fontSize: 18, lineHeight: 24, color: RENK.metin },
   loading: { paddingVertical: 24 },
   message: { paddingVertical: 16, gap: 12 },
   empty: { fontSize: 15, lineHeight: 22, color: RENK.ikincil },
-  error: { fontSize: 15, lineHeight: 22, fontWeight: '600', color: RENK.hata },
+  error: { fontFamily: FONT.semibold, fontSize: 15, lineHeight: 22, color: RENK.hata },
   list: { flexGrow: 0 },
   row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   name: { flex: 1, fontSize: 15, lineHeight: 22, color: RENK.metin },
   emoji: { fontSize: 22, lineHeight: 28 },
   separator: { height: StyleSheet.hairlineWidth, backgroundColor: RENK.kenar },
   retry: { alignSelf: 'flex-start', height: 44, justifyContent: 'center' },
-  retryText: { fontSize: 15, fontWeight: '600', color: RENK.baglanti },
+  retryText: { fontFamily: FONT.semibold, fontSize: 15, color: RENK.baglanti },
   close: { height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 999 },
-  closeText: { fontSize: 15, fontWeight: '600', color: RENK.metin },
+  closeText: { fontFamily: FONT.semibold, fontSize: 15, color: RENK.metin },
   pressed: { opacity: 0.7 },
 });
