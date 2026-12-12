@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
+import { FONT } from '../theme/fonts';
 import EmojiPicker from './EmojiPicker';
 import { QUICK_REACTIONS, sortedCounts, type ReactionState } from './reaction-state';
 import { useEntryReactions } from './use-entry-reactions';
@@ -82,6 +83,7 @@ export default function ReactionBar({ entryId, viewerId, initial }: ReactionBarP
   );
 }
 
+// Yazı tipi: kalınlık fontWeight değil aile adıyla (DESIGN.md §4, theme/fonts.ts). Emoji sistem yazı tipinde kalır.
 // Dokunma alanı: 36 yükseklik + 4 hitSlop her yönde = 44 (dokunma tabanı).
 const styles = StyleSheet.create({
   wrapper: { gap: 6 },
@@ -102,9 +104,9 @@ const styles = StyleSheet.create({
   chipMine: { backgroundColor: RENK.yumusak, borderColor: RENK.vurgu },
   pressed: { opacity: 0.7 },
   emoji: { fontSize: 16, lineHeight: 20 },
-  count: { fontSize: 13, lineHeight: 16, fontWeight: '600', color: RENK.ikincil },
+  count: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 16, color: RENK.ikincil },
   countMine: { color: RENK.baglanti },
   add: { borderColor: RENK.borderStrong },
-  addText: { fontSize: 18, lineHeight: 20, fontWeight: '600', color: RENK.metin },
-  error: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: RENK.hata },
+  addText: { fontFamily: FONT.semibold, fontSize: 18, lineHeight: 20, color: RENK.metin },
+  error: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, color: RENK.hata },
 });
