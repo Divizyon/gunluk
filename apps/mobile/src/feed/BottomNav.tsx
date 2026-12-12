@@ -1,6 +1,6 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useEffect, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RENK } from '../giris/tema';
@@ -9,6 +9,7 @@ import { FONT } from '../theme/fonts';
 import GlassView from '../ui/glass/GlassView';
 import { BOTTOM_BAR_HEIGHT, BOTTOM_BAR_OFFSET } from '../ui/glass/layout';
 import Icon, { type IconName } from '../ui/Icon';
+import Text from '../ui/AppText';
 
 type NavItemData = { label: string; icon: IconName; routeName: string };
 
@@ -25,7 +26,7 @@ const PADDING = 6;
 
 /**
  * Alttan yüzen cam ana menü. Seçili sekmenin arkasındaki cam yeni sekmeye yaylanarak kayar (550 ms).
- * Günlük her zaman turuncudur: seçili değilken turuncu yazı ve ince turuncu çerçeve, seçiliyken turuncu cam.
+ * Seçili sekmenin arkasında turuncu cam durur ve sekme değişince kayar. Günlük seçili değilken de turuncu yazı ve ince turuncu çerçeveyle ayrışır.
  * Detay ve form ekranları sekmelerin üstünde açıldığı için alt bar onlarda görünmez.
  */
 export default function BottomNav({ state, emitter, navigateToTab }: BottomTabBarProps) {
@@ -37,7 +38,8 @@ export default function BottomNav({ state, emitter, navigateToTab }: BottomTabBa
     ITEMS.findIndex((item) => item.routeName === activeName),
   );
   const [innerWidth, setInnerWidth] = useState(0);
-  const itemWidth = innerWidth / ITEMS.length;
+  // Öğeler iç boşluğun içinde eşit bölünür; kayan cam da aynı genişlikte ve aynı başlangıçta olmalı.
+  const itemWidth = (innerWidth - PADDING * 2) / ITEMS.length;
   const [slide] = useState(() => new Animated.Value(activeIndex));
 
   useEffect(() => {
@@ -54,8 +56,6 @@ export default function BottomNav({ state, emitter, navigateToTab }: BottomTabBa
     const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
     if (routeName !== activeName && !event.defaultPrevented) navigateToTab(route.key);
   };
-
-  const onGunluk = activeIndex === 0;
 
   return (
     <View
@@ -84,13 +84,14 @@ export default function BottomNav({ state, emitter, navigateToTab }: BottomTabBa
                 },
               ]}
             >
-              <GlassView variant={onGunluk ? 'orange' : 'flat'} radius={(BOTTOM_BAR_HEIGHT - PADDING * 2) / 2} style={styles.fill} />
+              <GlassView variant="orange" radius={(BOTTOM_BAR_HEIGHT - PADDING * 2) / 2} style={styles.fill} />
             </Animated.View>
           ) : null}
           {ITEMS.map((item, index) => {
             const active = index === activeIndex;
             const gunluk = index === 0;
-            const color = gunluk && !active ? RENK.gunlukVurgu : active ? (gunluk ? RENK.turuncuUstu : RENK.metin) : RENK.pasifIkon;
+            // Seçili sekmenin arkasındaki turuncu cam nerede olduğunu gösterir; üstündeki yazı koyu (#1F1300).
+            const color = active ? RENK.turuncuUstu : gunluk ? RENK.gunlukVurgu : RENK.pasifIkon;
             return (
               <Pressable
                 key={item.routeName}

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -8,7 +8,6 @@ import {
   buildMonthCells,
   dateKey,
   defaultSelectedDay,
-  formatDayHeading,
   formatDayMonth,
   formatMonthTitle,
   monthOf,
@@ -24,15 +23,15 @@ import type { RecordSummary } from '../records/record-types';
 import { useToday } from '../records/use-today';
 import { FONT } from '../theme/fonts';
 import GlassButton from '../ui/glass/GlassButton';
-import GlassView from '../ui/glass/GlassView';
 import { BOTTOM_BAR_SPACE } from '../ui/glass/layout';
 import Icon from '../ui/Icon';
+import ScreenHeader from '../ui/ScreenHeader';
 import StatusMessage from '../ui/StatusMessage';
 import TabScene from '../ui/TabScene';
 import { fetchMonthRecords } from './month-records-query';
+import Text from '../ui/AppText';
 
 const CELL_HEIGHT = 46;
-const DAY_CIRCLE = 38;
 
 /**
  * GÜNLÜK (açılış ekranı, docs/tasarim/design-rules.md §8): takvimde yalnız kendi kayıtların ve program etkinlikleri;
@@ -82,31 +81,28 @@ export default function GunlukScreen() {
             <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={RENK.metin} colors={[RENK.metin]} />
           }
         >
-          <View style={styles.titleRow}>
-            <View style={styles.titleText}>
-              <Text style={styles.title} accessibilityRole="header">
-                Günlük
-              </Text>
-              <Text testID="calendar-month" style={styles.subtitle}>
-                {formatMonthTitle(month)}
-              </Text>
-            </View>
-            <GlassButton
-              testID="add-record-button"
-              label="Kayıt ekle"
-              accessibilityLabel="Kayıt ekle"
-              height={60}
-              onPress={() => router.push('/create-record')}
-              icon={
-                <View style={styles.plusBox}>
-                  <Icon name="plus" color={RENK.turuncuUstu} size={22} />
-                </View>
-              }
-              style={styles.addButton}
-            />
-          </View>
+          <ScreenHeader
+            title="Günlük"
+            subtitle={formatMonthTitle(month)}
+            subtitleTestID="calendar-month"
+            right={
+              <GlassButton
+                testID="add-record-button"
+                label="Kayıt ekle"
+                accessibilityLabel="Kayıt ekle"
+                height={60}
+                onPress={() => router.push('/create-record')}
+                icon={
+                  <View style={styles.plusBox}>
+                    <Icon name="plus" color={RENK.turuncuUstu} size={22} />
+                  </View>
+                }
+                style={styles.addButton}
+              />
+            }
+          />
 
-          <GlassView variant="flat" radius={18} style={styles.calendarCard}>
+          <View style={styles.calendarCard}>
             <View style={styles.monthRow}>
               <MonthButton label="Önceki ay" icon="chevron-left" onPress={() => goToMonth(-1)} />
               <Text style={styles.monthTitle}>{formatMonthTitle(month)}</Text>
@@ -132,6 +128,7 @@ export default function GunlukScreen() {
                       eventCount={eventsByDay.get(date)?.length ?? 0}
                       recordCount={recordsByDay.get(date)?.length ?? 0}
                       isToday={date === today}
+                      isPast={date < today}
                       isSelected={date === selected}
                       onPress={() => setSelected(date)}
                     />
@@ -139,12 +136,12 @@ export default function GunlukScreen() {
                 })}
               </View>
             ))}
-          </GlassView>
+          </View>
 
           <Legend />
 
           <Text style={styles.dayHeading} accessibilityRole="header">
-            {formatDayHeading(selected)}
+            {selected === today ? `${formatDayMonth(selected)} · Bugün` : formatDayMonth(selected)}
           </Text>
 
           {current === null && !loading && failed ? (
@@ -222,11 +219,14 @@ type DayCellProps = {
   eventCount: number;
   recordCount: number;
   isToday: boolean;
+  /** Bugünden önceki gün; içeriği olmayan gelecek günler soluk görünür. */
+  isPast: boolean;
   isSelected: boolean;
   onPress: () => void;
 };
 
-function DayCell({ day, date, eventCount, recordCount, isToday, isSelected, onPress }: DayCellProps) {
+function DayCell({ day, date, eventCount, recordCount, isToday, isPast, isSelected, onPress }: DayCellProps) {
+  const faded = !isPast && !isToday && eventCount === 0 && recordCount === 0;
   // Renk tek başına anlam taşımaz: bugün = halka + kalın yazı, seçili = dolgu, kayıt/etkinlik = nokta + ekran okuyucu etiketi.
   const label = [
     formatDayMonth(date),
@@ -245,12 +245,20 @@ function DayCell({ day, date, eventCount, recordCount, isToday, isSelected, onPr
       accessibilityState={{ selected: isSelected }}
       style={styles.cell}
     >
-      <View style={[styles.dayCircle, isSelected && styles.dayCircleSelected, isToday && styles.dayCircleToday]}>
-        <Text style={[styles.dayNumber, (isToday || isSelected) && styles.dayNumberStrong]}>{day}</Text>
-      </View>
-      <View style={styles.dots}>
-        {recordCount > 0 ? <View style={[styles.dot, { backgroundColor: RENK.turuncuKoyu }]} /> : null}
-        {eventCount > 0 ? <View style={[styles.dot, { backgroundColor: RENK.baglanti }]} /> : null}
+      {/* Kaydı olan gün şeftali zeminli; seçili gün siyah zemin + turuncu çerçeve; bugün çerçeveli. Etkinlik varsa kahverengi
+          nokta (seçiliyken beyaz) günün içinde, rakamın altında durur. */}
+      <View
+        style={[
+          styles.dayBox,
+          recordCount > 0 && styles.dayBoxRecord,
+          isToday && !isSelected && styles.dayBoxToday,
+          isSelected && styles.dayBoxSelected,
+        ]}
+      >
+        <Text style={[styles.dayNumber, faded && styles.dayNumberFaded, (isSelected || recordCount > 0) && styles.dayNumberStrong, isSelected && styles.dayNumberSelected]}>
+          {day}
+        </Text>
+        {eventCount > 0 ? <View style={[styles.dot, styles.dayDot, isSelected && styles.dotSelected]} /> : null}
       </View>
     </Pressable>
   );
@@ -260,12 +268,12 @@ function Legend() {
   return (
     <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View style={styles.legendItem}>
-        <View style={[styles.dot, { backgroundColor: RENK.turuncuKoyu }]} />
-        <Text style={styles.legendText}>Kaydın var</Text>
+        <View style={[styles.dot, { backgroundColor: RENK.baglanti }]} />
+        <Text style={styles.legendText}>Etkinlik</Text>
       </View>
       <View style={styles.legendItem}>
-        <View style={[styles.dot, { backgroundColor: RENK.baglanti }]} />
-        <Text style={styles.legendText}>Program etkinliği</Text>
+        <View style={styles.legendSwatch} />
+        <Text style={styles.legendText}>Kayıt var</Text>
       </View>
     </View>
   );
@@ -274,11 +282,10 @@ function Legend() {
 function EventCard({ event }: { event: CalendarEvent }) {
   return (
     <View style={styles.eventCard}>
-      <View style={styles.eventBar} />
-      <View style={styles.eventText}>
-        <Text style={styles.eventTime}>{event.timeRange}</Text>
-        <Text style={styles.eventTitle}>{event.title}</Text>
+      <View style={styles.eventIcon}>
+        <Icon name="calendar" color={RENK.baglanti} size={18} />
       </View>
+      <Text style={styles.eventText}>{`${event.timeRange} · ${event.title}`}</Text>
     </View>
   );
 }
@@ -287,10 +294,6 @@ function EventCard({ event }: { event: CalendarEvent }) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: BOTTOM_BAR_SPACE, gap: 14 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  titleText: { flex: 1, minWidth: 0 },
-  title: { fontFamily: FONT.bold, fontSize: 28, lineHeight: 32, letterSpacing: -0.56, color: RENK.metin },
-  subtitle: { marginTop: 4, fontFamily: FONT.semibold, fontSize: 13, lineHeight: 16, color: RENK.ikincil },
   addButton: { flexShrink: 0 },
   plusBox: {
     width: 44,
@@ -301,7 +304,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.45)',
   },
-  calendarCard: { paddingTop: 10, paddingHorizontal: 8, paddingBottom: 6 },
+  calendarCard: {
+    backgroundColor: RENK.yuzey,
+    borderRadius: 22,
+    paddingTop: 10,
+    paddingHorizontal: 8,
+    paddingBottom: 10,
+    shadowColor: '#1E2228',
+    shadowOpacity: 0.07,
+    shadowRadius: 17,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 1,
+  },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 6 },
   monthButton: { width: 44 },
   monthTitle: { fontFamily: FONT.bold, fontSize: 16, lineHeight: 22, color: RENK.metin },
@@ -316,23 +330,28 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   cell: { flex: 1, height: CELL_HEIGHT, alignItems: 'center' },
-  dayCircle: {
-    width: DAY_CIRCLE,
-    height: DAY_CIRCLE,
-    borderRadius: DAY_CIRCLE / 2,
+  dayBox: {
+    width: 42,
+    height: 44,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderColor: 'transparent',
   },
-  dayCircleSelected: { backgroundColor: RENK.yumusak, borderColor: RENK.turuncuKoyu },
-  dayCircleToday: { borderColor: RENK.metin },
-  dayNumber: { fontFamily: FONT.medium, fontSize: 15, lineHeight: 20, color: RENK.metin },
+  dayBoxRecord: { backgroundColor: RENK.yumusak },
+  dayBoxToday: { borderColor: RENK.metin },
+  dayBoxSelected: { backgroundColor: RENK.metin, borderColor: RENK.turuncuKoyu },
+  dayNumber: { fontFamily: FONT.medium, fontSize: 16, lineHeight: 20, color: RENK.metin },
+  dayNumberFaded: { color: '#B8BDC9' },
   dayNumberStrong: { fontFamily: FONT.bold },
-  dots: { position: 'absolute', bottom: 3, flexDirection: 'row', gap: 3 },
-  dot: { width: 6, height: 6, borderRadius: 3 },
+  dayNumberSelected: { color: '#FFFFFF' },
+  dot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: RENK.baglanti },
+  dayDot: { position: 'absolute', bottom: 4 },
+  dotSelected: { backgroundColor: '#FFFFFF' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 8, paddingHorizontal: 4 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendSwatch: { width: 14, height: 14, borderRadius: 5, backgroundColor: RENK.yumusak },
   legendText: { fontFamily: FONT.regular, fontSize: 12, lineHeight: 16, color: RENK.ikincil },
   dayHeading: { marginTop: 2, fontFamily: FONT.semibold, fontSize: 17, lineHeight: 24, color: RENK.metin },
   loading: { paddingVertical: 24 },
@@ -340,21 +359,17 @@ const styles = StyleSheet.create({
   list: { gap: 12 },
   eventCard: {
     flexDirection: 'row',
-    alignItems: 'stretch',
+    alignItems: 'center',
     gap: 14,
     backgroundColor: RENK.yuzey,
     borderRadius: 18,
-    paddingVertical: 14,
-    paddingLeft: 16,
-    paddingRight: 12,
+    padding: 14,
     shadowColor: '#1E2228',
     shadowOpacity: 0.07,
     shadowRadius: 17,
     shadowOffset: { width: 0, height: 5 },
     elevation: 1,
   },
-  eventBar: { width: 4, borderRadius: 2, backgroundColor: RENK.baglanti },
-  eventText: { flex: 1, minWidth: 0, gap: 6 },
-  eventTime: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
-  eventTitle: { fontFamily: FONT.bold, fontSize: 16, lineHeight: 22, color: RENK.metin },
+  eventIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: RENK.yumusak },
+  eventText: { flex: 1, minWidth: 0, fontFamily: FONT.semibold, fontSize: 16, lineHeight: 22, color: RENK.metin },
 });
