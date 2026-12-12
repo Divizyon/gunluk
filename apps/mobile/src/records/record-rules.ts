@@ -24,7 +24,7 @@ export function hasContent(body: string): boolean {
   return /\S/.test(body);
 }
 
-/** "Kaydet" butonu yalnızca tür seçiliyse (GNL-1.3-T2 · AC2), metin doluysa ve sınırı aşmıyorsa aktiftir. */
+/** "Kaydet" butonu yalnızca tür seçiliyse (GNL-1.3-T2 · AC2), metin doluysa ve sınırı aşmıyorsa aktiftir. Görsel isteğe bağlıdır. */
 export function canSave(body: string, kind: RecordKind | null): boolean {
   return kind !== null && hasContent(body) && body.length <= BODY_MAX_LENGTH;
 }

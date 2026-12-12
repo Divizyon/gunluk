@@ -1,21 +1,13 @@
-import { useEffect, useState } from 'react';
-import {
-  Keyboard,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { useState } from 'react';
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { uuid } from 'expo-modules-core';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AnaButon, UyariKutusu } from '../giris/GirisBilesenleri';
+import { UyariKutusu } from '../giris/GirisBilesenleri';
 import EntryImagesField from '../entry-images/EntryImagesField';
 import { useEntryImageUploads, type ExistingEntryImage } from '../entry-images/use-entry-image-uploads';
 import { RENK } from '../giris/tema';
 import EntryKindSelector from './EntryKindSelector';
+import RecordHeader from './RecordHeader';
 import { formatToday } from './record-date';
 import { kindHint } from './record-hints';
 import type { RecordKind } from './record-types';
@@ -31,6 +23,8 @@ import {
 import { useToday } from './use-today';
 
 type RecordFormProps = {
+  /** Üstteki başlık: "Yeni kayıt" ya da "Kaydı düzenle". Kaydet düğmesi başlığın sağındadır. */
+  title: string;
   /**
    * Kaydı yazar ve sonucu döner (22 · GNL-1.1-T3). Başarıda ekranı kapatmak çağıranın işidir; hatada metin ve tür
    * formda kalır, "Tekrar dene" aynı kaydı yeniden gönderir.
@@ -66,7 +60,7 @@ type SaveState =
   | { phase: 'saved' }
   | { phase: 'failed'; failure: SaveFailure };
 
-export default function RecordForm({ onSave, initial }: RecordFormProps) {
+export default function RecordForm({ title, onSave, initial }: RecordFormProps) {
   // Tür ve metin ayrı durumlardır: tür değişince yazılan metin korunur (GNL-1.3-T2 · AC4).
   const [kind, setKind] = useState<RecordKind | null>(initial?.kind ?? null);
   const [body, setBody] = useState(initial?.body ?? '');
@@ -77,7 +71,7 @@ export default function RecordForm({ onSave, initial }: RecordFormProps) {
   // Düzenlemede kimlik kaydın kendisidir: yeni görseller aynı klasöre yüklenir.
   const [entryId] = useState(() => initial?.id ?? uuid.v4());
   const uploads = useEntryImageUploads(entryId, initial?.images);
-  // Tür seçilmeden ve yükleme sürerken "Kaydet" bekler; görsel isteğe bağlıdır.
+  // Tür seçilmeden, metin boşken ve yükleme sürerken "Kaydet" bekler; görsel isteğe bağlıdır.
   const saveDisabled = !canSave(body, kind) || uploads.pending;
   const busy = save.phase === 'saving' || save.phase === 'saved';
   const todayLabel = formatToday(useToday());
@@ -86,28 +80,9 @@ export default function RecordForm({ onSave, initial }: RecordFormProps) {
   // Değer değil placeholder olduğu için yazmaya başlayınca kaybolur (AC2) ve kayda girmez (AC3); tür değişince
   // cümle de değişir (AC4). Cümleler PO onaylı, record-hints.ts'te (39 · GNL-1.4-T1). Tür seçilmemişse ipucu yok.
   const placeholder = kind === null ? '' : kindHint(kind);
-  const insets = useSafeAreaInsets();
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   // Alan odaklıyken ya da doluyken 2 px koyu kenarlık, boşken 1 px belirgin kenarlık (tasarım sistemi §5.2).
   const emphasized = focused || body.length > 0;
-
-  // Klavye yüksekliğini kendimiz okuruz (KeyboardAvoidingView konum hesabı bu ekranda şaştı).
-  // Ekran alt kenara kadar uzandığı için Kaydet butonu klavyenin hemen üstüne bu yükseklikle oturur.
-  // Android'de pencere klavyeyle zaten yeniden boyutlanır; orada ek boşluk verilmez.
-  useEffect(() => {
-    if (Platform.OS !== 'ios') return;
-    const showSub = Keyboard.addListener('keyboardWillShow', (event) =>
-      setKeyboardHeight(event.endCoordinates.height),
-    );
-    const hideSub = Keyboard.addListener('keyboardWillHide', () => setKeyboardHeight(0));
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, []);
-
-  const footerBottom = keyboardHeight > 0 ? keyboardHeight + 16 : insets.bottom + 16;
 
   // Kaydet ve Tekrar dene aynı işi yapar: o anki tür ve metni gönderir. İş sürerken ikinci dokunuş yok sayılır.
   const submit = async () => {
@@ -136,7 +111,33 @@ export default function RecordForm({ onSave, initial }: RecordFormProps) {
 
   return (
     <View style={styles.root}>
+      {/* "Kaydet" formun en üstünde, başlığın sağında (10 · GNL-1.1-T2 · AC2). */}
+      <RecordHeader
+        title={title}
+        right={
+          <Pressable
+            testID="save-button"
+            onPress={() => void submit()}
+            disabled={saveDisabled || busy}
+            accessibilityRole="button"
+            accessibilityLabel={buttonLabel}
+            accessibilityState={{ disabled: saveDisabled || busy, busy }}
+            style={({ pressed }) => [
+              styles.saveButton,
+              saveDisabled && !busy && styles.saveButtonDisabled,
+              pressed && styles.saveButtonPressed,
+            ]}
+          >
+            <Text style={styles.saveButtonText}>{buttonLabel}</Text>
+          </Pressable>
+        }
+      />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {save.phase === 'failed' ? (
+          <View testID="save-error">
+            <UyariKutusu>{FAILURE_MESSAGES[save.failure]}</UyariKutusu>
+          </View>
+        ) : null}
         {/* Bölümler arası 24: içerik aralığı (8) + 16. */}
         <View style={styles.kindSection}>
           <EntryKindSelector value={kind} onChange={setKind} />
@@ -183,14 +184,6 @@ export default function RecordForm({ onSave, initial }: RecordFormProps) {
         <EntryImagesField uploads={uploads} />
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: footerBottom }]}>
-        {save.phase === 'failed' ? (
-          <View testID="save-error">
-            <UyariKutusu>{FAILURE_MESSAGES[save.failure]}</UyariKutusu>
-          </View>
-        ) : null}
-        <AnaButon baslik={buttonLabel} pasif={saveDisabled} mesgul={busy} onPress={() => void submit()} />
-      </View>
     </View>
   );
 }
@@ -257,10 +250,17 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: RENK.metin,
   },
-  footer: {
-    paddingHorizontal: 24,
-    paddingTop: 16,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: RENK.kenar,
+  // Dokunma alanı en az 44 px, tam yuvarlak (tasarım kuralları §4, §7).
+  saveButton: {
+    minWidth: 88,
+    height: 44,
+    paddingHorizontal: 20,
+    borderRadius: 999,
+    backgroundColor: RENK.vurgu,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  saveButtonDisabled: { opacity: 0.45 },
+  saveButtonPressed: { opacity: 0.8 },
+  saveButtonText: { fontSize: 15, fontWeight: '700', color: RENK.metin },
 });

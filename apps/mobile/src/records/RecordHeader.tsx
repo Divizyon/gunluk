@@ -1,10 +1,13 @@
 import { router } from 'expo-router';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
 
 type RecordHeaderProps = {
   title: string;
+  /** Başlığın sağındaki ana eylem (ör. Kaydet). */
+  right?: ReactNode;
 };
 
 /**
@@ -13,7 +16,7 @@ type RecordHeaderProps = {
  * ve içerik başlığın altında kalmaz. Kayıtlarım'daki ScreenHeader ile aynı işi yapar; o `dev`'e girince
  * biri seçilir. X şimdilik `router.back()` ile kapatır; kaydedilmemiş metin onayı ayrı kararla eklenecek.
  */
-export default function RecordHeader({ title }: RecordHeaderProps) {
+export default function RecordHeader({ title, right }: RecordHeaderProps) {
   return (
     <View style={styles.row}>
       <Pressable
@@ -30,6 +33,7 @@ export default function RecordHeader({ title }: RecordHeaderProps) {
       <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
         {title}
       </Text>
+      {right}
     </View>
   );
 }
@@ -41,6 +45,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 12,
     paddingTop: 4,
+    paddingBottom: 8,
   },
   // Dokunma alanı 44 × 44; görünen daire 40 (tasarım sistemi §7).
   touchArea: {

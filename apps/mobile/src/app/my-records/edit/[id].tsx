@@ -114,8 +114,9 @@ export default function EditRecordScreen() {
   }
 
   return (
-    <Frame>
+    <Frame withHeader={false}>
       <RecordForm
+        title="Kaydı düzenle"
         initial={{
           id: record.id,
           kind: record.kind,
@@ -135,10 +136,11 @@ export default function EditRecordScreen() {
 }
 
 // Native başlık kapalı; yeni kayıt ekranındaki gibi kapat (X) düğmeli başlık.
-function Frame({ children }: { children: ReactNode }) {
+// Form kendi başlığını (Kaydet düğmesiyle) çizer; Frame yalnız yükleme ve hata durumlarında başlık ekler.
+function Frame({ children, withHeader = true }: { children: ReactNode; withHeader?: boolean }) {
   return (
     <SafeAreaView style={styles.frame} edges={['top']}>
-      <RecordHeader title="Kaydı düzenle" />
+      {withHeader ? <RecordHeader title="Kaydı düzenle" /> : null}
       {children}
     </SafeAreaView>
   );

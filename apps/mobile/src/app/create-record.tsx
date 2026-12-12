@@ -28,11 +28,12 @@ async function handleSave(record: Parameters<typeof saveEntry>[0]): Promise<Save
   return result;
 }
 
-// Native başlık kapalı; kapat (X) düğmeli kendi başlığımızı çiziyoruz (üst güvenli alan bir kez uygulanır; alt boşluğu RecordForm yönetir).
-function Frame({ children }: { children: ReactNode }) {
+// Native başlık kapalı; kapat (X) düğmeli kendi başlığımızı çiziyoruz (üst güvenli alan bir kez uygulanır).
+// Form kendi başlığını (Kaydet düğmesiyle) çizer; Frame yalnız izin kontrolü ve hata durumlarında başlık ekler.
+function Frame({ children, withHeader = true }: { children: ReactNode; withHeader?: boolean }) {
   return (
     <SafeAreaView style={styles.frame} edges={['top']}>
-      <RecordHeader title="Yeni kayıt" />
+      {withHeader ? <RecordHeader title="Yeni kayıt" /> : null}
       {children}
     </SafeAreaView>
   );
@@ -94,8 +95,8 @@ export default function CreateRecordScreen() {
   }
 
   return (
-    <Frame>
-      <RecordForm onSave={handleSave} />
+    <Frame withHeader={false}>
+      <RecordForm title="Yeni kayıt" onSave={handleSave} />
     </Frame>
   );
 }
