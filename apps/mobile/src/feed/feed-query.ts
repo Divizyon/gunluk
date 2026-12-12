@@ -8,6 +8,7 @@ import { supabase } from '../lib/supabase';
 import { EMPTY_REACTIONS, type ReactionState } from '../reactions/reaction-state';
 import { fetchReactions } from '../reactions/reactions-api';
 import { RECORD_KINDS, type RecordKind } from '../records/record-types';
+import { fetchFeedImages, NO_IMAGES, type FeedImages } from './feed-images';
 
 export type FeedScope = 'all' | 'squad' | 'mine';
 
@@ -26,6 +27,8 @@ export type FeedEntry = {
   viewerId: string;
   /** Kaydın tepkileri (07 · GNL-5.3-T2); akışın sayfası için tek istekle gelir. */
   reactions: ReactionState;
+  /** İlk görselin küçük hali ve görsel sayısı (02 · GNL-5.1-T2); görselsiz kayıtta sayı 0. */
+  images: FeedImages;
 };
 
 /** Akışta bir seferde gösterilen en yeni kayıt sayısı (sayfalama ayrı iş). */
@@ -101,7 +104,7 @@ export async function fetchFeed(scope: FeedScope): Promise<FeedEntry[]> {
   if (rows.length === 0) return [];
 
   const authorIds = [...new Set(rows.map((row) => row.user_id))];
-  const [usersResult, memberships, reactions] = await Promise.all([
+  const [usersResult, memberships, reactions, images] = await Promise.all([
     supabase
       .schema('ortak')
       .from('users')
@@ -113,6 +116,7 @@ export async function fetchFeed(scope: FeedScope): Promise<FeedEntry[]> {
       rows.map((row) => row.id),
       me,
     ),
+    fetchFeedImages(rows.map((row) => row.id)),
   ]);
   if (usersResult.error) throw usersResult.error;
 
@@ -144,6 +148,7 @@ export async function fetchFeed(scope: FeedScope): Promise<FeedEntry[]> {
       isMine: row.user_id === me,
       viewerId: me,
       reactions: reactions.get(row.id) ?? EMPTY_REACTIONS,
+      images: images.get(row.id) ?? NO_IMAGES,
     });
   }
   return entries;
