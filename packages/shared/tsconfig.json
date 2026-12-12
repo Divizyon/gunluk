@@ -1,0 +1,4 @@
+{
+  "extends": "@gunluk/config/tsconfig.base.json",
+  "include": ["src"]
+}

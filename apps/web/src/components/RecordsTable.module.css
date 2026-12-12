@@ -1,0 +1,67 @@
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.table th,
+.table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid #e5e5e5;
+  vertical-align: top;
+}
+
+.table th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table td:not(.body) {
+  white-space: nowrap;
+}
+
+.body {
+  width: 100%;
+  /* Dar ekranda metin sütunu birkaç harfe sıkışmasın; tablo genişler, kutu kaydırılır. */
+  min-width: 16rem;
+  overflow-wrap: anywhere;
+}
+
+/* Satırın tamamı tıklanır: metin bağlantısı (rowLink) satırı kaplayan görünmez bir katman açar. */
+.row {
+  position: relative;
+}
+
+.row:hover {
+  background: #f9fafb;
+}
+
+.rowLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.rowLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.rowLink:focus-visible {
+  outline: none;
+}
+
+.row:has(.rowLink:focus-visible) {
+  outline: 2px solid #1c1f24;
+  outline-offset: -2px;
+}
+
+/* Detay paneli açık olan kayıt. */
+.selected {
+  background: #f3f4f6;
+}

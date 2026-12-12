@@ -1,0 +1,103 @@
+// 10 · GNL-3.6-T3 · Talep kutusu filtreleri (AC3): tür, durum, atanan grup ve tarih aralığı.
+//
+// Filtreler adreste durur (?type=&status=&group=&from=&to=); sayfa yenilenince ya da bağlantı paylaşılınca kaybolmaz.
+// Sekmelerle birlikte çalışır: sekme (?tab=) ile filtreler "ve" ile birleşir, sekme değişince filtreler korunur.
+// Bu dosya yalnız adresle filtre arasındaki dönüşümü yapar; sunucuda ve tarayıcıda kullanılabilir.
+//
+// Program filtresi ertelendi (PO kararı, 8 Aralık): talebin program bilgisi henüz kaydedilmiyor
+// (gunluk.requests.program_id "AÇIK", bağlı tablo yok, şu an her talepte boş). Program alanı gelince ayrı task'ta eklenir.
+
+export type RequestFilters = {
+  /** gunluk.request_types.id; null: tüm türler. */
+  typeId: string | null;
+  /** gunluk.request_statuses.code; null: tüm durumlar. */
+  status: string | null;
+  /** gunluk.groups.id; null: tüm gruplar. */
+  groupId: string | null;
+  /** Oluşturulma tarihi, YYYY-MM-DD (İstanbul günü); null: alt sınır yok. */
+  from: string | null;
+  /** Oluşturulma tarihi, YYYY-MM-DD (İstanbul günü, dahil); null: üst sınır yok. */
+  to: string | null;
+};
+
+export const NO_FILTERS: RequestFilters = { typeId: null, status: null, groupId: null, from: null, to: null };
+
+type SearchParamValue = string | string[] | undefined;
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const STATUS_PATTERN = /^[a-z_]{1,40}$/;
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function first(value: SearchParamValue): string | null {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw === undefined || raw === "" ? null : raw;
+}
+
+/** Gerçek bir takvim günü mü (ör. 2026-02-30 değil)? */
+function isValidDate(value: string): boolean {
+  if (!DATE_PATTERN.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+/**
+ * Adresteki filtreleri okur. Bozuk değer (elle değiştirilmiş adres) yok sayılır, veritabanına gönderilmez:
+ * böylece "geçersiz uuid" gibi bir hata sayfayı düşürmez.
+ */
+export function parseRequestFilters(params: Record<string, SearchParamValue>): RequestFilters {
+  const typeId = first(params.type);
+  const status = first(params.status);
+  const groupId = first(params.group);
+  const from = first(params.from);
+  const to = first(params.to);
+
+  return {
+    typeId: typeId !== null && UUID_PATTERN.test(typeId) ? typeId : null,
+    status: status !== null && STATUS_PATTERN.test(status) ? status : null,
+    groupId: groupId !== null && UUID_PATTERN.test(groupId) ? groupId : null,
+    from: from !== null && isValidDate(from) ? from : null,
+    to: to !== null && isValidDate(to) ? to : null,
+  };
+}
+
+/** Filtreleri adres parametrelerine yazar; boş filtre adrese girmez. */
+export function writeRequestFilters(params: URLSearchParams, filters: RequestFilters): URLSearchParams {
+  if (filters.typeId) params.set("type", filters.typeId);
+  if (filters.status) params.set("status", filters.status);
+  if (filters.groupId) params.set("group", filters.groupId);
+  if (filters.from) params.set("from", filters.from);
+  if (filters.to) params.set("to", filters.to);
+  return params;
+}
+
+export function hasAnyFilter(filters: RequestFilters): boolean {
+  return Object.values(filters).some((value) => value !== null);
+}
+
+/**
+ * İstanbul gününün başlangıcı, veritabanının anlayacağı biçimde. Türkiye 2016'dan beri yaz saati uygulamıyor,
+ * fark her zaman +03:00.
+ */
+function istanbulDayStart(date: string): string {
+  return `${date}T00:00:00+03:00`;
+}
+
+function nextDay(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Tarih aralığının created_at sınırları: başlangıç gününün 00:00'ı (dahil) ve bitiş gününden sonraki günün 00:00'ı
+ * (hariç). Böylece bitiş günü bütünüyle aralığa girer.
+ */
+export function createdAtBounds(filters: Pick<RequestFilters, "from" | "to">): {
+  gte: string | null;
+  lt: string | null;
+} {
+  return {
+    gte: filters.from ? istanbulDayStart(filters.from) : null,
+    lt: filters.to ? istanbulDayStart(nextDay(filters.to)) : null,
+  };
+}

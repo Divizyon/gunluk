@@ -1,0 +1,104 @@
+/* Katılım tablosunun yanında açılan katılımcı kayıt geçmişi paneli. */
+.panel {
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  padding: 16px;
+  font-size: 14px;
+  text-align: left;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.close {
+  flex-shrink: 0;
+  color: inherit;
+}
+
+.summary {
+  margin: 4px 0 16px;
+  color: #5c6370;
+}
+
+.notice {
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #fff4e0;
+}
+
+.empty {
+  margin: 0;
+  color: #5c6370;
+}
+
+.days,
+.entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.days > li + li {
+  margin-top: 16px;
+}
+
+.day {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.entry {
+  border-top: 1px solid #e5e5e5;
+}
+
+/* Kaydın tamamı tıklanır; detay paneli ?entry ile açılır. */
+.entryLink {
+  display: block;
+  margin: 0 -8px;
+  padding: 8px;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.entryLink:hover {
+  background: #f3f4f6;
+}
+
+.entryLink:focus-visible {
+  outline: 2px solid #1c1f24;
+  outline-offset: -2px;
+}
+
+.selected {
+  background: #f3f4f6;
+}
+
+.meta {
+  display: flex;
+  gap: 8px;
+  color: #5c6370;
+}
+
+.kind {
+  font-weight: 600;
+  color: #1c1f24;
+}
+
+.body {
+  margin: 4px 0 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}

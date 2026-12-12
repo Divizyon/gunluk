@@ -1,0 +1,30 @@
+# =============================================================================
+# .gitattributes — Git'in dosyaları nasıl saklayacağı
+# Windows (CRLF) ve macOS/Linux (LF) farkı yüzünden gereksiz diff
+# çıkmasın diye tüm metin dosyaları repoda LF ile tutulur.
+# =============================================================================
+
+# Git metin dosyalarını kendisi tanısın, hepsini LF satır sonuyla saklasın.
+* text=auto eol=lf
+
+# Binary dosyalar: satır sonu dönüşümü yapılmaz, diff'te metin gibi gösterilmez.
+# Görseller
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.icns binary
+# Fontlar
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+# Ses / video
+*.mp3 binary
+*.mp4 binary
+*.mov binary
+# Arşiv ve belge
+*.zip binary
+*.pdf binary

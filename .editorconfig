@@ -1,0 +1,21 @@
+# =============================================================================
+# .editorconfig — Tüm editörlerde aynı biçim kuralları
+# VS Code, Cursor, WebStorm vb. bu dosyayı okur (VS Code için
+# "EditorConfig" eklentisi gerekir). Ayrıntı: https://editorconfig.org
+# =============================================================================
+
+# Üst klasörlerde başka .editorconfig aranmasın; kurallar burada biter.
+root = true
+
+# Tüm dosyalar için varsayılan
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Markdown'da satır sonundaki iki boşluk "satır kır" anlamına gelir; silinmesin.
+[*.md]
+trim_trailing_whitespace = false

@@ -1,0 +1,54 @@
+name: Hata bildirimi
+description: Çalışmayan ya da beklenenden farklı çalışan bir şeyi kaydet
+title: "Hata: "
+labels: ["hata"]
+body:
+  - type: input
+    id: clickup
+    attributes:
+      label: ClickUp bağlantısı
+      description: Varsa ilgili task ya da story bağlantısı
+      placeholder: https://app.clickup.com/t/...
+    validations:
+      required: false
+  - type: textarea
+    id: adimlar
+    attributes:
+      label: Adımlar
+      description: Hatayı görmek için hangi adımları izledin?
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: beklenen
+    attributes:
+      label: Beklenen sonuç
+    validations:
+      required: true
+  - type: textarea
+    id: gerceklesen
+    attributes:
+      label: Gerçekleşen sonuç
+    validations:
+      required: true
+  - type: dropdown
+    id: ortam
+    attributes:
+      label: Ortam
+      options:
+        - Yerel
+        - PR önizlemesi
+        - Test (dev)
+        - Demo (main)
+    validations:
+      required: true
+  - type: textarea
+    id: ekran
+    attributes:
+      label: Ekran görüntüsü ya da log
+      description: Gizli bilgi, anahtar ya da gerçek kişi verisi paylaşma.
+    validations:
+      required: false

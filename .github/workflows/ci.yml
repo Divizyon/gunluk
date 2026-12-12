@@ -1,0 +1,54 @@
+# Her PR'da kodu kontrol eder: lint, tip kontrolü, build, test.
+# Biri kırmızı olursa PR birleştirilemez (dev ve main ruleset'lerinde zorunlu kontrol).
+
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+
+# Workflow'un GitHub'a erişimi: sadece kodu okuyabilir, hiçbir şey yazamaz.
+permissions:
+  contents: read
+
+# Aynı PR'a yeni push gelirse eski çalışmayı iptal et, sırada beklemesin.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: CI
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - name: Kodu indir
+        uses: actions/checkout@v4
+
+      - name: Node kur (.nvmrc'deki sürüm)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Paketleri kur
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tip kontrolü
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+        # Gerçek anahtar CI'a girmez. Build ortam değişkeni isterse buraya sahte public değer konur:
+        # env:
+        #   NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+        #   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+
+      - name: Test
+        run: npm run test

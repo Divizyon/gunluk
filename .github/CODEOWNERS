@@ -1,0 +1,6 @@
+# Her PR'da Tech Lead'ler otomatik reviewer olarak eklenir.
+# Kullanıcıların repoda en az yazma (write) yetkisi olmalı, yoksa kural çalışmaz.
+
+* @ahmetdemirci4224 @ahmetunsal
+
+# Veritabanı şeması bu repoda değil, divizyon-veri reposunda tutulur.

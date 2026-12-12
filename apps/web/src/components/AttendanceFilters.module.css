@@ -1,0 +1,30 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  margin-bottom: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.field select,
+.field input {
+  min-height: 36px;
+  padding: 4px 8px;
+  font: inherit;
+  font-weight: 400;
+  font-size: 14px;
+}
+
+.status {
+  font-size: 13px;
+  color: #5b6270;
+  padding-bottom: 8px;
+}
