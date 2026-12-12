@@ -37,6 +37,7 @@ type State =
 // (tarih-saat · program günü · sprint), metin, görseller; Düzenlendi altta bilgi kartında.
 // Düzenlemeden (31 · GNL-1.12-T2) dönünce kayıt sessizce yeniden okunur (yükleniyor göstergesi çıkmaz).
 // 07 · GNL-5.3-T2: metin ve görsellerin altında tepki çubuğu (akıştaki kartla aynı bileşen).
+// 10 · GNL-5.4-T1: detayda tepki sayısına dokununca tepki bırakanlar listesi açılır.
 // Diğer story'ler bu ekrana ekleme yapar: sil.
 export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
   const [state, setState] = useState<State>({ status: 'loading' });
@@ -146,7 +147,7 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
         </View>
       ) : null}
 
-      <ReactionBar entryId={record.id} viewerId={record.viewerId} initial={record.reactions} />
+      <ReactionBar entryId={record.id} viewerId={record.viewerId} initial={record.reactions} showReactors />
 
       {/* 32 · GNL-1.12-T3 (AC4): düzenlenen kayıtta etiket ve son düzenleme zamanı.
           Tasarımdaki bilgi kartı (Demo Tasarımı · Kayıt detayı): etiket solda, değer sağda. */}
