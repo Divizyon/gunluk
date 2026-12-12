@@ -62,9 +62,16 @@ export default function ProfileScreen() {
             </Pressable>
           </View>
           <View style={styles.tags} accessibilityLabel="Sayılar">
-            <CountTag count={info?.entryCount ?? null} label="Kayıt" />
-            <CountTag count={info?.programDayCount ?? null} label="Program günü" />
-            <CountTag count={info?.requestCount ?? null} label="Talep" />
+            <CountTag value={info?.entryCount ?? null} label="Kayıt" />
+            <CountTag
+              value={
+                info?.recordedDayCount != null && info.programDayCount != null
+                  ? `${info.recordedDayCount} / ${info.programDayCount}`
+                  : null
+              }
+              label="Program günü"
+            />
+            <CountTag value={info?.requestCount ?? null} label="Talep" />
           </View>
         </ScrollView>
 
@@ -81,12 +88,12 @@ export default function ProfileScreen() {
   );
 }
 
-/** Küçük sayı etiketi ("4 Kayıt"). Sayı okunamadıysa ya da henüz gelmediyse gösterilmez. */
-function CountTag({ count, label }: { count: number | null; label: string }) {
-  if (count === null) return null;
+/** Küçük sayı etiketi ("4 Kayıt", "3 / 12 Program günü"). Sayı okunamadıysa ya da henüz gelmediyse gösterilmez. */
+function CountTag({ value, label }: { value: number | string | null; label: string }) {
+  if (value === null) return null;
   return (
-    <View style={styles.tag} accessible accessibilityLabel={`${count} ${label}`}>
-      <Text style={styles.tagCount}>{count}</Text>
+    <View style={styles.tag} accessible accessibilityLabel={`${label} ${value}`}>
+      <Text style={styles.tagCount}>{value}</Text>
       <Text style={styles.tagLabel}>{label}</Text>
     </View>
   );

@@ -19,8 +19,10 @@ export type ProfileInfo = {
   mentorName: string | null;
   /** Kendi kayıtlarının sayısı; okunamazsa null (etiket gizlenir). */
   entryCount: number | null;
-  /** Program başından bugüne kadar geçen program günü sayısı (Akış'taki "Gün N" ile aynı sayım); okunamazsa null. */
+  /** Geçen program günü sayısı (Akış'taki "Gün N" ile aynı sayım); okunamazsa null. */
   programDayCount: number | null;
+  /** Kayıt bıraktığı program günü sayısı (program dışı günlerdeki kayıtlar sayılmaz); okunamazsa null. */
+  recordedDayCount: number | null;
   /** Kendi taleplerinin sayısı; okunamazsa null. */
   requestCount: number | null;
 };
@@ -72,6 +74,19 @@ async function fetchProgramName(): Promise<string | null> {
   return (data.find((row) => row.ends_on >= today) ?? data[0])?.name ?? null;
 }
 
+/** Kayıt bıraktığı farklı program günleri (entries.program_day_id dolu olanlar). */
+async function countRecordedDays(userId: string): Promise<number> {
+  const { data, error } = await supabase
+    .schema('gunluk')
+    .from('entries')
+    .select('program_day_id')
+    .eq('user_id', userId)
+    .not('program_day_id', 'is', null)
+    .overrideTypes<{ program_day_id: number }[], { merge: false }>();
+  if (error) throw error;
+  return new Set(data.map((row) => row.program_day_id)).size;
+}
+
 type UserRow = { name: string; surname: string };
 type RoleRow = { roles: { app_id: string; name: string } | null };
 type SquadRow = { squad_id: number; member_role: 'uye' | 'mentor'; squads: { name: string } | null };
@@ -85,9 +100,10 @@ export async function fetchProfile(): Promise<ProfileInfo> {
 
   const ortak = () => supabase.schema('ortak');
 
-  const [entryCount, programDayCount, requestCount, programName, [userResult, rolesResult, squadResult]] = await Promise.all([
+  const [entryCount, programDayCount, recordedDayCount, requestCount, programName, [userResult, rolesResult, squadResult]] = await Promise.all([
     countOrNull('kayıt sayısı', () => countRows('entries', me)),
     countOrNull('program günü sayısı', countProgramDays),
+    countOrNull('kayıt bırakılan gün sayısı', () => countRecordedDays(me)),
     countOrNull('talep sayısı', () => countRows('requests', me)),
     fetchProgramName().catch((error: unknown) => {
       console.error('Profil: program adı okunamadı', error);
@@ -143,6 +159,7 @@ export async function fetchProfile(): Promise<ProfileInfo> {
     mentorName,
     entryCount,
     programDayCount,
+    recordedDayCount,
     requestCount,
   };
 }
