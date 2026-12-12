@@ -1,6 +1,10 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
+import Icon from '../ui/Icon';
+import { CARD_SHADOW } from '../ui/card-shadow';
+import { KIND_STYLES } from './EntryKindBadge';
 import { kindLabel } from './record-labels';
 import { RECORD_KINDS, type RecordKind } from './record-types';
 
@@ -11,38 +15,68 @@ type EntryKindSelectorProps = {
 };
 
 /**
- * Kayıt türü seçimi (GNL-1.3-T2): beş tür tek seçimli çip olarak gösterilir (AC1, AC3).
+ * Kayıt türü seçimi (GNL-1.3-T2): beş tür tek seçimli açılan menüyle seçilir (AC1, AC3). Tasarım kuralları: seçim
+ * sıralı çip düğmelerle değil, basınca açılan menüyle yapılır; menü düğmenin olduğu yerde açılır, her seçenekte
+ * renkli ikon kutusu, ad ve seçiliyse onay işareti vardır.
  * Tür seçilmeden alanın altında "Tür seçin" yazar (AC2); türü değiştirmek metne dokunmaz (AC4).
- * Tek seçimli olduğu için erişilebilirlikte radyo grubudur; seçili çipe yeniden dokunmak seçimi kaldırmaz.
+ * Tek seçimli olduğu için seçenekler erişilebilirlikte radyodur; seçili seçeneğe yeniden dokunmak seçimi kaldırmaz,
+ * yalnız menüyü kapatır.
  */
 export default function EntryKindSelector({ value, onChange }: EntryKindSelectorProps) {
+  const [open, setOpen] = useState(false);
+  const selectedStyle = value === null ? null : KIND_STYLES[value];
+
   return (
     <View style={styles.root}>
       <Text style={styles.label}>Kayıt türü</Text>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Kayıt türü" style={styles.chips}>
-        {RECORD_KINDS.map((kind) => {
-          const label = kindLabel(kind);
-          const selected = kind === value;
-          return (
-            <Pressable
-              key={kind}
-              testID={`entry-kind-${kind}`}
-              accessibilityRole="radio"
-              accessibilityLabel={label}
-              accessibilityState={{ checked: selected }}
-              hitSlop={{ top: 4, bottom: 4 }}
-              onPress={() => onChange(kind)}
-              style={({ pressed }) => [
-                styles.chip,
-                selected && styles.chipSelected,
-                pressed && styles.chipPressed,
-              ]}
-            >
-              <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Pressable
+        testID="entry-kind-button"
+        onPress={() => setOpen((current) => !current)}
+        accessibilityRole="button"
+        accessibilityLabel={`Kayıt türü, ${value === null ? 'seçilmedi' : kindLabel(value)}`}
+        accessibilityHint={open ? 'Menüyü kapatır' : 'Tür menüsünü açar'}
+        accessibilityState={{ expanded: open }}
+        style={({ pressed }) => [styles.button, open && styles.buttonOpen, pressed && styles.pressed]}
+      >
+        <View style={[styles.dot, { backgroundColor: selectedStyle?.color ?? RENK.borderStrong }]} />
+        <Text style={[styles.buttonText, value === null && styles.placeholder]} numberOfLines={1}>
+          {value === null ? 'Tür seç' : kindLabel(value)}
+        </Text>
+        <View style={open && styles.chevronOpen}>
+          <Icon name="chevron-down" color={RENK.ikincil} size={20} />
+        </View>
+      </Pressable>
+
+      {open ? (
+        <View testID="entry-kind-menu" accessibilityRole="radiogroup" accessibilityLabel="Kayıt türü" style={styles.menu}>
+          {RECORD_KINDS.map((kind) => {
+            const label = kindLabel(kind);
+            const selected = kind === value;
+            const { background, color, icon } = KIND_STYLES[kind];
+            return (
+              <Pressable
+                key={kind}
+                testID={`entry-kind-${kind}`}
+                accessibilityRole="radio"
+                accessibilityLabel={label}
+                accessibilityState={{ checked: selected }}
+                onPress={() => {
+                  onChange(kind);
+                  setOpen(false);
+                }}
+                style={({ pressed }) => [styles.option, pressed && styles.pressed]}
+              >
+                <View style={[styles.iconBox, { backgroundColor: background }]}>
+                  <Icon name={icon} color={color} size={15} bold />
+                </View>
+                <Text style={[styles.optionText, selected && styles.optionTextSelected]}>{label}</Text>
+                {selected ? <Icon name="check" color={RENK.metin} size={18} bold /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+
       {value === null ? (
         <Text testID="entry-kind-warning" style={styles.warning}>
           Tür seçin
@@ -52,9 +86,8 @@ export default function EntryKindSelector({ value, onChange }: EntryKindSelector
   );
 }
 
-// Ölçüler tasarım dosyasından ("Yeni kayıt"): çip 36 yüksek, hap biçimi, yazı 13/600, seçili çip koyu dolgu.
-// Dokunma alanı 44'e hitSlop ile tamamlanır (tasarım sistemi §7: görsel küçük olabilir, dokunma kabı 44).
-// Etkileşimli sınır `borderStrong` (tasarım dosyasındaki açık gri sınır 1.4.11'i geçmiyor, §10.3 #4).
+// Ölçüler tasarım kurallarından: tür seçici 52 yüksek, köşe 18; menü köşesi 22; seçenekte 28 px ikon kutusu.
+// Etkileşimli sınır `borderStrong` (§10.3 #4); dokunma alanı 44'ün üstündedir (seçenek 48).
 const styles = StyleSheet.create({
   root: { gap: 8 },
   label: {
@@ -63,32 +96,45 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: RENK.metin,
   },
-  chips: {
+  button: {
+    height: 52,
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  chip: {
-    height: 36,
-    justifyContent: 'center',
-    paddingHorizontal: 14,
-    borderRadius: 999,
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: RENK.borderStrong,
     backgroundColor: RENK.yuzey,
   },
-  chipSelected: {
-    borderColor: RENK.metin,
-    backgroundColor: RENK.metin,
+  buttonOpen: { borderWidth: 2, borderColor: RENK.metin, paddingHorizontal: 15 },
+  pressed: { opacity: 0.75 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  buttonText: { flex: 1, fontSize: 16, lineHeight: 22, fontWeight: '600', color: RENK.metin },
+  placeholder: { color: RENK.ikincil, fontWeight: '400' },
+  chevronOpen: { transform: [{ rotate: '180deg' }] },
+  menu: {
+    borderRadius: 22,
+    paddingVertical: 6,
+    backgroundColor: RENK.yuzey,
+    ...CARD_SHADOW,
   },
-  chipPressed: { opacity: 0.75 },
-  chipText: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '600',
-    color: RENK.metin,
+  option: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
   },
-  chipTextSelected: { color: RENK.zemin },
+  iconBox: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  optionText: { flex: 1, fontSize: 15, lineHeight: 22, fontWeight: '600', color: RENK.metin },
+  optionTextSelected: { fontWeight: '700' },
   warning: {
     fontSize: 13,
     lineHeight: 18,

@@ -17,6 +17,7 @@ export type IconName =
   | 'people'
   | 'chevron-left'
   | 'chevron-right'
+  | 'chevron-down'
   | 'logout'
   | 'filter';
 
@@ -86,6 +87,7 @@ export default function Icon({ name, color, size = 20, bold = false }: IconProps
         </>
       ) : null}
       {name === 'chevron-left' ? <Path d="m15 6-6 6 6 6" /> : null}
+      {name === 'chevron-down' ? <Path d="m6 9 6 6 6-6" /> : null}
       {name === 'chevron-right' ? <Path d="m9 6 6 6-6 6" /> : null}
       {name === 'logout' ? <Path d="M15 4h4v16h-4M10 17l5-5-5-5M15 12H4" /> : null}
       {name === 'filter' ? <Path d="M4 6h16M7 12h10M10 18h4" /> : null}
