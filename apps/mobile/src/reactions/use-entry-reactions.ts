@@ -18,6 +18,8 @@ type Result = {
   error: string | null;
   /** Emojiye dokunma: yoksa ekler, başkasıysa değiştirir, aynıysa geri alır. */
   toggle: (emoji: string) => void;
+  /** "+" ile seçim (GNL-5.3-T3): emojiyi tepki yapar; zaten tepkisi buysa bir şey yapmaz (geri almaz). */
+  choose: (emoji: string) => void;
 };
 
 /**
@@ -53,12 +55,12 @@ export function useEntryReactions(entryId: string, viewerId: string, initial: Re
     }, ERROR_VISIBLE_MS);
   }, []);
 
-  const toggle = useCallback(
-    (emoji: string) => {
+  const apply = useCallback(
+    (next: string | null) => {
       // Önceki kayıt bitmeden gelen dokunuş yok sayılır: istekler sırası karışıp sunucuyla ekran ayrışmasın.
       if (savingRef.current) return;
       const previous = state;
-      const next = nextReaction(previous.mine, emoji);
+      if (previous.mine === next) return;
       const optimistic = withMyReaction(previous, next);
       setState(optimistic);
       setError(null);
@@ -79,5 +81,8 @@ export function useEntryReactions(entryId: string, viewerId: string, initial: Re
     [entryId, viewerId, state, showError],
   );
 
-  return { state, saving, error, toggle };
+  const toggle = useCallback((emoji: string) => apply(nextReaction(state.mine, emoji)), [apply, state.mine]);
+  const choose = useCallback((emoji: string) => apply(emoji), [apply]);
+
+  return { state, saving, error, toggle, choose };
 }
