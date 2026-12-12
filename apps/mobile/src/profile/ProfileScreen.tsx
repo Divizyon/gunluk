@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CikisOnayi from '../giris/CikisOnayi';
@@ -8,14 +8,16 @@ import { initialsOf } from '../lib/person-name';
 import { useAsyncData } from '../lib/use-async-data';
 import { useReloadOnFocus } from '../lib/use-reload-on-focus';
 import { useOturum } from '../oturum/OturumSaglayici';
-import MyRequestsPanel from '../requests/MyRequestsPanel';
+import { FONT } from '../theme/fonts';
 import Avatar from '../ui/Avatar';
+import { BOTTOM_BAR_SPACE } from '../ui/glass/layout';
 import Icon from '../ui/Icon';
+import TabScene from '../ui/TabScene';
 import { fetchProfile } from './profile-query';
 
 /**
- * PROFİL: kişi bilgisi, çıkış ve Taleplerim (PO kararı: Talepler alt menüden Profil'in içine taşındı;
- * Kayıtlarım artık alt menüde ayrı sekmedir, bkz. app/(tabs)/records.tsx).
+ * PROFİL (docs/tasarim/design-rules.md §8): kişi bilgisi ve çıkış. Taleplerim alt barda ayrı sekmedir
+ * (app/(tabs)/my-requests.tsx); Kayıtlarım Günlük'tedir. Küçük Kayıt / Program günü / Talep etiketleri 5/5 adımında gelir.
  */
 export default function ProfileScreen() {
   const { kullanici, cikisYap } = useOturum();
@@ -29,54 +31,59 @@ export default function ProfileScreen() {
     info?.squadName ? `${info.squadName}${info.mentorName ? ` · Mentor: ${info.mentorName}` : ''}` : null,
   ].filter((line): line is string => line !== null);
 
-  const header = (
-    <View style={styles.identity}>
-      <Avatar initials={info ? initialsOf(info.name, info.surname) : '?'} size={64} own />
-      <View style={styles.identityText}>
-        <Text testID="profile-name" style={styles.name} numberOfLines={2}>
-          {displayName}
-        </Text>
-        {details.map((line) => (
-          <Text key={line} style={styles.detail} numberOfLines={1}>
-            {line}
-          </Text>
-        ))}
-      </View>
-      <Pressable
-        testID="sign-out-button"
-        onPress={() => setSignOutOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel="Çıkış yap"
-        style={({ pressed }) => [styles.signOut, pressed && styles.pressed]}
-      >
-        <Icon name="logout" color={RENK.hata} size={20} />
-      </Pressable>
-    </View>
-  );
-
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <MyRequestsPanel header={header} />
+    <TabScene>
+      <SafeAreaView style={styles.screen} edges={['top']}>
+        <ScrollView contentContainerStyle={styles.content}>
+          <Text style={styles.title} accessibilityRole="header">
+            Profil
+          </Text>
+          <View style={styles.identity}>
+            <Avatar initials={info ? initialsOf(info.name, info.surname) : '?'} size={64} own />
+            <View style={styles.identityText}>
+              <Text testID="profile-name" style={styles.name} numberOfLines={2}>
+                {displayName}
+              </Text>
+              {details.map((line) => (
+                <Text key={line} style={styles.detail} numberOfLines={1}>
+                  {line}
+                </Text>
+              ))}
+            </View>
+            <Pressable
+              testID="sign-out-button"
+              onPress={() => setSignOutOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Çıkış yap"
+              style={({ pressed }) => [styles.signOut, pressed && styles.pressed]}
+            >
+              <Icon name="logout" color={RENK.hata} size={20} />
+            </Pressable>
+          </View>
+        </ScrollView>
 
-      <CikisOnayi
-        gorunur={signOutOpen}
-        onVazgec={() => setSignOutOpen(false)}
-        onOnayla={() => {
-          setSignOutOpen(false);
-          void cikisYap();
-        }}
-      />
-    </SafeAreaView>
+        <CikisOnayi
+          gorunur={signOutOpen}
+          onVazgec={() => setSignOutOpen(false)}
+          onOnayla={() => {
+            setSignOutOpen(false);
+            void cikisYap();
+          }}
+        />
+      </SafeAreaView>
+    </TabScene>
   );
 }
 
 // Ölçüler tasarımdan: avatar 64, ad 20/26, çıkış butonu 44 daire (tehlike rengi).
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: RENK.zemin },
-  identity: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 16 },
+  screen: { flex: 1 },
+  content: { padding: 16, paddingBottom: BOTTOM_BAR_SPACE, gap: 20 },
+  title: { fontFamily: FONT.bold, fontSize: 28, lineHeight: 32, letterSpacing: -0.56, color: RENK.metin },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   identityText: { flex: 1, minWidth: 0, gap: 2 },
-  name: { fontSize: 20, lineHeight: 26, fontWeight: '700', color: RENK.metin },
-  detail: { fontSize: 13, lineHeight: 18, color: RENK.ikincil },
+  name: { fontFamily: FONT.bold, fontSize: 20, lineHeight: 26, color: RENK.metin },
+  detail: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
   signOut: {
     width: 44,
     height: 44,
