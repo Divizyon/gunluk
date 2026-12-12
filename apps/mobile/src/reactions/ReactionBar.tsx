@@ -3,7 +3,8 @@ import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { RENK } from '../giris/tema';
 import EmojiPicker from './EmojiPicker';
-import { QUICK_REACTIONS, sortedCounts, type ReactionState } from './reaction-state';
+import { QUICK_REACTIONS, sortedCounts, totalReactions, type ReactionState } from './reaction-state';
+import ReactorsSheet from './ReactorsSheet';
 import { useEntryReactions } from './use-entry-reactions';
 
 type ReactionBarProps = {
@@ -12,6 +13,8 @@ type ReactionBarProps = {
   viewerId: string;
   /** Akıştan ya da detay sorgusundan gelen tepkiler. */
   initial: ReactionState;
+  /** Detayda true: "N kişi tepki bıraktı" görünür, dokununca tepki bırakanlar listesi açılır (GNL-5.4-T1). */
+  showReactors?: boolean;
 };
 
 /**
@@ -21,10 +24,13 @@ type ReactionBarProps = {
  * Dokununca ekler, başka emojide değiştirir, aynı emojide geri alır (AC2); sayılar hemen değişir, kayıt
  * başarısız olursa geri alınır ve mesaj çıkar (AC6).
  * "+" emoji klavyesini açar; seçilen herhangi bir emoji tepki olur (08 · GNL-5.3-T3).
+ * Detayda tepki sayısına dokununca tepki bırakanlar listelenir (10 · GNL-5.4-T1).
  */
-export default function ReactionBar({ entryId, viewerId, initial }: ReactionBarProps) {
+export default function ReactionBar({ entryId, viewerId, initial, showReactors = false }: ReactionBarProps) {
   const { state, error, toggle, choose } = useEntryReactions(entryId, viewerId, initial);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [reactorsOpen, setReactorsOpen] = useState(false);
+  const total = totalReactions(state);
 
   useEffect(() => {
     if (error) AccessibilityInfo.announceForAccessibility(error);
@@ -77,7 +83,27 @@ export default function ReactionBar({ entryId, viewerId, initial }: ReactionBarP
           {error}
         </Text>
       ) : null}
+      {showReactors && total > 0 ? (
+        <Pressable
+          testID="reactions-who"
+          onPress={() => setReactorsOpen(true)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityHint="Tepki bırakanları listeler"
+          style={({ pressed }) => [styles.who, pressed && styles.pressed]}
+        >
+          <Text style={styles.whoText}>{total} kişi tepki bıraktı</Text>
+        </Pressable>
+      ) : null}
       <EmojiPicker visible={pickerOpen} onPick={choose} onClose={() => setPickerOpen(false)} />
+      {showReactors ? (
+        <ReactorsSheet
+          entryId={entryId}
+          viewerId={viewerId}
+          visible={reactorsOpen}
+          onClose={() => setReactorsOpen(false)}
+        />
+      ) : null}
     </View>
   );
 }
@@ -106,5 +132,7 @@ const styles = StyleSheet.create({
   countMine: { color: RENK.baglanti },
   add: { borderColor: RENK.borderStrong },
   addText: { fontSize: 18, lineHeight: 20, fontWeight: '600', color: RENK.metin },
+  who: { alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center' },
+  whoText: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: RENK.baglanti },
   error: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: RENK.hata },
 });
