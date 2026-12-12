@@ -11,6 +11,7 @@ import {
 
 import EntryKindBadge from './EntryKindBadge';
 import OffProgramTag from './OffProgramTag';
+import RemovedNotice from './RemovedNotice';
 import type { RecordDetail } from './record-types';
 import { formatCreatedAt, formatEditedAt, formatProgramDay } from './record-labels';
 import { useReloadOnFocus } from '../lib/use-reload-on-focus';
@@ -111,6 +112,9 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
+      {/* 04 · GNL-8.2-T2: yayından kaldırılan kayıtta sahibi bilgiyi ve gerekçeyi görür. */}
+      {record.removalReason !== null ? <RemovedNotice reason={record.removalReason} /> : null}
+
       <View style={styles.tags}>
         <EntryKindBadge kind={record.kind} />
         {record.isOffProgram ? <OffProgramTag /> : null}

@@ -5,6 +5,7 @@ import { textPreview } from '@gunluk/shared';
 import type { RecordSummary } from './record-types';
 import EntryKindBadge from './EntryKindBadge';
 import OffProgramTag from './OffProgramTag';
+import RemovedNotice, { REMOVED_LABEL } from './RemovedNotice';
 import {
   OFF_PROGRAM_LABEL,
   formatEditedAt,
@@ -23,6 +24,7 @@ type Props = {
 // GNL-1.10 AC3: tarih, program günü, tür ve metnin ilk 140 karakteri.
 // 23 · GNL-1.2-T4 (AC4): program dışı günde kayıtta "Program dışı gün" etiketi görünür.
 // 24 · GNL-1.3-T3: tür etiketi EntryKindBadge (ikon + ad, tasarım sistemi §4.4; Akış ve Profil'le aynı bileşen).
+// 04 · GNL-8.2-T2: yayından kaldırılan kayıtta bilgi ve gerekçe kartın üstünde.
 // Görünürlük etiketi yok (GNL-1.8 AC3, PO revizyonu 6 Aralık).
 // Görünüm tasarım dosyasından (Demo Tasarımı · Son ekranlar · Profil ve kayıtlarım): beyaz kart, hafif gölge,
 // üstte etiketler, metin, altta küçük gri tarih satırı. Metin satır sayısıyla kısılmaz: AC3 ilk 140 karakterin
@@ -37,9 +39,11 @@ function RecordCard({ record, onPress }: Props) {
     <Pressable
       onPress={onPress ? () => onPress(record) : undefined}
       accessibilityRole="button"
-      accessibilityLabel={`${date}, ${kindLabel} kaydı${record.isOffProgram ? `, ${OFF_PROGRAM_LABEL}` : ''}${edited ? `, ${edited}` : ''}`}
+      accessibilityLabel={`${date}, ${kindLabel} kaydı${record.isOffProgram ? `, ${OFF_PROGRAM_LABEL}` : ''}${edited ? `, ${edited}` : ''}${record.removalReason !== null ? `, ${REMOVED_LABEL}` : ''}`}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
+      {record.removalReason !== null ? <RemovedNotice reason={record.removalReason} /> : null}
+
       <View style={styles.tags}>
         <EntryKindBadge kind={record.kind} />
         {record.isOffProgram ? <OffProgramTag /> : null}
