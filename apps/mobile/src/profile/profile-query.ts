@@ -13,6 +13,8 @@ export type ProfileInfo = {
   /** Günlük uygulamasındaki rol adı, örn. "Katılımcı". */
   roleName: string | null;
   squadName: string | null;
+  /** Program (ortak.iterations adı); bugünü kapsayan, yoksa en son başlayan. Okunamazsa null. */
+  programName: string | null;
   /** "Ömer F." biçiminde squad'ın mentoru. */
   mentorName: string | null;
   /** Kendi kayıtlarının sayısı; okunamazsa null (etiket gizlenir). */
@@ -56,6 +58,20 @@ async function countProgramDays(): Promise<number> {
   return new Set(data.map((row) => istanbulDateOf(row.starts_at))).size;
 }
 
+/** Bugünü kapsayan iterasyonun, yoksa en son başlamış olanın adı. */
+async function fetchProgramName(): Promise<string | null> {
+  const today = istanbulDateOf(new Date().toISOString());
+  const { data, error } = await supabase
+    .schema('ortak')
+    .from('iterations')
+    .select('name, starts_on, ends_on')
+    .lte('starts_on', today)
+    .order('starts_on', { ascending: false })
+    .overrideTypes<{ name: string; starts_on: string; ends_on: string }[], { merge: false }>();
+  if (error) throw error;
+  return (data.find((row) => row.ends_on >= today) ?? data[0])?.name ?? null;
+}
+
 type UserRow = { name: string; surname: string };
 type RoleRow = { roles: { app_id: string; name: string } | null };
 type SquadRow = { squad_id: number; member_role: 'uye' | 'mentor'; squads: { name: string } | null };
@@ -69,10 +85,14 @@ export async function fetchProfile(): Promise<ProfileInfo> {
 
   const ortak = () => supabase.schema('ortak');
 
-  const [entryCount, programDayCount, requestCount, [userResult, rolesResult, squadResult]] = await Promise.all([
+  const [entryCount, programDayCount, requestCount, programName, [userResult, rolesResult, squadResult]] = await Promise.all([
     countOrNull('kayıt sayısı', () => countRows('entries', me)),
     countOrNull('program günü sayısı', countProgramDays),
     countOrNull('talep sayısı', () => countRows('requests', me)),
+    fetchProgramName().catch((error: unknown) => {
+      console.error('Profil: program adı okunamadı', error);
+      return null;
+    }),
     Promise.all([
     ortak().from('users').select('name, surname').eq('id', me).maybeSingle<UserRow>(),
     ortak()
@@ -119,6 +139,7 @@ export async function fetchProfile(): Promise<ProfileInfo> {
     fullName: user ? fullNameOf(user.name, user.surname) : null,
     roleName,
     squadName: squad?.squads?.name ?? null,
+    programName,
     mentorName,
     entryCount,
     programDayCount,
