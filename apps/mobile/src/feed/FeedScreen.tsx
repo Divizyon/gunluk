@@ -7,10 +7,12 @@ import { useAsyncData } from '../lib/use-async-data';
 import { useReloadOnFocus } from '../lib/use-reload-on-focus';
 import { formatLongDate } from '../records/record-date';
 import { useToday } from '../records/use-today';
+import { BOTTOM_BAR_SPACE } from '../ui/glass/layout';
 import ScreenHeader from '../ui/ScreenHeader';
 import SegmentedTabs from '../ui/SegmentedTabs';
 import SkeletonCard from '../ui/SkeletonCard';
 import StatusMessage from '../ui/StatusMessage';
+import TabScene from '../ui/TabScene';
 import FeedCard from './FeedCard';
 import { fetchFeed, type FeedEntry, type FeedScope } from './feed-query';
 
@@ -22,9 +24,9 @@ const SEGMENTS = [
 ] as const;
 
 const EMPTY_MESSAGES: Record<FeedScope, { title: string; body: string }> = {
-  all: { title: 'Henüz kayıt yok', body: 'İlk kaydı alttaki + ile sen oluşturabilirsin.' },
+  all: { title: 'Henüz kayıt yok', body: "İlk kaydı Günlük'ten sen ekleyebilirsin." },
   squad: { title: 'Ekibinde henüz kayıt yok', body: 'Ekip arkadaşların kayıt oluşturunca burada görünür.' },
-  mine: { title: 'Henüz kaydın yok', body: 'Alttaki + ile ilk kaydını oluşturabilirsin.' },
+  mine: { title: 'Henüz kaydın yok', body: "Günlük'ten ilk kaydını ekleyebilirsin." },
 };
 
 /**
@@ -52,6 +54,7 @@ export default function FeedScreen() {
   );
 
   return (
+    <TabScene>
     <SafeAreaView style={styles.screen} edges={['top']}>
       <View style={styles.header}>
         <ScreenHeader title="Akış" subtitle={formatLongDate(today)} subtitleTestID="feed-date" />
@@ -92,6 +95,7 @@ export default function FeedScreen() {
         />
       )}
     </SafeAreaView>
+    </TabScene>
   );
 }
 
@@ -101,10 +105,10 @@ function Separator() {
 
 // Ölçüler tasarım sisteminden: liste ekranı kenarı 16, bölümler arası 16, kartlar arası 16.
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: RENK.zemin },
+  screen: { flex: 1 },
   header: { paddingHorizontal: 16, paddingTop: 24, paddingBottom: 16, gap: 16 },
   list: { paddingHorizontal: 16, gap: 16 },
-  listContent: { paddingHorizontal: 16, paddingBottom: 16, flexGrow: 1 },
+  listContent: { paddingHorizontal: 16, paddingBottom: BOTTOM_BAR_SPACE, flexGrow: 1 },
   separator: { height: 16 },
   centered: { flex: 1, justifyContent: 'center' },
   staleNotice: { marginBottom: 12, fontSize: 13, lineHeight: 18, fontWeight: '600', color: RENK.hata },

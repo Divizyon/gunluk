@@ -78,7 +78,7 @@ export default function NewRequestScreen() {
       <View style={styles.header}>
         <BackButton />
       </View>
-      <RequestForm types={types} onSubmit={submitter} onDone={() => router.replace('/profile')} />
+      <RequestForm types={types} onSubmit={submitter} onDone={() => router.replace('/my-requests')} />
     </SafeAreaView>
   );
 }
@@ -89,7 +89,7 @@ function BackButton() {
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace('/profile');
+      router.replace('/my-requests');
     }
   }
 
