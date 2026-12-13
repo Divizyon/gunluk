@@ -19,6 +19,9 @@ import { fetchEvents, type CalendarEvent } from '../calendar/events-query';
 import { RENK } from '../giris/tema';
 import { useAsyncData } from '../lib/use-async-data';
 import { useReloadOnFocus } from '../lib/use-reload-on-focus';
+import { useMembership } from '../oturum/membership';
+import { useOturum } from '../oturum/OturumSaglayici';
+import PassiveNotice from '../records/PassiveNotice';
 import RecordCard from '../records/RecordCard';
 import type { RecordSummary } from '../records/record-types';
 import { useToday } from '../records/use-today';
@@ -41,6 +44,10 @@ const DAY_CIRCLE = 38;
  */
 export default function GunlukScreen() {
   const today = useToday();
+  const { kullanici } = useOturum();
+  // 04 · GNL-4.2-T1: pasif katılımcı eski kayıtlarını görür, "Kayıt ekle" yoktur (AC2); ilk açılışta bir kez bilgi çıkar (AC4).
+  // Durum okunurken düğme çizilmez, sonradan kaybolmasın.
+  const membership = useMembership();
   const [month, setMonth] = useState<MonthRef>(() => monthOf(today));
   const [selected, setSelected] = useState(today);
 
@@ -91,20 +98,24 @@ export default function GunlukScreen() {
                 {formatMonthTitle(month)}
               </Text>
             </View>
-            <GlassButton
-              testID="add-record-button"
-              label="Kayıt ekle"
-              accessibilityLabel="Kayıt ekle"
-              height={60}
-              onPress={() => router.push('/create-record')}
-              icon={
-                <View style={styles.plusBox}>
-                  <Icon name="plus" color={RENK.turuncuUstu} size={22} />
-                </View>
-              }
-              style={styles.addButton}
-            />
+            {membership === 'active' ? (
+              <GlassButton
+                testID="add-record-button"
+                label="Kayıt ekle"
+                accessibilityLabel="Kayıt ekle"
+                height={60}
+                onPress={() => router.push('/create-record')}
+                icon={
+                  <View style={styles.plusBox}>
+                    <Icon name="plus" color={RENK.turuncuUstu} size={22} />
+                  </View>
+                }
+                style={styles.addButton}
+              />
+            ) : null}
           </View>
+
+          {membership === 'passive' && kullanici ? <PassiveNotice userId={kullanici.id} /> : null}
 
           <GlassView variant="flat" radius={18} style={styles.calendarCard}>
             <View style={styles.monthRow}>
