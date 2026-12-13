@@ -17,6 +17,7 @@ import {
 import { fetchMyRequests } from './my-requests-query';
 import MyRequestsFilterBar from './MyRequestsFilterBar';
 import MyRequestsList from './MyRequestsList';
+import { mergeFirstPage } from './merge-first-page';
 import { useRequestChanges } from './use-request-changes';
 import { useOturum } from '../oturum/OturumSaglayici';
 import Text from '../ui/AppText';
@@ -52,12 +53,25 @@ export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: s
   // "İptal edildi" görünür. Bu sırada eski liste ekranda kalır.
   const focused = useIsFocused();
 
-  // Anlık güncelleme (GNL-2.6-T4): ekran odaktayken kişinin talepleri değişince ilk sayfa yeniden okunur.
-  // Liste ekranda kalır; yenileme göstergesi dönmez.
+  // Anlık güncelleme (GNL-2.6-T4): ekran odaktayken kişinin talepleri değişince yalnız ilk sayfa yeniden
+  // okunur ve yüklenmiş listeyle birleştirilir; sonraki sayfalar kısalmaz, filtre seçenekleri yeniden okunmaz.
+  // Yenileme göstergesi dönmez; okuma başarısızsa liste olduğu gibi kalır (hata kaydedilir).
   const userId = useOturum().kullanici?.id ?? null;
-  useRequestChanges(focused && userId ? `user_id=eq.${userId}` : null, () =>
-    setAttempt((n) => n + 1),
-  );
+  // Üst üste gelen olaylarda geç dönen eski cevap yenisinin üstüne yazmasın diye sıra numarası.
+  const liveSeq = useRef(0);
+  useRequestChanges(focused && userId ? `user_id=eq.${userId}` : null, () => {
+    const seq = ++liveSeq.current;
+    const requestedFilters = filtersRef.current;
+    fetchMyRequests({ filters: requestedFilters }).then(
+      (page) => {
+        if (seq !== liveSeq.current || !sameFilters(requestedFilters, filtersRef.current)) return;
+        setState((prev) => (prev.status === 'ready' ? { status: 'ready', ...mergeFirstPage(prev, page) } : prev));
+      },
+      (error: unknown) => {
+        console.error('Taleplerim anlık güncellemede okunamadı', error);
+      },
+    );
+  });
 
   useEffect(() => {
     if (!focused) return;

@@ -64,7 +64,9 @@ export default function RequestDetailScreen() {
         // Kullanıcıya iç ayrıntı gösterilmez; hata yutulmaz, kaydedilir.
         console.error('Talep detayı okunamadı', error);
         if (stale) return;
-        setLoadState({ status: 'error' });
+        // Sessiz yenileme (anlık güncelleme, süreli kontrol) başarısızsa son okunan talep ekranda kalır.
+        // "Tekrar dene" önce loading'e geçtiği için hata ekranı yalnız ilk okuma ve yeniden denemede çıkar.
+        setLoadState((prev) => (prev.status === 'ready' ? prev : { status: 'error' }));
         setCancelling(false);
         setDeciding(false);
         decidingRef.current = false;

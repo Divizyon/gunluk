@@ -97,7 +97,8 @@ export default function RequestMessages({ requestId, onCountChange }: Props) {
       (error: unknown) => {
         // Kullanıcıya iç ayrıntı gösterilmez; hata yutulmaz, kaydedilir.
         console.error('Talep mesajları okunamadı', error);
-        if (!stale) setLoadState({ status: 'error' });
+        // Sessiz yenileme başarısızsa son okunan mesajlar ekranda kalır; hata ekranı yalnız ilk okumada çıkar.
+        if (!stale) setLoadState((prev) => (prev.status === 'ready' ? prev : { status: 'error' }));
       },
     );
     return () => {
