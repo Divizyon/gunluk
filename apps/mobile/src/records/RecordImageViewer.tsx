@@ -1,11 +1,9 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   FlatList,
-  Image,
   Modal,
   Pressable,
   StyleSheet,
-  Text,
   View,
   type LayoutChangeEvent,
   type NativeScrollEvent,
@@ -13,6 +11,9 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FONT } from '../theme/fonts';
+import Text from '../ui/AppText';
+import ZoomableImage from '../ui/ZoomableImage';
 import type { RecordImage } from './record-types';
 
 type Props = {
@@ -60,6 +61,9 @@ function Gallery({
   // Sayfa boyutu görsel alanının gerçekte kapladığı yerden ölçülür; pencere boyutu bu alanla aynı değildir
   // (sistem çubukları, üst şerit). Ölçü gelmeden liste çizilmez, ilk görsel doğru sayfada açılır.
   const [size, setSize] = useState<Size | null>(null);
+  // Görünen görsel büyütülmüşse liste kaydırması kapanır: büyük görseli sürüklemek sayfayı çevirmesin.
+  const [zoomed, setZoomed] = useState(false);
+  const onZoomChange = useCallback((value: boolean) => setZoomed(value), []);
 
   function onLayout(event: LayoutChangeEvent) {
     const { width, height } = event.nativeEvent.layout;
@@ -73,6 +77,8 @@ function Gallery({
     if (!size) return;
     const next = Math.round(event.nativeEvent.contentOffset.x / size.width);
     setIndex(Math.min(Math.max(next, 0), images.length - 1));
+    // Sayfa değişince yeni görsel 1x'te başlar.
+    setZoomed(false);
   }
 
   return (
@@ -86,6 +92,8 @@ function Gallery({
             keyExtractor={(image) => image.id}
             horizontal
             pagingEnabled
+            scrollEnabled={!zoomed}
+            extraData={index}
             showsHorizontalScrollIndicator={false}
             initialScrollIndex={start}
             getItemLayout={(_, i) => ({ length: size.width, offset: size.width * i, index: i })}
@@ -97,16 +105,18 @@ function Gallery({
                 {failed.has(item.id) ? (
                   <Text style={styles.error}>Görsel gösterilemedi.</Text>
                 ) : (
-                  <Image
-                    source={item.source}
-                    style={size}
-                    resizeMode="contain"
-                    accessibilityLabel={`Görsel ${i + 1} / ${images.length}`}
-                    onError={(event) => {
-                      console.error('Kayıt görseli gösterilemedi', event.nativeEvent.error);
-                      setFailed((previous) => new Set(previous).add(item.id));
-                    }}
-                  />
+                  // Sayfa ortalayan bir kap olduğundan ZoomableImage'a sabit boyutlu bir sarmalayıcı verilir.
+                  <View style={size}>
+                    <ZoomableImage
+                      uri={item.source.uri}
+                      accessibilityLabel={`Görsel ${i + 1} / ${images.length}`}
+                      onZoomChange={i === index ? onZoomChange : undefined}
+                      onError={(message) => {
+                        console.error('Kayıt görseli gösterilemedi', message);
+                        setFailed((previous) => new Set(previous).add(item.id));
+                      }}
+                    />
+                  </View>
                 )}
               </View>
             )}
@@ -131,6 +141,9 @@ function Gallery({
           <Text style={styles.closeText}>Kapat</Text>
         </Pressable>
       </View>
+      <Text style={[styles.hint, { bottom: insets.bottom + 16 }]} pointerEvents="none">
+        İki parmakla büyüt, çift dokunarak yakınlaş
+      </Text>
     </View>
   );
 }
@@ -141,7 +154,7 @@ const MIN_TOUCH_SIZE = 48;
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#000' },
   page: { justifyContent: 'center', alignItems: 'center' },
-  error: { color: '#fff', fontSize: 15 },
+  error: { color: '#fff', fontFamily: FONT.regular, fontSize: 15 },
   area: { flex: 1 },
   top: {
     position: 'absolute',
@@ -155,8 +168,8 @@ const styles = StyleSheet.create({
   },
   counter: {
     color: '#fff',
+    fontFamily: FONT.semibold,
     fontSize: 15,
-    fontWeight: '600',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
@@ -171,6 +184,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.6)',
   },
-  closeText: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  closeText: { fontFamily: FONT.bold, fontSize: 15, color: '#fff' },
+  hint: { position: 'absolute', left: 0, right: 0, textAlign: 'center', fontFamily: FONT.regular, fontSize: 13, color: 'rgba(255,255,255,0.7)' },
   pressed: { opacity: 0.7 },
 });
