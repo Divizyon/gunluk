@@ -190,7 +190,7 @@ export default function FeedScreen() {
     <TabScene>
       <SafeAreaView style={styles.screen} edges={['top']}>
         <View style={styles.header}>
-          <ScreenHeader title="Divizyon Günlüğü" subtitle={formatLongDate(today)} subtitleTestID="feed-date" />
+          <ScreenHeader title="Akış" subtitle={formatLongDate(today)} subtitleTestID="feed-date" />
           <View style={styles.toolbar}>
             <GlassSearchBar testID="feed-search" value={query} onChangeText={setQuery} placeholder="Akışta ara" />
             <GlassMenu
