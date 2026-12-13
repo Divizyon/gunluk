@@ -174,16 +174,16 @@ const styles = StyleSheet.create({
   },
   fill: { height: '100%', backgroundColor: RENK.turuncuKoyu },
   // Metin sağ üstteki Kaldır düğmesinin (4 + 28 dp) altında kalsın.
-  failed: { backgroundColor: 'rgba(163, 50, 59, 0.85)', paddingTop: 26, paddingHorizontal: 2, gap: 2 },
-  failedText: { fontSize: 10, lineHeight: 14, fontFamily: FONT.bold, color: RENK.yuzey },
+  failed: { backgroundColor: 'rgba(163, 50, 59, 0.85)', paddingTop: 24, paddingHorizontal: 2 },
+  failedText: { fontSize: 12, lineHeight: 14, fontFamily: FONT.bold, color: RENK.yuzey },
   retry: {
-    minHeight: 24,
+    minHeight: 22,
     paddingHorizontal: 4,
     borderRadius: 6,
     backgroundColor: RENK.yuzey,
     justifyContent: 'center',
   },
-  retryText: { fontSize: 10, fontFamily: FONT.bold, color: RENK.hata },
+  retryText: { fontSize: 12, fontFamily: FONT.bold, color: RENK.hata },
   remove: {
     position: 'absolute',
     top: 4,

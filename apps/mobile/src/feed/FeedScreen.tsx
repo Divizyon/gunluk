@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -23,7 +23,7 @@ import SkeletonCard from '../ui/SkeletonCard';
 import StatusMessage from '../ui/StatusMessage';
 import TabScene from '../ui/TabScene';
 import FeedCard from './FeedCard';
-import { fetchFeed, type FeedCursor, type FeedEntry, type FeedScope } from './feed-query';
+import { FEED_PAGE_SIZE, fetchFeed, type FeedCursor, type FeedEntry, type FeedScope } from './feed-query';
 
 type KindFilter = RecordKind | 'all';
 
@@ -117,6 +117,19 @@ export default function FeedScreen() {
   }, [data, scope, extra, kind, query]);
 
   const filtering = kind !== 'all' || query.trim() !== '';
+
+  // Arama ve tür süzgeci yüklenmiş sayfaların içinde çalışır. Süzgeç açıkken en az bir sayfa (20) sonuç bulunana ya da
+  // sayfalar bitene kadar sonraki sayfa kendiliğinden yüklenir; daha eski kayıtlar da bulunur. (Sunucuda arama
+  // `gunluk.search_entries` ile ayrı task'ta gelecek.)
+  const visibleCount = visible?.length ?? 0;
+  const needMore = filtering && visible !== null && visibleCount < FEED_PAGE_SIZE && nextCursor !== null;
+  const moreFailed = extra?.failed ?? false;
+  useEffect(() => {
+    // Başarısız olunca kendiliğinden yeniden denenmez (döngü olmasın); kişi "Tekrar dene"ye basar.
+    if (!needMore || loadingMore || moreFailed) return;
+    const timer = setTimeout(loadMore, 0);
+    return () => clearTimeout(timer);
+  }, [needMore, loadingMore, moreFailed, loadMore]);
 
   const refreshControl = (
     <RefreshControl

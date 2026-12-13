@@ -1,7 +1,7 @@
 // Arama çubuğu (docs/tasarim/design-rules.md §7): 48 px berrak cam hap, solda büyüteç, yazınca beliren temizle düğmesi.
 // Yazdıkça liste süzülür; Enter gerekmez. Odakta alan 1.025 büyür, büyüteç 1.15 büyüyüp -8° döner (§6; hareketi azalt açıksa yok).
 import { useEffect, useState } from 'react';
-import { Animated, Pressable, StyleSheet } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../../giris/tema';
 import { useReducedMotion } from '../../lib/use-reduced-motion';
@@ -70,10 +70,12 @@ export default function GlassSearchBar({ value, onChangeText, placeholder, testI
             onPress={() => onChangeText('')}
             accessibilityRole="button"
             accessibilityLabel="Aramayı temizle"
-            hitSlop={8}
-            style={styles.clear}
+            // Dokunma alanı 44 × 44; görünen daire 24 px kalır (tasarım §4).
+            style={styles.clearHit}
           >
-            <Icon name="close" color={RENK.metin} size={16} />
+            <View style={styles.clear}>
+              <Icon name="close" color={RENK.metin} size={16} />
+            </View>
           </Pressable>
         </Animated.View>
       </GlassView>
@@ -86,5 +88,6 @@ const styles = StyleSheet.create({
   bar: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
   // Girdi 16 px: iOS yakınlaştırmasın (tasarım §3: girdi en az 16).
   input: { flex: 1, minWidth: 0, height: 48, padding: 0, fontFamily: FONT.regular, fontSize: 16, color: RENK.metin },
+  clearHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   clear: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(33,33,33,0.08)' },
 });
