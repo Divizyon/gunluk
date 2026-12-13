@@ -1,13 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import EntryKindBadge from './EntryKindBadge';
 import OffProgramTag from './OffProgramTag';
@@ -16,6 +8,12 @@ import type { RecordDetail } from './record-types';
 import { formatCreatedAt, formatEditedAt, formatProgramDay } from './record-labels';
 import { useReloadOnFocus } from '../lib/use-reload-on-focus';
 import { fetchRecord } from './record-detail-query';
+import ReactionBar from '../reactions/ReactionBar';
+import { RENK } from '../giris/tema';
+import { FONT } from '../theme/fonts';
+import GlassButton from '../ui/glass/GlassButton';
+import Text from '../ui/AppText';
+import RecordImageViewer from './RecordImageViewer';
 
 type Props = {
   recordId: string;
@@ -36,9 +34,13 @@ type State =
 // Görünüm tasarım dosyasından (Demo Tasarımı · Kayıt detayı): etiketler, altında tek satır gri bilgi
 // (tarih-saat · program günü · sprint), metin, görseller; Düzenlendi altta bilgi kartında.
 // Düzenlemeden (31 · GNL-1.12-T2) dönünce kayıt sessizce yeniden okunur (yükleniyor göstergesi çıkmaz).
+// 07 · GNL-5.3-T2: metin ve görsellerin altında tepki çubuğu (akıştaki kartla aynı bileşen).
+// 10 · GNL-5.4-T1: detayda tepki sayısına dokununca tepki bırakanlar listesi açılır.
 // Diğer story'ler bu ekrana ekleme yapar: sil.
 export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
   const [state, setState] = useState<State>({ status: 'loading' });
+  // Tam ekran galeride açık görselin sırası (kapalıyken null); 26 · GNL-1.7-T3.
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
   // "Tekrar dene" bu sayacı artırır; yükleme effect'i yeniden çalışır.
   const [attempt, setAttempt] = useState(0);
   // Route her çizimde yeni fonksiyon verebilir; kayıt bu yüzden yeniden okunmasın diye son hâli ref'te tutulur.
@@ -93,9 +95,7 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
     return (
       <View style={styles.center}>
         <Text style={styles.infoText}>Kayıt yüklenemedi.</Text>
-        <Pressable onPress={retry} accessibilityRole="button" style={styles.retryButton}>
-          <Text style={styles.retryText}>Tekrar dene</Text>
-        </Pressable>
+        <GlassButton label="Tekrar dene" onPress={retry} />
       </View>
     );
   }
@@ -115,17 +115,17 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
       {/* 04 · GNL-8.2-T2: yayından kaldırılan kayıtta sahibi bilgiyi ve gerekçeyi görür. */}
       {record.removalReason !== null ? <RemovedNotice reason={record.removalReason} /> : null}
 
-      <View style={styles.tags}>
-        <EntryKindBadge kind={record.kind} />
-        {record.isOffProgram ? <OffProgramTag /> : null}
-      </View>
-
       <Text
         style={styles.secondary}
         accessibilityLabel={metaLabel}
       >
         {metaLine}
       </Text>
+
+      <View style={styles.tags}>
+        <EntryKindBadge kind={record.kind} />
+        {record.isOffProgram ? <OffProgramTag /> : null}
+      </View>
 
       <Text style={styles.body} selectable>
         {record.body}
@@ -134,19 +134,24 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
       {record.images.length > 0 ? (
         <View style={styles.images}>
           {record.images.map((image, i) => (
-            // Boyutu çerçeve belirler; görsel onu doldurur. Görselin kendi boyutu (ör. 1600 px) yerleşime
-            // girmez, kartı taşırmaz.
-            <View key={image.id} style={styles.imageFrame}>
-              <Image
-                source={image.source}
-                style={StyleSheet.absoluteFill}
-                resizeMode="cover"
-                accessibilityLabel={`Görsel ${i + 1} / ${record.images.length}`}
-              />
-            </View>
+            <RecordImageView
+              key={image.id}
+              uri={image.source.uri}
+              label={`Görsel ${i + 1} / ${record.images.length}`}
+              onOpen={() => setOpenIndex(i)}
+            />
           ))}
         </View>
       ) : null}
+      {/* Görseller okunamadıysa sebepsiz boş kalmasın: ne olduğunu söyler, dokununca yeniden dener. */}
+      {!record.imagesComplete ? (
+        <Pressable onPress={reload} accessibilityRole="button" style={styles.imagesFailed}>
+          <Text style={styles.imagesFailedText}>Görseller yüklenemedi. Tekrar dene.</Text>
+        </Pressable>
+      ) : null}
+      <RecordImageViewer images={record.images} openIndex={openIndex} onClose={() => setOpenIndex(null)} />
+
+      <ReactionBar entryId={record.id} viewerId={record.viewerId} initial={record.reactions} showReactors />
 
       {/* 32 · GNL-1.12-T3 (AC4): düzenlenen kayıtta etiket ve son düzenleme zamanı.
           Tasarımdaki bilgi kartı (Demo Tasarımı · Kayıt detayı): etiket solda, değer sağda. */}
@@ -163,41 +168,23 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
 }
 
 const styles = StyleSheet.create({
-  // Tasarım (Demo Tasarımı · Kayıt detayı): 18 px kenar boşluğu, öğeler arası 14 px.
+  // Tasarım: 16 px kenar boşluğu, öğeler arası 14 px.
   content: {
-    paddingHorizontal: 18,
-    paddingTop: 8,
-    paddingBottom: 24,
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 32,
     gap: 14,
   },
-  secondary: {
-    fontSize: 13,
-    lineHeight: 18,
-    color: '#60697B',
-  },
-  tags: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  body: {
-    fontSize: 15.5,
-    lineHeight: 24,
-    color: '#212121',
-  },
-  images: {
-    gap: 12,
-  },
-  imageFrame: {
-    width: '100%',
-    aspectRatio: 1,
-    borderRadius: 8,
-    overflow: 'hidden',
-    backgroundColor: '#EDEFF4',
-  },
+  secondary: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  body: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 24, color: RENK.metin },
+  images: { gap: 10 },
+  imageFrame: { borderRadius: 18, overflow: 'hidden', backgroundColor: RENK.bgMuted },
+  imagesFailed: { minHeight: 44, justifyContent: 'center' },
+  imagesFailedText: { fontFamily: FONT.semibold, fontSize: 14, lineHeight: 20, color: RENK.hata },
   infoCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 8,
+    backgroundColor: RENK.yuzey,
+    borderRadius: 18,
     paddingHorizontal: 16,
     paddingVertical: 4,
     shadowColor: '#1E2228',
@@ -206,40 +193,31 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 5 },
     elevation: 2,
   },
-  infoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 12,
-    paddingVertical: 11,
-  },
-  infoLabel: {
-    fontSize: 14,
-    color: '#60697B',
-  },
-  infoValue: {
-    fontSize: 14,
-    color: '#212121',
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-  },
-  infoText: {
-    fontSize: 15,
-    color: '#2b2f36',
-  },
-  retryButton: {
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#1c1f24',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  retryText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#1c1f24',
-  },
+  infoRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 11 },
+  infoLabel: { fontFamily: FONT.medium, fontSize: 14, color: RENK.ikincil },
+  infoValue: { fontFamily: FONT.semibold, fontSize: 14, color: RENK.metin },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  infoText: { fontFamily: FONT.medium, fontSize: 15, color: RENK.metin },
 });
+
+/**
+ * Kayıttaki bir görsel: tamamı görünür (kırpılmaz), oranı yüklenince bilinir. Dokununca tam ekran galeri açılır
+ * (yana kaydırılır, elle büyütülür).
+ */
+function RecordImageView({ uri, label, onOpen }: { uri: string; label: string; onOpen: () => void }) {
+  // Yüklenene kadar 4:3 yer tutulur; sonra görselin kendi oranına geçer.
+  const [ratio, setRatio] = useState(4 / 3);
+  return (
+    <Pressable onPress={onOpen} accessibilityRole="imagebutton" accessibilityLabel={`${label}. Tam ekran aç`} style={styles.imageFrame}>
+      <Image
+        source={{ uri }}
+        style={{ width: '100%', aspectRatio: ratio }}
+        resizeMode="contain"
+        onLoad={(event) => {
+          const { width, height } = event.nativeEvent.source;
+          if (width > 0 && height > 0) setRatio(width / height);
+        }}
+      />
+    </Pressable>
+  );
+}
