@@ -97,7 +97,7 @@ function BackButton() {
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace('/profile');
+      router.replace('/my-requests');
     }
   }
 

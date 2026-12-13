@@ -195,7 +195,7 @@ export default function MyRequestsPanel({ header = null }: { header?: ReactEleme
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: RENK.zemin },
+  screen: { flex: 1 },
   // Liste dışındaki (yükleniyor/hata) durumlarda üst blok liste kenar boşluğuyla aynı hizada durur.
   fixedHeader: { paddingHorizontal: 16, paddingTop: 16 },
   centered: { flex: 1, justifyContent: 'center', padding: 24 },
