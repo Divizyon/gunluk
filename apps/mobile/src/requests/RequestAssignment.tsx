@@ -26,7 +26,8 @@ type LoadState =
 const REFRESH_DEBOUNCE_MS = 300;
 
 /**
- * Talep detayındaki "Atanan grup" ve "Üstlenenler" bölümü (24 · GNL-2.5-T2). Verisini kendisi okur;
+ * Talep detayındaki "Atanan grup" ve "Üstlenenler" hücreleri (24 · GNL-2.5-T2). 35 · GNL-2.R3'ten beri kendi
+ * kartını çizmez: detaydaki bilgi kartının içine (talep sahibi, açılma, kim görebilir ile) yan yana girer. Verisini kendisi okur;
  * ekran açıkken atama ya da üstlenme değişirse yükleme göstermeden yeniden okur. Ekrandan çıkınca
  * (bileşen kaldırılınca) abonelik kapanır.
  */
@@ -73,7 +74,7 @@ export default function RequestAssignment({ requestId }: Props) {
 
   if (loadState.status === 'loading') {
     return (
-      <View style={styles.card}>
+      <View style={styles.fullCell}>
         <ActivityIndicator color={RENK.metin} style={styles.loading} />
       </View>
     );
@@ -81,7 +82,7 @@ export default function RequestAssignment({ requestId }: Props) {
 
   if (loadState.status === 'error') {
     return (
-      <View style={styles.card}>
+      <View style={styles.fullCell}>
         <Text style={styles.secondary}>Atama bilgisi yüklenemedi.</Text>
         <Pressable style={styles.retry} onPress={retry} accessibilityRole="button">
           <Text style={styles.retryText}>Tekrar dene</Text>
@@ -96,7 +97,7 @@ export default function RequestAssignment({ requestId }: Props) {
   }
 
   return (
-    <View style={styles.card}>
+    <>
       <Field label="Atanan grup">
         {isUnassigned(assignment) ? (
           <Text style={styles.secondary}>Atama bekliyor</Text>
@@ -128,11 +129,11 @@ export default function RequestAssignment({ requestId }: Props) {
           <Text style={styles.secondary}>Henüz üstlenen yok</Text>
         )}
       </Field>
-    </View>
+    </>
   );
 }
 
-// Detaydaki bilgi hücreleriyle aynı görünüm (etiket üstte soluk, değer altta kalın).
+// Detaydaki bilgi hücreleriyle aynı görünüm ve genişlik (yarım satır; etiket üstte soluk, değer altta kalın).
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <View style={styles.field}>
@@ -146,8 +147,9 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 const MIN_TOUCH_SIZE = 44;
 
 const styles = StyleSheet.create({
-  card: { padding: 16, gap: 14, borderRadius: 22, backgroundColor: RENK.yuzey },
-  field: { gap: 2 },
+  // Yükleme ve hata satırı kartın tam genişliğini kaplar.
+  fullCell: { width: '100%' },
+  field: { width: '50%', gap: 2, paddingRight: 8 },
   label: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 20, color: RENK.ikincil },
   value: { fontFamily: FONT.bold, fontSize: 16, lineHeight: 22, color: RENK.metin },
   secondary: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 20, color: RENK.ikincil },

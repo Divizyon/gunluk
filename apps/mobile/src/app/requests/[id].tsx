@@ -8,7 +8,6 @@ import { cancelRequest } from '../../requests/request-cancel';
 import { fetchRequestDetail } from '../../requests/request-detail-query';
 import { closeRequest, outcomeActions, reopenRequest } from '../../requests/request-outcome';
 import RequestDetail from '../../requests/RequestDetail';
-import RequestOutcomeActions from '../../requests/RequestOutcomeActions';
 import { FONT } from '../../theme/fonts';
 import Text from '../../ui/AppText';
 import GlassButton from '../../ui/glass/GlassButton';
@@ -28,7 +27,7 @@ type LoadState =
 const EDITABLE_RECHECK_MS = 20_000;
 
 // Talep detayı (GNL-2.6-T3), "Düzenle" (GNL-2.4-T2), "İptal et" (GNL-2.4-T3),
-// "Çözüldü, kapat" ve "Yeniden aç" (GNL-2.9-T2).
+// "Çözüldü, kapat" ve "Yeniden aç" (GNL-2.9-T2). İşlemler sağ üstteki ⋯ menüsünde (GNL-2.R3).
 // Veri request-detail-query.ts ile veritabanından gelir.
 export default function RequestDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -180,7 +179,7 @@ export default function RequestDetailScreen() {
       <RequestDetail
         request={request}
         onBack={goBack}
-        // Düğmeleri veritabanının cevabı açar (can_edit_request); kural ekranda kopyalanmaz.
+        // Menüdeki "Düzenle" ve "İptal et"i veritabanının cevabı açar (can_edit_request); kural ekranda kopyalanmaz.
         onEdit={
           request?.canEdit
             ? () => router.push({ pathname: '/requests/edit/[id]', params: { id } })
@@ -190,17 +189,11 @@ export default function RequestDetailScreen() {
         cancelling={cancelling}
         // Mesaj gönderirken talep kapanmış çıktıysa sessizce yeniden okunur; mesaj alanı pasifleşir.
         onRequestChanged={() => setAttempt((n) => n + 1)}
-        outcomeActions={
-          <RequestOutcomeActions
-            canClose={outcome.canClose}
-            canReopen={outcome.canReopen}
-            busy={deciding}
-            onClose={() => void decide(() => closeRequest(id), 'Talep kapatılamadı')}
-            onReopen={(reason) =>
-              void decide(() => reopenRequest(id, reason), 'Talep yeniden açılamadı')
-            }
-          />
-        }
+        canClose={outcome.canClose}
+        canReopen={outcome.canReopen}
+        deciding={deciding}
+        onClose={() => void decide(() => closeRequest(id), 'Talep kapatılamadı')}
+        onReopen={(reason) => void decide(() => reopenRequest(id, reason), 'Talep yeniden açılamadı')}
       />
     </StackScene>
   );
