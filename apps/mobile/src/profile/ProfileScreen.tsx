@@ -72,6 +72,20 @@ export default function ProfileScreen() {
               label="Program günü"
             />
             <CountTag value={info?.requestCount ?? null} label="Talep" />
+            {/* 09 · GNL-4.6-T1: etkinliklere katılım (Katıldı + Online), programın başından beri ve bu sprint.
+                Bugün hiçbir sprintte değilse sprint etiketi gösterilmez. */}
+            <CountTag
+              value={info?.attendance ? `${info.attendance.totalAttended} / ${info.attendance.totalEvents}` : null}
+              label="Etkinlik"
+            />
+            <CountTag
+              value={
+                info?.attendance?.sprintAttended != null && info.attendance.sprintEvents != null
+                  ? `${info.attendance.sprintAttended} / ${info.attendance.sprintEvents}`
+                  : null
+              }
+              label="Bu sprint etkinlik"
+            />
           </View>
         </ScrollView>
 
