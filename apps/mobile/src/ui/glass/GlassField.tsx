@@ -1,6 +1,6 @@
 // Form alanı (docs/tasarim/design-rules.md §7): berrak cam yüzey, köşe 14, girdi 16 px. Etiket üstte, hata altta kırmızı.
 // Çok satırlı alan için `multiline` ve `minHeight` verilir. Odakta kenar turuncuya döner.
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { RENK } from '../../giris/tema';
@@ -13,9 +13,11 @@ type GlassFieldProps = ComponentProps<typeof TextInput> & {
   /** Etiketin sağında küçük yardımcı yazı (örn. karakter sayacı "12 / 2.000"). */
   hint?: ReactNode;
   minHeight?: number;
+  /** Alana odaklanmak gerekirse (örn. eksik başlık). */
+  inputRef?: Ref<ComponentRef<typeof TextInput>>;
 };
 
-export default function GlassField({ label, error, hint, minHeight = 52, onFocus, onBlur, style, multiline, ...input }: GlassFieldProps) {
+export default function GlassField({ label, error, hint, minHeight = 52, onFocus, onBlur, style, multiline, inputRef, ...input }: GlassFieldProps) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.wrap}>
@@ -36,6 +38,7 @@ export default function GlassField({ label, error, hint, minHeight = 52, onFocus
         ]}
       >
         <TextInput
+          ref={inputRef}
           multiline={multiline}
           placeholderTextColor={RENK.ikincil}
           accessibilityLabel={label}

@@ -12,6 +12,7 @@ import Text from '../../ui/AppText';
 import GlassButton from '../../ui/glass/GlassButton';
 import ScreenTopBar from '../../ui/ScreenTopBar';
 import StackScene from '../../ui/StackScene';
+import { showToast } from '../../ui/toast';
 
 type LoadState =
   | { status: 'loading' }
@@ -20,8 +21,9 @@ type LoadState =
 
 // Yeni talep ekranı: talep formu (GNL-2.1-T4). Talepler sekmesindeki "Talep oluştur" ile açılır.
 // Tür ve alt tür listesi tablodan okunur.
-// "Talebi oluştur" ekleri yükleyip talebi kaydeder (GNL-2.1-T6); başarıda takip numarası görünür ve "Taleplerim'e dön"
-// ile Taleplerim listesine dönülür (liste ekrana dönünce yeniden okunur, talep "Açık" görünür).
+// "Talebi oluştur" ekleri yükleyip talebi kaydeder (GNL-2.1-T6). 33 · GNL-2.R1: gönderilince bu ekranın yerine
+// talep detayı açılır ve "Talebin gönderildi · takip numarası" bildirimi çıkar; detaydan geri dönülünce
+// Taleplerim listesine gelinir (liste ekrana dönünce yeniden okunur, talep "Açık" görünür).
 export default function NewRequestScreen() {
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
   // Tek örnek: yüklenmiş ekler "Tekrar dene"de yeniden yüklenmesin.
@@ -91,8 +93,12 @@ export default function NewRequestScreen() {
       <RequestForm
         types={loadState.types}
         onSubmit={submitter}
-        onDone={() => router.replace('/my-requests')}
         onBack={goBack}
+        onSubmitted={({ requestId, trackingNo }) => {
+          // Bildirim kökte tutulur; ekran değişse de detayda görünür.
+          showToast(`Talebin gönderildi · ${trackingNo}`, 4000);
+          router.replace({ pathname: '/requests/[id]', params: { id: requestId } });
+        }}
       />
     </StackScene>
   );

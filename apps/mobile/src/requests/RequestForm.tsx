@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { uuid } from 'expo-modules-core';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RENK } from '../giris/tema';
 import { FONT } from '../theme/fonts';
-import Text from '../ui/AppText';
+import Text, { TextInput } from '../ui/AppText';
 import GlassButton from '../ui/glass/GlassButton';
 import GlassField from '../ui/glass/GlassField';
 import GlassMenu, { type GlassMenuOption } from '../ui/glass/GlassMenu';
@@ -59,11 +59,11 @@ type Props =
       mode?: 'create';
       // Tür ve alt tür listesi tablodan okunup verilir (request-types-query.ts).
       types: RequestType[];
-      // Talebi gönderir ve sonucu döner (GNL-2.1-T6). Başarıda "Talebiniz iletildi" görünür; hatada alanlar ve
-      // ekler formda kalır, "Tekrar dene" aynı talebi yeniden gönderir.
+      // Talebi gönderir ve sonucu döner (GNL-2.1-T6). Hatada alanlar ve ekler formda kalır, "Tekrar dene" aynı
+      // talebi yeniden gönderir.
       onSubmit: (request: NewRequest) => Promise<SubmitResult>;
-      // Başarı ekranındaki "Taleplerim'e dön" düğmesi.
-      onDone: () => void;
+      // 33 · GNL-2.R1: gönderilince çağrılır; ekran talep detayını açar ve bildirimi gösterir.
+      onSubmitted: (result: { requestId: string; trackingNo: string }) => void;
       // Sol üstteki kapat düğmesi.
       onBack: () => void;
     }
@@ -79,9 +79,9 @@ type Props =
       onBack: () => void;
     };
 
-// Hata metni: ne oldu + ne yapmalı; teknik terim yok.
+// Hata metni: ne oldu + ne yapmalı; teknik terim yok. offline metni 33 · GNL-2.R1'den.
 const FAILURE_MESSAGES: Record<SubmitFailure, string> = {
-  offline: 'Bağlantı yok. Yazdıkların ve eklerin silinmedi; bağlantın gelince tekrar dene.',
+  offline: 'Bağlantı yok, bağlantı gelince gönderebilirsin.',
   rejected: 'Talep gönderilemedi. Yazdıkların ve eklerin silinmedi; biraz sonra tekrar dene.',
 };
 
@@ -89,7 +89,8 @@ type SendState =
   | { phase: 'idle' }
   | { phase: 'sending' }
   | { phase: 'failed'; failure: SubmitFailure }
-  | { phase: 'sent'; trackingNo: string };
+  // Gönderildi: ekran detaya geçerken form ikinci kez gönderilmesin.
+  | { phase: 'sent' };
 
 // "Alt tür seçme" seçeneğinin değeri: alt tür zorunlu değil, seçim geri alınabilir.
 const NO_SUBTYPE = '';
@@ -117,6 +118,10 @@ export default function RequestForm(props: Props) {
   );
   // "Zorunlu alan" uyarısı alana ilk dokunup çıkınca görünür; boş açılan form kırmızı başlamaz.
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
+  // 33 · GNL-2.R1: yeni talepte "Talebi oluştur" pasif değildir; eksik alanla basılınca gönderilmez ve uyarı çıkar.
+  // "Zorunlu alan" işaretleri ilk denemeden sonra görünür (düzenlemede alana dokunulunca, eskisi gibi).
+  const [attempted, setAttempted] = useState(false);
+  const titleRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const selectedType = types.find((type) => type.id === typeId);
   const subtypes = selectedType?.subtypes ?? [];
@@ -144,7 +149,21 @@ export default function RequestForm(props: Props) {
   const saving = props.mode === 'edit' && props.saving === true;
   const canSubmit = editing
     ? !titleMissing && !descriptionMissing && !proposalMissing && changed && !saving
-    : !typeMissing && !titleMissing && !descriptionMissing && !proposalMissing && !sending;
+    : !sending && send.phase !== 'sent';
+  const missingFields = [
+    typeMissing && !editing ? 'Tür' : null,
+    titleMissing ? 'Başlık' : null,
+    descriptionMissing ? 'Açıklama' : null,
+    proposalMissing ? 'proje önerisi alanları' : null,
+  ].filter((field): field is string => field !== null);
+  // Uyarı: yalnız başlık eksikse onu söyler (AC: başlık boşsa uyarı); birden çok alan eksikse hepsini sayar.
+  const missingWarning =
+    !editing && attempted && missingFields.length > 0
+      ? missingFields.length === 1 && titleMissing
+        ? 'Başlık boş. Talebi göndermek için bir başlık yaz.'
+        : `Talep gönderilmedi. Doldurman gerekenler: ${missingFields.join(', ')}.`
+      : null;
+  const showTypeMissing = typeMissing && attempted;
 
   function touch(key: string) {
     setTouched((previous) => (previous.has(key) ? previous : new Set(previous).add(key)));
@@ -172,7 +191,12 @@ export default function RequestForm(props: Props) {
       });
       return;
     }
-    if (typeId === null) return;
+    setAttempted(true);
+    if (missingFields.length > 0 || typeId === null) {
+      // Başlık eksikse imleç başlığa gider: kişi uyarıyla birlikte nereye yazacağını görür.
+      if (titleMissing) titleRef.current?.focus();
+      return;
+    }
     setSend({ phase: 'sending' });
     const result = await props.onSubmit({
       clientRequestId,
@@ -184,26 +208,12 @@ export default function RequestForm(props: Props) {
       projectProposal: projectProposalToSend(selectedType?.code, proposal),
       attachments,
     });
-    setSend(result.ok ? { phase: 'sent', trackingNo: result.trackingNo } : { phase: 'failed', failure: result.failure });
-  }
-
-  if (send.phase === 'sent') {
-    return (
-      <View style={styles.sent} testID="request-sent">
-        <Text style={styles.sentTitle} accessibilityRole="header">
-          Talebiniz iletildi
-        </Text>
-        <Text style={styles.sentText}>Takip numarası</Text>
-        <Text style={styles.trackingNo} selectable testID="tracking-no">
-          {send.trackingNo}
-        </Text>
-        <GlassButton
-          label="Taleplerim'e dön"
-          height={52}
-          onPress={props.mode === 'edit' ? () => undefined : props.onDone}
-        />
-      </View>
-    );
+    if (result.ok) {
+      setSend({ phase: 'sent' });
+      props.onSubmitted({ requestId: result.requestId, trackingNo: result.trackingNo });
+    } else {
+      setSend({ phase: 'failed', failure: result.failure });
+    }
   }
 
   const typeOptions: GlassMenuOption<string>[] = types.map((type) => {
@@ -219,7 +229,13 @@ export default function RequestForm(props: Props) {
     { value: NO_SUBTYPE, label: 'Alt tür seçme' },
     ...subtypes.map((subtype) => ({ value: subtype.id, label: subtype.name })),
   ];
-  const submitLabel = editing ? 'Kaydet' : send.phase === 'failed' ? 'Tekrar dene' : 'Talebi oluştur';
+  const submitLabel = editing
+    ? 'Kaydet'
+    : sending || send.phase === 'sent'
+      ? 'Gönderiliyor…'
+      : send.phase === 'failed'
+        ? 'Tekrar dene'
+        : 'Talebi oluştur';
 
   return (
     <View style={styles.screen}>
@@ -239,15 +255,28 @@ export default function RequestForm(props: Props) {
           />
         }
       />
+      {/* Uyarılar yeni talepte üst çubuğun hemen altında: düğme üstte olduğu için kişi uyarıyı orada görür. */}
+      {missingWarning !== null && (
+        <View style={styles.notice} testID="missing-warning" accessibilityRole="alert">
+          <Text style={styles.failureText}>{missingWarning}</Text>
+        </View>
+      )}
+      {send.phase === 'failed' && (
+        <View style={styles.notice} testID="submit-error" accessibilityRole="alert">
+          <Text style={styles.failureText}>{FAILURE_MESSAGES[send.failure]}</Text>
+        </View>
+      )}
       <ScrollView
         contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 32 }]}
         keyboardShouldPersistTaps="handled"
+        // Klavye açılınca kaydırma alanı içeri çekilir (iOS); odaklanan alan klavyenin altında kalmaz.
+        automaticallyAdjustKeyboardInsets
       >
         {!editing && (
           <View style={styles.field}>
             <View style={styles.labelRow}>
               <Text style={styles.label}>Tür</Text>
-              {typeMissing && <Text style={styles.missingText}>Zorunlu alan</Text>}
+              {showTypeMissing && <Text style={styles.missingText}>Zorunlu alan</Text>}
             </View>
             <GlassMenu
               variant="field"
@@ -281,13 +310,14 @@ export default function RequestForm(props: Props) {
 
         <GlassField
           label="Başlık"
+          inputRef={titleRef}
           value={title}
           onChangeText={setTitle}
           onBlur={() => touch('title')}
           maxLength={TITLE_MAX_LENGTH}
           placeholder="Kısaca ne lazım?"
           hint={`${title.length} / ${TITLE_MAX_LENGTH}`}
-          error={titleMissing && touched.has('title') ? 'Zorunlu alan' : null}
+          error={titleMissing && (touched.has('title') || attempted) ? 'Zorunlu alan' : null}
         />
 
         <GlassField
@@ -299,7 +329,7 @@ export default function RequestForm(props: Props) {
           placeholder="Ne oldu, ne denedin?"
           multiline
           minHeight={120}
-          error={descriptionMissing && touched.has('description') ? 'Zorunlu alan' : null}
+          error={descriptionMissing && (touched.has('description') || attempted) ? 'Zorunlu alan' : null}
         />
 
         {isProposal &&
@@ -318,7 +348,7 @@ export default function RequestForm(props: Props) {
                 multiline
                 minHeight={96}
                 hint={`${value.length} / ${PROJECT_PROPOSAL_MAX_LENGTH}`}
-                error={missing && touched.has(field.key) ? 'Zorunlu alan' : null}
+                error={missing && (touched.has(field.key) || attempted) ? 'Zorunlu alan' : null}
               />
             );
           })}
@@ -361,12 +391,6 @@ export default function RequestForm(props: Props) {
           />
         )}
         <AttachmentPicker value={attachments} onChange={setAttachments} existingCount={keptAttachments.length} />
-
-        {send.phase === 'failed' && (
-          <View style={styles.failure} testID="submit-error" accessibilityRole="alert">
-            <Text style={styles.failureText}>{FAILURE_MESSAGES[send.failure]}</Text>
-          </View>
-        )}
       </ScrollView>
     </View>
   );
@@ -375,11 +399,7 @@ export default function RequestForm(props: Props) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   container: { paddingHorizontal: 16, paddingTop: 8, gap: 20 },
-  sent: { flex: 1, justifyContent: 'center', padding: 24, gap: 8 },
-  sentTitle: { fontFamily: FONT.bold, fontSize: 22, lineHeight: 28, color: RENK.metin, textAlign: 'center' },
-  sentText: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 22, color: RENK.ikincil, textAlign: 'center' },
-  trackingNo: { fontFamily: FONT.bold, fontSize: 24, lineHeight: 30, color: RENK.metin, textAlign: 'center', marginBottom: 16 },
-  failure: { borderRadius: 14, padding: 12, backgroundColor: RENK.hataZemin },
+  notice: { marginHorizontal: 16, marginTop: 4, borderRadius: 14, padding: 12, backgroundColor: RENK.hataZemin },
   failureText: { fontFamily: FONT.semibold, fontSize: 14, lineHeight: 20, color: RENK.hata },
   field: { gap: 6 },
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

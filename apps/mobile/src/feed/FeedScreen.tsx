@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
+import { router } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -6,6 +7,7 @@ import { RENK } from '../giris/tema';
 import { useAsyncData } from '../lib/use-async-data';
 import { istanbulTimeOf } from '../lib/istanbul-time';
 import { useReloadOnFocus } from '../lib/use-reload-on-focus';
+import { useMembership } from '../oturum/membership';
 import { formatLongDate } from '../records/record-date';
 import { KIND_LABELS, kindLabel } from '../records/record-labels';
 import { RECORD_KINDS, type RecordKind } from '../records/record-types';
@@ -23,9 +25,11 @@ import SkeletonCard from '../ui/SkeletonCard';
 import StatusMessage from '../ui/StatusMessage';
 import TabScene from '../ui/TabScene';
 import FeedCard from './FeedCard';
-import { fetchFeed, type FeedCursor, type FeedEntry, type FeedScope } from './feed-query';
+import { FEED_PAGE_SIZE, fetchFeed, type FeedCursor, type FeedEntry, type FeedPage, type FeedScope } from './feed-query';
 
 type KindFilter = RecordKind | 'all';
+
+const NO_PAGE: FeedPage = { entries: [], nextCursor: null };
 
 // "Kimin kayıtları" menüsü (tasarım: "Akış"). Herkes = programdaki herkes, Ekibim = squad'ım, Benim = yalnız ben.
 const SCOPE_OPTIONS: readonly GlassMenuOption<FeedScope>[] = [
@@ -62,12 +66,22 @@ function normalize(text: string): string {
  */
 export default function FeedScreen() {
   const today = useToday();
+  // 11 · GNL-5.1-T5: pasif katılımcı akışı görmez. Üyelik okunurken ya da pasifken sorgu atılmaz (başkasının kaydı
+  // ne çekilir ne bir an görünür); asıl koruma veritabanındaki okuma kuralıdır.
+  const membership = useMembership();
   const [scope, setScope] = useState<FeedScope>('all');
   const [kind, setKind] = useState<KindFilter>('all');
   const [query, setQuery] = useState('');
 
   // Sonuç hangi kapsamın olduğunu da taşır; kapsam değişince eski listesi yenisi gelene dek gösterilmez.
-  const load = useCallback(async () => ({ scope, page: await fetchFeed(scope), at: new Date().toISOString() }), [scope]);
+  const load = useCallback(
+    async () => ({
+      scope,
+      page: membership === 'active' ? await fetchFeed(scope) : NO_PAGE,
+      at: new Date().toISOString(),
+    }),
+    [scope, membership],
+  );
   const { data, failed, loading, refreshing, reload, refresh } = useAsyncData(load);
   useReloadOnFocus(reload);
 
@@ -118,6 +132,19 @@ export default function FeedScreen() {
 
   const filtering = kind !== 'all' || query.trim() !== '';
 
+  // Arama ve tür süzgeci yüklenmiş sayfaların içinde çalışır. Süzgeç açıkken en az bir sayfa (20) sonuç bulunana ya da
+  // sayfalar bitene kadar sonraki sayfa kendiliğinden yüklenir; daha eski kayıtlar da bulunur. (Sunucuda arama
+  // `gunluk.search_entries` ile ayrı task'ta gelecek.)
+  const visibleCount = visible?.length ?? 0;
+  const needMore = filtering && visible !== null && visibleCount < FEED_PAGE_SIZE && nextCursor !== null;
+  const moreFailed = extra?.failed ?? false;
+  useEffect(() => {
+    // Başarısız olunca kendiliğinden yeniden denenmez (döngü olmasın); kişi "Tekrar dene"ye basar.
+    if (!needMore || loadingMore || moreFailed) return;
+    const timer = setTimeout(loadMore, 0);
+    return () => clearTimeout(timer);
+  }, [needMore, loadingMore, moreFailed, loadMore]);
+
   const refreshControl = (
     <RefreshControl
       refreshing={refreshing}
@@ -138,11 +165,32 @@ export default function FeedScreen() {
     </View>
   );
 
+  if (membership === 'passive') {
+    return (
+      <TabScene>
+        <SafeAreaView style={styles.screen} edges={['top']}>
+          <View style={styles.header}>
+            <ScreenHeader title="Divizyon Günlüğü" subtitle={formatLongDate(today)} subtitleTestID="feed-date" />
+          </View>
+          <View style={styles.centered}>
+            <StatusMessage
+              testID="feed-passive"
+              title="Aktif bir programda olmadığın için akışı göremezsin"
+              body="Kendi eski kayıtlarına Günlük'ten ulaşabilirsin."
+              actionLabel="Günlük'e geç"
+              onAction={() => router.replace('/')}
+            />
+          </View>
+        </SafeAreaView>
+      </TabScene>
+    );
+  }
+
   return (
     <TabScene>
       <SafeAreaView style={styles.screen} edges={['top']}>
         <View style={styles.header}>
-          <ScreenHeader title="Divizyon Günlüğü" subtitle={formatLongDate(today)} subtitleTestID="feed-date" />
+          <ScreenHeader title="Akış" subtitle={formatLongDate(today)} subtitleTestID="feed-date" />
           <View style={styles.toolbar}>
             <GlassSearchBar testID="feed-search" value={query} onChangeText={setQuery} placeholder="Akışta ara" />
             <GlassMenu
@@ -182,7 +230,7 @@ export default function FeedScreen() {
               icon="wifi-off"
             />
           </View>
-        ) : visible === null ? (
+        ) : visible === null || membership === 'loading' ? (
           <View testID="feed-loading" style={styles.list}>
             <SkeletonCard />
             <SkeletonCard />

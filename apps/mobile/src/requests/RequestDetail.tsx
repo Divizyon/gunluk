@@ -17,6 +17,7 @@ import MessageComposer from './messages/MessageComposer';
 import RequestMessages from './messages/RequestMessages';
 import type { RequestDetails } from './my-requests';
 import ProjectProposalDetails from './ProjectProposalDetails';
+import RequestAssignment from './RequestAssignment';
 import { requestStatusName } from './request-badge-colors';
 import { RequestStatusBadge } from './RequestBadges';
 import RequestResolutions from './RequestResolutions';
@@ -145,14 +146,12 @@ export default function RequestDetail({
               {request.isOwner ? <InfoCell label="Talep sahibi" value="Sen" /> : null}
               <InfoCell label="Açılma" value={formatDate(request.createdAt)} />
               <InfoCell label="Kim görebilir" value={audience?.label ?? request.audience} />
-              <InfoCell
-                label="Üstlenen"
-                value={request.claimedBy.length > 0 ? request.claimedBy.join(', ') : 'Henüz üstlenen yok'}
-                muted={request.claimedBy.length === 0}
-              />
               {/* Alt türü olmayan talepte hücre hiç görünmez. */}
               {request.subtypeName !== null ? <InfoCell label="Alt tür" value={request.subtypeName} /> : null}
             </View>
+
+            {/* 24 · GNL-2.5-T2: atanan grup/kişi ve üstlenenler; kendi verisini okur, ekran açıkken güncellenir. */}
+            <RequestAssignment requestId={request.id} />
 
             {/* Ekler (GNL-2.2-T4, AC5): talebi görebilen herkese görünür; yetkiyi veritabanı korur. Eki yoksa bölüm çizilmez. */}
             <RequestAttachments requestId={request.id} />
