@@ -18,33 +18,33 @@ import MessageComposer from './messages/MessageComposer';
 import RequestMessages from './messages/RequestMessages';
 import type { RequestDetails } from './my-requests';
 import ProjectProposalDetails from './ProjectProposalDetails';
-import ReopenReasonSheet from './ReopenReasonSheet';
 import RequestAssignment from './RequestAssignment';
 import { requestStatusName } from './request-badge-colors';
 import { RequestStatusBadge } from './RequestBadges';
-import RequestResolutions from './RequestResolutions';
+import RequestStatusBox from './RequestStatusBox';
+import { useRequestAssignment } from './use-request-assignment';
 
 type Props = {
   // null: talep yok ya da görme yetkisi yok. Asıl korumayı veritabanı (RLS, can_see_request) yapar;
   // yetkisi olmayana talep hiç gelmez, ekran yalnızca bunu kullanıcıya söyler.
   request: RequestDetails | null;
   onBack: () => void;
-  // İşlemler sağ üstteki ⋯ menüsünde (35 · GNL-2.R3). Hangi seçeneğin görüneceğine çağıran karar verir;
-  // menü yalnız talep sahibine ve en az bir seçenek varken görünür.
+  // Düzenle ve İptal et sağ üstteki ⋯ menüsünde (35 · GNL-2.R3). Hangi seçeneğin görüneceğine çağıran karar verir;
+  // menü yalnız talep sahibine ve en az bir seçenek varken görünür. Kapat ve Yeniden aç durum kutusunda.
   // Verilmezse menüde "Düzenle" olmaz (19 · GNL-2.4-T2; çağıran request.canEdit'e bakar).
   onEdit?: () => void;
   // Verilmezse menüde "İptal et" olmaz (GNL-2.4-T3; çağıran request.canEdit'e bakar). Onay penceresi önce açılır.
   onCancel?: () => void;
   // İptal isteği sürerken menü seçenekleri pasif olur; iki kez basılamaz.
   cancelling?: boolean;
-  // 28 · GNL-2.9-T2: "Kapat (çözüldü)" ve "Yeniden aç" (request-outcome.ts → outcomeActions).
+  // 28 · GNL-2.9-T2: "Evet, çözüldü" ve "Yeniden aç" durum kutusunda (request-outcome.ts → outcomeActions).
   canClose?: boolean;
   canReopen?: boolean;
-  // Kapatma ya da yeniden açma isteği sürerken menü seçenekleri pasif olur.
+  // Kapatma ya da yeniden açma isteği sürerken kutudaki düğmeler ve ⋯ düğmesi pasif olur.
   deciding?: boolean;
-  // Kapatma onay penceresinden sonra çağrılır.
+  // "Evet, çözüldü": onay penceresi olmadan çağrılır.
   onClose?: () => void;
-  // Gerekçe penceresinden sonra, geçerli gerekçeyle çağrılır.
+  // Kutudaki "Ne eksik kaldı?" alanından, geçerli gerekçeyle çağrılır.
   onReopen?: (reason: string) => void;
   // Mesaj gönderilirken sunucu talebin kapandığını söylerse çağrılır: ekran talebi yeniden okur (AC5).
   onRequestChanged?: () => void;
@@ -57,7 +57,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'chat', label: 'Sohbet' },
 ];
 
-type Action = 'edit' | 'cancel' | 'close' | 'reopen';
+type Action = 'edit' | 'cancel';
 
 export default function RequestDetail({
   request,
@@ -77,8 +77,8 @@ export default function RequestDetail({
   const [messagesVersion, setMessagesVersion] = useState(0);
   const [tab, setTab] = useState<Tab>('detail');
   const [cancelOpen, setCancelOpen] = useState(false);
-  const [closeOpen, setCloseOpen] = useState(false);
-  const [reopenOpen, setReopenOpen] = useState(false);
+  // Atama bir kez okunur: bilgi kutusundaki hücreler ve durum kutusundaki üstlenen adı aynı veriyi kullanır.
+  const assignment = useRequestAssignment(request?.id ?? null);
 
   if (request === null) {
     return (
@@ -110,19 +110,11 @@ export default function RequestDetail({
       disabled: busy,
     });
   }
-  if (canClose && onClose) {
-    actions.push({ value: 'close', label: 'Kapat (çözüldü)', icon: <Icon name="check" color={RENK.metin} size={18} />, disabled: busy });
-  }
-  if (canReopen && onReopen) {
-    actions.push({ value: 'reopen', label: 'Yeniden aç', disabled: busy });
-  }
   const showActions = request.isOwner && actions.length > 0;
 
   function runAction(action: Action) {
     if (action === 'edit') onEdit?.();
-    else if (action === 'cancel') setCancelOpen(true);
-    else if (action === 'close') setCloseOpen(true);
-    else setReopenOpen(true);
+    else setCancelOpen(true);
   }
 
   return (
@@ -184,7 +176,12 @@ export default function RequestDetail({
       {/* Detay ve Sohbet sekmelerinin altı #EDEFF4 (tasarım §2). İkisi de bağlı kalır: sekme değişince içerik yeniden okunmaz. */}
       <View style={styles.content}>
         <View style={[styles.pane, tab !== 'detail' && styles.hidden]}>
-          <ScrollView contentContainerStyle={[styles.detailContent, { paddingBottom: insets.bottom + 32 }]}>
+          {/* Durum kutusundaki gerekçe alanı klavyenin altında kalmasın (iOS); Android'de pencere zaten küçülür. */}
+          <ScrollView
+            contentContainerStyle={[styles.detailContent, { paddingBottom: insets.bottom + 32 }]}
+            automaticallyAdjustKeyboardInsets
+            keyboardShouldPersistTaps="handled"
+          >
             <View style={styles.card}>
               <View style={styles.cardHead}>
                 <Icon name="requests" color={RENK.ikincil} size={18} />
@@ -208,7 +205,7 @@ export default function RequestDetail({
               {/* Alt türü olmayan talepte hücre hiç görünmez. */}
               {request.subtypeName !== null ? <InfoCell label="Alt tür" value={request.subtypeName} /> : null}
               {/* 24 · GNL-2.5-T2: atanan grup/kişi ve üstlenenler; kendi verisini okur, ekran açıkken güncellenir. */}
-              <RequestAssignment requestId={request.id} />
+              <RequestAssignment loadState={assignment.state} onRetry={assignment.retry} />
             </View>
 
             {/* 3. bölüm. Ekler (GNL-2.2-T4, AC5): talebi görebilen herkese görünür; yetkiyi veritabanı korur. Eki yoksa bölüm çizilmez. */}
@@ -216,8 +213,20 @@ export default function RequestDetail({
             {/* 22 · GNL-2.3-T3: yalnız proje önerisinde dört alan; diğer türlerde bileşen hiçbir şey çizmez. */}
             <ProjectProposalDetails requestTypeCode={request.typeCode} proposal={request.projectProposal} />
 
-            {/* 4. bölüm. 27 · GNL-2.8-T1: kesik çizgili çözüm kutusu. */}
-            <RequestResolutions requestId={request.id} />
+            {/* 4. bölüm: kesik çizgili durum kutusu (35 · GNL-2.R3); çözüm (27 · GNL-2.8-T1), kapat ve yeniden aç burada. */}
+            <RequestStatusBox
+              request={request}
+              claimerNames={
+                assignment.state.status === 'ready' && assignment.state.assignment !== null
+                  ? assignment.state.assignment.claimedBy
+                  : []
+              }
+              canClose={canClose}
+              canReopen={canReopen}
+              busy={deciding}
+              onClose={onClose}
+              onReopen={onReopen}
+            />
           </ScrollView>
         </View>
 
@@ -244,38 +253,13 @@ export default function RequestDetail({
       {onCancel ? (
         <GlassSheet
           visible={cancelOpen}
-          title="Talebi iptal et"
-          description="Bu talebi iptal etmek istiyor musun? İptal edilen talep sorumluların listesinden kalkar ve bu işlem geri alınamaz."
+          title="Talep iptal edilsin mi?"
+          description="Sorumlular bu talebe artık bakmaz. Bu işlem geri alınamaz."
           confirmLabel="İptal et"
           onCancel={() => setCancelOpen(false)}
           onConfirm={() => {
             setCancelOpen(false);
             onCancel();
-          }}
-        />
-      ) : null}
-
-      {onClose ? (
-        <GlassSheet
-          visible={closeOpen}
-          title="Talebi kapat"
-          description='Sorunun çözüldü mü? Talep "Çözüldü" olur.'
-          confirmLabel="Çözüldü, kapat"
-          onCancel={() => setCloseOpen(false)}
-          onConfirm={() => {
-            setCloseOpen(false);
-            onClose();
-          }}
-        />
-      ) : null}
-
-      {onReopen ? (
-        <ReopenReasonSheet
-          visible={reopenOpen}
-          onCancel={() => setReopenOpen(false)}
-          onSubmit={(reason) => {
-            setReopenOpen(false);
-            onReopen(reason);
           }}
         />
       ) : null}
