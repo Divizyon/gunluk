@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { textPreview } from '@gunluk/shared';
 
@@ -17,6 +17,7 @@ import {
   formatTimeOfDay,
   kindLabel as labelForKind,
 } from './record-labels';
+import Icon from '../ui/Icon';
 import Text from '../ui/AppText';
 
 type Props = {
@@ -32,7 +33,8 @@ const IMAGE_SIZE = 92;
 
 // Kayıt kartı (docs/tasarim/design-rules.md §7): beyaz, köşe 18, yumuşak gölge; üstte tür etiketi, metin (3 satır), altta saat.
 // 03 · GNL-4.1-T2 AC3 (12 Aralık revizesi): görsel varsa solda ilk görsel büyük; birden fazlaysa toplam sayısı yazar
-// (AC3: 3 görselli kayıtta "3"). Görselsiz kayıtta görsel alanı yer kaplamaz.
+// (AC3: 3 görselli kayıtta "3"). Görselsiz kayıtta görsel alanı yer kaplamaz. Görsel okunamaz ya da açılamazsa
+// alan boş kalmaz, yerine yedek görsel ikonu çizilir.
 // 23 · GNL-1.2-T4 (AC4): program dışı günde "Program dışı gün" etiketi. 32 · GNL-1.12-T3 (AC4): düzenlenen kayıtta etiket.
 function RecordCard({ record, onPress, images }: Props) {
   const tap = useTapGuard();
@@ -43,6 +45,9 @@ function RecordCard({ record, onPress, images }: Props) {
   const time = formatTimeOfDay(record.createdAt);
   const imageCount = images?.count ?? 0;
   const imageUri = images?.previewUris[0];
+  // Açılamayan adres hatırlanır; ekrana dönülünce yeni imzalı adres gelirse görsel yeniden denenir.
+  const [failedUri, setFailedUri] = useState<string | null>(null);
+  const showImage = imageUri !== undefined && imageUri !== failedUri;
   const imageLabel = imageCount === 0 ? '' : `, ${imageCount} görsel`;
 
   return (
@@ -56,7 +61,18 @@ function RecordCard({ record, onPress, images }: Props) {
     >
       {imageCount > 0 ? (
         <View style={styles.image} testID="record-card-image">
-          {imageUri ? <Image source={{ uri: imageUri }} style={styles.imageFill} accessibilityIgnoresInvertColors /> : null}
+          {showImage ? (
+            <Image
+              source={{ uri: imageUri }}
+              style={styles.imageFill}
+              onError={() => setFailedUri(imageUri)}
+              accessibilityIgnoresInvertColors
+            />
+          ) : (
+            <View style={styles.imageFallback} testID="record-card-image-fallback">
+              <Icon name="image" color={RENK.ikincil} size={28} />
+            </View>
+          )}
           {imageCount > 1 ? (
             <View style={styles.count}>
               <Text style={styles.countText}>{imageCount}</Text>
@@ -106,6 +122,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   image: { width: IMAGE_SIZE, height: IMAGE_SIZE, borderRadius: 12, overflow: 'hidden', backgroundColor: RENK.bgMuted },
   imageFill: { width: '100%', height: '100%' },
+  imageFallback: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   // Birden fazla görselde toplam sayı görselin sağ alt köşesinde.
   count: {
     position: 'absolute',
