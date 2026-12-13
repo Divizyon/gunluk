@@ -26,8 +26,8 @@ type LoadState =
  */
 const EDITABLE_RECHECK_MS = 20_000;
 
-// Talep detayı (GNL-2.6-T3), "Düzenle" (GNL-2.4-T2), "İptal et" (GNL-2.4-T3),
-// "Çözüldü, kapat" ve "Yeniden aç" (GNL-2.9-T2). İşlemler sağ üstteki ⋯ menüsünde (GNL-2.R3).
+// Talep detayı (GNL-2.6-T3). "Düzenle" (GNL-2.4-T2) ve "İptal et" (GNL-2.4-T3) sağ üstteki ⋯ menüsünde;
+// "Kapat" ("Evet, çözüldü") ve "Yeniden aç" (GNL-2.9-T2) detaydaki durum kutusunda (GNL-2.R3).
 // Veri request-detail-query.ts ile veritabanından gelir.
 export default function RequestDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

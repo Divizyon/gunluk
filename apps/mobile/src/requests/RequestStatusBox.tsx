@@ -44,6 +44,16 @@ export default function RequestStatusBox({ request, claimerNames, canClose, canR
   const [reasonOpen, setReasonOpen] = useState(false);
   const [reason, setReason] = useState('');
 
+  // Talebin durumu değişince (yeniden açma başarılı oldu, talep kapandı ya da başkası değiştirdi) gerekçe alanı
+  // kapanır ve metin temizlenir. İstek hata verirse durum değişmez: alan açık, metin yerinde kalır.
+  // Durum çizim sırasında karşılaştırılır (efektte setState yerine React'in önerdiği yol).
+  const [prevStatus, setPrevStatus] = useState(request.status);
+  if (request.status !== prevStatus) {
+    setPrevStatus(request.status);
+    setReasonOpen(false);
+    setReason('');
+  }
+
   // Sunucu saati daha önce okunmadıysa bir kez okunur; okunamazsa telefon saati kalır.
   useEffect(() => {
     if (getCachedServerOffsetMs() !== null) return;
@@ -78,12 +88,10 @@ export default function RequestStatusBox({ request, claimerNames, canClose, canR
   }
 
   function submitReason() {
-    // Gerekçe boşken düğme zaten pasif; yine de gönderilmez.
+    // Gerekçe boşken düğme zaten pasif; yine de gönderilmez. İstek sürerken alan açık kalır ve "Gönder"
+    // "Kaydediliyor…" yazar; alanı durum değişikliği kapatır (yukarıda).
     if (!isValidReason(reason) || !onReopen) return;
-    const value = reason;
-    setReason('');
-    setReasonOpen(false);
-    onReopen(value);
+    onReopen(reason);
   }
 
   return (
