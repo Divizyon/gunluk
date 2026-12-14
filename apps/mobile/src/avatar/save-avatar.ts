@@ -57,6 +57,9 @@ export async function saveAvatar({ fileUri, userId, oldPath, onProgress, signal 
   if (sessionError || !data.session) {
     throw new AvatarSaveError('Oturum okunamadı.', { cause: sessionError });
   }
+  // Önceki işlemlerden kalan dosyalar temizlenir: klasörde en çok 3 dosya durabilir (divizyon-veri#262); silme
+  // hatası yutulduğu için birikirse yükleme hep reddedilirdi.
+  await removeStaleFiles(userId, oldPath);
   const path = `${userId}/${uuid.v4()}.jpg`;
   const result = await new File(fileUri).upload(`${SUPABASE_URL}/storage/v1/object/${AVATAR_BUCKET}/${path}`, {
     httpMethod: 'POST',
@@ -103,6 +106,23 @@ async function setAvatarPath(userId: string, path: string | null): Promise<void>
   if (error) throw new AvatarSaveError(`Profil resmi kaydedilemedi: ${error.message}`, { cause: error });
   // RLS reddedince hata değil boş sonuç döner.
   if (data.length === 0) throw new AvatarSaveError('Profil resmi kaydedilemedi: satır güncellenmedi.');
+}
+
+/** Klasördeki, şu anki resim dışındaki dosyaları siler. Hata kaydedilir; yükleme yine denenir. */
+async function removeStaleFiles(userId: string, keepPath: string | null): Promise<void> {
+  try {
+    const { data, error } = await supabase.storage.from(AVATAR_BUCKET).list(userId, { limit: 20 });
+    if (error) throw error;
+    const stale = data
+      .filter((file) => file.name.endsWith('.jpg'))
+      .map((file) => `${userId}/${file.name}`)
+      .filter((path) => path !== keepPath);
+    if (stale.length === 0) return;
+    const { error: removeError } = await supabase.storage.from(AVATAR_BUCKET).remove(stale);
+    if (removeError) throw removeError;
+  } catch (error) {
+    console.error('Eski profil resmi dosyaları temizlenemedi', error);
+  }
 }
 
 /** Dosya silinemezse kullanıcıya hata gösterilmez (profil zaten güncel); durum kaydedilir. */

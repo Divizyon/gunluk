@@ -50,7 +50,7 @@ export default function ProfileScreen() {
                 path={info.avatarPath}
                 userId={info.userId}
                 size={64}
-                readOnly={membership === 'passive'}
+                readOnly={membership !== 'active'}
                 onChanged={reloadProfile}
               />
             ) : (

@@ -35,6 +35,8 @@ type Props = {
 
 type Step = 'none' | 'menu' | 'camera' | 'notice' | 'gallery-notice';
 
+// Uzun Türkçe hata cümlesi avatarın yanındaki dar alana sığmaz; toast tam genişlikte ve biraz uzun kalır.
+const TOAST_MS = 4500;
 const PREPARE_FAILED = 'Fotoğraf hazırlanamadı. Başka bir fotoğraf dene.';
 
 /**
@@ -49,7 +51,6 @@ export default function AvatarEditor({ initials, uri, path, userId, size, readOn
   const [source, setSource] = useState<AvatarSource | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
 
   function closeAll() {
     setStep('none');
@@ -63,7 +64,7 @@ export default function AvatarEditor({ initials, uri, path, userId, size, readOn
       setSource(await prepareAvatarSource(photoUri));
     } catch (e) {
       console.error('Profil resmi hazırlanamadı', e);
-      setNotice(PREPARE_FAILED);
+      showToast(PREPARE_FAILED, TOAST_MS);
     } finally {
       setBusy(false);
     }
@@ -71,7 +72,6 @@ export default function AvatarEditor({ initials, uri, path, userId, size, readOn
 
   async function chooseCamera() {
     if (busy) return;
-    setNotice(null);
     setBusy(true);
     try {
       // Her seçimde güncel izin okunur; ayarlardan dönen kullanıcı hemen devam edebilir.
@@ -81,7 +81,7 @@ export default function AvatarEditor({ initials, uri, path, userId, size, readOn
     } catch (e) {
       console.error('Kamera izni okunamadı', e);
       setStep('none');
-      setNotice('Kamera açılamadı. Tekrar dene.');
+      showToast('Kamera açılamadı. Tekrar dene.', TOAST_MS);
     } finally {
       setBusy(false);
     }
@@ -89,7 +89,6 @@ export default function AvatarEditor({ initials, uri, path, userId, size, readOn
 
   async function chooseGallery() {
     if (busy) return;
-    setNotice(null);
     setStep('none');
     try {
       // iOS ve Android'in sistem seçicisi izin istemez; yine de izin reddi ya da seçici hatası bilgi olarak gösterilir.
@@ -118,7 +117,7 @@ export default function AvatarEditor({ initials, uri, path, userId, size, readOn
     } catch (e) {
       console.error('Profil resmi kaldırılamadı', e);
       setConfirmRemove(false);
-      setNotice('Profil resmi kaldırılamadı. Bağlantını kontrol edip tekrar dene.');
+      showToast('Profil resmi kaldırılamadı. Bağlantını kontrol edip tekrar dene.', TOAST_MS);
     } finally {
       setBusy(false);
     }
@@ -129,10 +128,7 @@ export default function AvatarEditor({ initials, uri, path, userId, size, readOn
       <Pressable
         testID="avatar-button"
         disabled={readOnly || busy}
-        onPress={() => {
-          setNotice(null);
-          setStep('menu');
-        }}
+        onPress={() => setStep('menu')}
         accessibilityRole="button"
         accessibilityLabel="Profil resmini değiştir"
         accessibilityState={{ disabled: readOnly, busy }}
@@ -145,11 +141,6 @@ export default function AvatarEditor({ initials, uri, path, userId, size, readOn
           </View>
         )}
       </Pressable>
-      {notice ? (
-        <Text accessibilityRole="alert" testID="avatar-notice" style={styles.notice}>
-          {notice}
-        </Text>
-      ) : null}
 
       <Modal visible={step === 'menu'} transparent animationType="fade" onRequestClose={closeAll} statusBarTranslucent>
         <Pressable style={styles.scrim} onPress={closeAll} accessibilityLabel="Kapat">
@@ -284,7 +275,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: RENK.borderStrong,
   },
-  notice: { marginTop: 6, maxWidth: 220, fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, color: RENK.hata },
   scrim: { flex: 1, backgroundColor: 'rgba(30,34,40,0.35)', justifyContent: 'flex-end', padding: 16 },
   menuWrap: { alignSelf: 'stretch' },
   menu: { padding: 8 },
