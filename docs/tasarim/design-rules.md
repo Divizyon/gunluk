@@ -2,6 +2,7 @@
 
 > **Durum: revize ve güncel (12 Aralık 2026).** Bu dosya mobil arayüz için geçerli tasarım kurallarıdır; önceki tasarım kurallarının yerine geçer.
 > Arayüz ekranları (22 ekran: giriş, Günlük, Akış, Taleplerim, Profil, menüler, çevrimdışı ve onay durumları) bu kurallarla birlikte hazırlandı: [arayuz-tasarimi-revize.pdf](arayuz-tasarimi-revize.pdf). Sayfa sırası tasarım panosundaki numaralara göre.
+> Kazanım özeti, kayıt detayında Öne çıkar, paylaşım görseli ve İstatistiklerim ekranları (13 ekran, GNL-9/10-T0): [achievements-and-statistics-design.pdf](achievements-and-statistics-design.pdf).
 
 Mobil uygulama için arayüz kuralları. Kaynak: Süeda'nın ilk tasarımı ve üzerine yapılan revizyonlar (12 Aralık 2026). Çalışan demo bu kurallarla yapıldı.
 
@@ -212,7 +213,11 @@ color: #1F1300;
 | Taleplerim | Arama + tür + durum, talep kartları, sağ üstte Talep oluştur |
 | Yeni talep | Tür menüsü, başlık (120), açıklama, kim görebilir, ekler (5), sağ üstte Talebi oluştur |
 | Talep detayı | Detay ve Sohbet sekmeleri |
-| Profil | Yalnız kişi bilgisi, çıkış ve küçük Kayıt / Program günü / Talep etiketleri |
+| Profil | Yalnız kişi bilgisi, çıkış ve küçük Kayıt / Program günü / Talep etiketleri; Kayıt ve Program günü etiketleri İstatistiklerim'i, "Kazanım özeti" satırı Kazanım özetini açar |
+| Kazanım özeti | Alt ekran (alt bar yok). Üstte dönem seçici (Bu sprint, geçmiş sprintler, Programın tamamı), dönem adı, kayıt sayısı ve "Program günlerinin X / Y'sinde kayıt bıraktın". Öne çıkanlar (en çok 5) ayrı bölümde en üstte, altında türe göre gruplar (başlıkta sayı; öne çıkanlar gruplarda tekrarlanmaz). Sağ üstte Paylaş. Kayıt yoksa bilgi kutusu ve sağ üstte Günlük düğmesi |
+| Öne çıkar (kayıt detayı) | Yalnız kendi kaydında. "Öne çıkar" satırı (bu sprintte N / 5); öne çıkarılınca "Öne çıkarıldı" ve Kaldır. 6. kayıtta cam pencere: "Bir sprintte en çok 5 kayıt öne çıkarabilirsin" |
+| Paylaşım | Önizleme ekranı: görsel, turuncu Paylaş, Galeriye kaydet (galeri izni yalnız kaydederken). Görselde dönem, sayılar ve en çok 5 öne çıkan metin; fotoğraf ve kişi adı yok. Öne çıkan yoksa türlere göre sayılar |
+| İstatistiklerim | Alt ekran. Dönem seçici (varsayılan bu hafta), Kayıt ve Program günü kartları, türlere göre çubuk grafik (her satırda sayı ve oran yazılı; renk tek başına bilgi taşımaz), en çok kullanılan 5 etiket (veri yoksa bölüm gizli), son 4 hafta grafiği ve "Geçen haftaya göre +N kayıt". Önceki hafta yoksa karşılaştırma yerine bilgi mesajı. Kayıt yoksa bilgi kutusu ve sağ üstte Günlük düğmesi |
 
 ---
 
