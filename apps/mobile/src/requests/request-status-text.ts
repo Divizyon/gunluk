@@ -4,6 +4,7 @@
 // katılımcı) yalnız tarafsız bir durum satırı görür; bu ayrım tasarımda yok, kullanıcı kararıdır (PR'da not).
 // Hangi düğmenin görüneceği burada değil, outcomeActions'ta (request-outcome.ts); kural değişmez.
 
+import { todayInIstanbul } from '../records/record-date';
 import { UNKNOWN_CLAIMER } from './request-detail-query';
 
 /**
@@ -47,18 +48,26 @@ export function joinNames(names: readonly string[]): string | null {
   return `${known.slice(0, -1).join(', ')} ve ${known[known.length - 1]}`;
 }
 
+/** "YYYY-MM-DD" -> [yıl, ay (1-12), gün]. */
+function parseDate(date: string): [number, number, number] {
+  const [year, month, day] = date.split('-').map(Number);
+  return [year, month, day];
+}
+
 /**
  * Kapanış tarihi cümle içinde: "13 Aralık'ta". Başka yıldaysa sayıya ek getirmemek için "13 Kasım 2025 tarihinde".
- * Tarih yoksa ya da okunamazsa null.
+ * Gün ve yıl telefonun saat diliminden bağımsız, Europe/Istanbul'a göre. Tarih yoksa ya da okunamazsa null.
  */
 export function formatClosedOn(iso: string | null, nowMs: number): string | null {
   if (iso === null) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  if (date.getFullYear() !== new Date(nowMs).getFullYear()) {
-    return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()} tarihinde`;
+  const [year, month, day] = parseDate(todayInIstanbul(date));
+  const [currentYear] = parseDate(todayInIstanbul(new Date(nowMs)));
+  if (year !== currentYear) {
+    return `${day} ${MONTHS[month - 1]} ${year} tarihinde`;
   }
-  return `${date.getDate()} ${MONTHS_LOCATIVE[date.getMonth()]}`;
+  return `${day} ${MONTHS_LOCATIVE[month - 1]}`;
 }
 
 function closedSentence(closedAt: string | null, nowMs: number): string {
@@ -120,23 +129,24 @@ export function statusBoxText({
   }
 }
 
-/** Gece yarısına (cihazın saat dilimi) indirilmiş zaman. */
-function startOfDay(ms: number): number {
-  const date = new Date(ms);
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+/** "YYYY-MM-DD" tarihinin UTC gece yarısı; iki tarih arasındaki fark tam gün sayısı verir. */
+function dayIndexMs(date: string): number {
+  const [year, month, day] = parseDate(date);
+  return Date.UTC(year, month - 1, day);
 }
 
 /**
  * Yanıtlandı talebin kendiliğinden kapanmasına kalan süre (yalnız sahibe gösterilir). Son tarih
- * status_changed_at + 5 gün; aradaki fark takvim günüyle sayılır. Son gün (ya da süre dolup saatlik iş
+ * status_changed_at + 5 gün; aradaki fark Europe/Istanbul takvim günüyle sayılır (telefonun saat diliminden bağımsız). Son gün (ya da süre dolup saatlik iş
  * henüz çalışmadıysa) "Bugün…" ve lastDay true. Tarih okunamazsa null.
  */
 export function autoCloseText(statusChangedAt: string, nowMs: number): { text: string; lastDay: boolean } | null {
   const changedMs = Date.parse(statusChangedAt);
   if (Number.isNaN(changedMs)) return null;
   const deadlineMs = changedMs + AUTO_CLOSE_DAYS * DAY_MS;
-  // Yaz saati geçişinde gün 23 ya da 25 saat olabilir; yuvarlama takvim gününü korur.
-  const days = Math.round((startOfDay(deadlineMs) - startOfDay(nowMs)) / DAY_MS);
+  const deadlineDay = todayInIstanbul(new Date(deadlineMs));
+  const today = todayInIstanbul(new Date(nowMs));
+  const days = (dayIndexMs(deadlineDay) - dayIndexMs(today)) / DAY_MS;
   if (days <= 0) return { text: 'Bugün kendiliğinden kapanacak.', lastDay: true };
   return { text: `${days} gün içinde kendiliğinden kapanacak.`, lastDay: false };
 }

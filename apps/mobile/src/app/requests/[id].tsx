@@ -13,6 +13,7 @@ import Text from '../../ui/AppText';
 import GlassButton from '../../ui/glass/GlassButton';
 import ScreenTopBar from '../../ui/ScreenTopBar';
 import StackScene from '../../ui/StackScene';
+import { showToast } from '../../ui/toast';
 
 type LoadState =
   | { status: 'loading' }
@@ -115,13 +116,14 @@ export default function RequestDetailScreen() {
   }
 
   // "Çözüldü, kapat" ve "Yeniden aç": iptal akışıyla aynı. Başarıda da hatada da talep yeniden okunur;
-  // durum tablodan gelir, düğmeler yeniden okuma bitene kadar pasif kalır.
-  async function decide(action: () => Promise<void>, failureTitle: string) {
+  // durum tablodan gelir, düğmeler yeniden okuma bitene kadar pasif kalır. Başarıda kısa bildirim gösterilir.
+  async function decide(action: () => Promise<void>, successMessage: string, failureTitle: string) {
     if (decidingRef.current) return;
     decidingRef.current = true;
     setDeciding(true);
     try {
       await action();
+      showToast(successMessage);
     } catch (error: unknown) {
       // Kullanıcıya iç ayrıntı gösterilmez; hata yutulmaz, kaydedilir.
       // Olası neden: ekran açıkken durum değişti (ör. 30 gün doldu) ya da bağlantı koptu.
@@ -192,8 +194,15 @@ export default function RequestDetailScreen() {
         canClose={outcome.canClose}
         canReopen={outcome.canReopen}
         deciding={deciding}
-        onClose={() => void decide(() => closeRequest(id), 'Talep kapatılamadı')}
-        onReopen={(reason) => void decide(() => reopenRequest(id, reason), 'Talep yeniden açılamadı')}
+        onClose={() => void decide(() => closeRequest(id), 'Talebin kapandı.', 'Talep kapatılamadı')}
+        // hasClaimer: talepte üstlenen var mı (RequestDetail'in okuduğu atama verisinden; yüklenmediyse false).
+        onReopen={(reason, hasClaimer) =>
+          void decide(
+            () => reopenRequest(id, reason),
+            hasClaimer ? 'Talebin yeniden açıldı, sorumluya iletildi.' : 'Talebin yeniden açıldı.',
+            'Talep yeniden açılamadı',
+          )
+        }
       />
     </StackScene>
   );

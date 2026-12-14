@@ -23,8 +23,8 @@ type LoadState =
  * - AC2: Çözümler "Çözüm" başlığıyla; her birinde yazanın adı, rolü ve tarih-saati. Birden fazlaysa hepsi.
  *   Çözümü kim yazdıysa onun adı görünür.
  * - Hiç çözüm yoksa hiçbir şey çizilmez (durum mesajını kutu yazar); yüklenirken de yer kaplamaz.
- * - Ekran her öne geldiğinde çözümler yeniden okunur. Anlık güncelleme (ekran açıkken yeni çözümün
- *   kendiliğinden gelmesi) Supabase Realtime ister; veritabanında açık değil, PR'da TL'ye soruldu.
+ * - request_messages Realtime yayınında (divizyon-veri 20261211037000), ama bu bileşen abone olmuyor:
+ *   çözümler ekran her öne geldiğinde okunur.
  */
 export default function RequestResolutions({ requestId }: Props) {
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
