@@ -31,7 +31,13 @@ import Icon from '../ui/Icon';
 import ScreenHeader from '../ui/ScreenHeader';
 import StatusMessage from '../ui/StatusMessage';
 import TabScene from '../ui/TabScene';
-import { canGoToPreviousMonth, fetchEntryCalendar, isBeforeProgram, type CalendarDay } from './entry-calendar-query';
+import {
+  canGoToPreviousMonth,
+  fetchEntryCalendar,
+  isBeforeProgram,
+  programStartInMonth,
+  type CalendarDay,
+} from './entry-calendar-query';
 import { ATTENDANCE_LABEL, fetchEventAttendance, type AttendanceStatus } from './event-attendance-query';
 import { fetchMonthRecords } from './month-records-query';
 import Text from '../ui/AppText';
@@ -94,7 +100,8 @@ export default function GunlukScreen() {
   const rows = Array.from({ length: cells.length / 7 }, (_, index) => cells.slice(index * 7, index * 7 + 7));
 
   // Ay değişince seçilen gün ayın 1'i olur; program o ay başladıysa 1'i gösterilmez, seçim başlangıç gününe kayar.
-  const shownSelected = isBeforeProgram(selected, calendar) && calendar?.firstDay ? calendar.firstDay : selected;
+  const startInMonth = programStartInMonth(month, calendar);
+  const shownSelected = isBeforeProgram(selected, calendar) && startInMonth !== null ? startInMonth : selected;
   const selectedEvents = eventsByDay.get(shownSelected) ?? [];
   const selectedRecords = recordsByDay.get(shownSelected) ?? [];
   const selectedDay = calendar?.days.get(shownSelected) ?? null;

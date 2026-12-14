@@ -5,6 +5,7 @@
 // Fonksiyonun sayaç kolonları burada okunmaz: sayaç Profil'de (GNL-4.6 AC1, revize).
 
 import { dateKey, type MonthRef } from '../calendar/calendar-grid';
+import { istanbulDateOf } from '../lib/istanbul-time';
 import { supabase } from '../lib/supabase';
 
 /** entry: kayıt bırakılmış program günü · missed: kayıt bırakılmamış geçmiş program günü · off_program · future */
@@ -22,10 +23,11 @@ export type MonthCalendar = {
   /** Gün ("YYYY-MM-DD") → durum. */
   days: Map<string, CalendarDay>;
   /**
-   * Ayın gösterilen ilk günü: program bu ay başladıysa başlangıç günü, önce başladıysa ayın 1'i. Ay için hiç satır
-   * dönmediyse null (ay tamamen program öncesinde ya da hiç program günü yok; ikisi ayırt edilemez).
+   * Programın ilk günü ("YYYY-MM-DD"): ilk program günü (#227'deki fonksiyonla aynı tanım). Hiç program günü yoksa
+   * null; o zaman takvim kısıtlanmaz. Ayın satırlarından çıkarılmaz: program ayın 1'inde başladığında da, ay tamamen
+   * program öncesindeyken de doğru olsun diye ayrıca okunur (Tech Lead, #147 incelemesi).
    */
-  firstDay: string | null;
+  programStart: string | null;
 };
 
 type CalendarRow = { calendar_day: string; status: string; program_day_no: number | null };
@@ -34,29 +36,57 @@ function isDayStatus(value: string): value is DayStatus {
   return DAY_STATUSES.includes(value);
 }
 
-export async function fetchEntryCalendar(month: MonthRef): Promise<MonthCalendar> {
-  const { data, error } = await supabase.schema('gunluk').rpc('my_entry_calendar', { p_month: dateKey(month, 1) });
+/** İlk program günü (ortak.events, kind = 'program_gunu'), İstanbul günü. Oturum açan herkes okur. */
+async function fetchProgramStart(): Promise<string | null> {
+  const { data, error } = await supabase
+    .schema('ortak')
+    .from('events')
+    .select('starts_at')
+    .eq('kind', 'program_gunu')
+    .order('starts_at', { ascending: true })
+    .limit(1)
+    .overrideTypes<{ starts_at: string }[], { merge: false }>();
   if (error) throw error;
+  const first = data[0];
+  return first ? istanbulDateOf(first.starts_at) : null;
+}
+
+export async function fetchEntryCalendar(month: MonthRef): Promise<MonthCalendar> {
+  const [calendarResult, programStart] = await Promise.all([
+    supabase.schema('gunluk').rpc('my_entry_calendar', { p_month: dateKey(month, 1) }),
+    fetchProgramStart(),
+  ]);
+  if (calendarResult.error) throw calendarResult.error;
   // Üretilen veritabanı tipleri henüz yok (record-types.ts); satır biçimi #227'deki fonksiyonun dönüşü.
-  const rows = (data ?? []) as CalendarRow[];
+  const rows = (calendarResult.data ?? []) as CalendarRow[];
 
   const days = new Map<string, CalendarDay>();
   for (const row of rows) {
     if (!isDayStatus(row.status)) throw new Error(`Bilinmeyen takvim durumu: ${row.status}`);
     days.set(row.calendar_day, { status: row.status, programDayNo: row.program_day_no });
   }
-  return { days, firstDay: rows[0]?.calendar_day ?? null };
+  return { days, programStart };
 }
 
 /**
- * Önceki aya geçilebilir mi? Yalnız program bu aydan önce başladıysa (AC6: program öncesine gidilemez).
- * calendar null: durum okunamadı; geçiş kısıtlanmaz, takvim durum bilgisi olmadan çalışmaya devam eder.
+ * Önceki aya geçilebilir mi? Yalnız program bu aydan önce başladıysa (AC6: program öncesine gidilemez). Program ayın
+ * 1'inde başladıysa da geçilmez.
+ * calendar null ya da hiç program günü yok: geçiş kısıtlanmaz, takvim durum bilgisi olmadan çalışmaya devam eder.
  */
 export function canGoToPreviousMonth(month: MonthRef, calendar: MonthCalendar | null): boolean {
-  return calendar === null || calendar.firstDay === dateKey(month, 1);
+  return calendar?.programStart == null || calendar.programStart < dateKey(month, 1);
 }
 
 /** Gün program başlangıcından önce mi? Takvimde gösterilmez (AC6). */
 export function isBeforeProgram(date: string, calendar: MonthCalendar | null): boolean {
-  return calendar?.firstDay != null && date < calendar.firstDay;
+  return calendar?.programStart != null && date < calendar.programStart;
+}
+
+/**
+ * Program bu ay başladıysa başlangıç günü, değilse null. Ay değişince seçilen gün ayın 1'i olur; 1'i program öncesindeyse
+ * seçim bu güne kayar.
+ */
+export function programStartInMonth(month: MonthRef, calendar: MonthCalendar | null): string | null {
+  const start = calendar?.programStart;
+  return start != null && start.startsWith(dateKey(month, 1).slice(0, 8)) ? start : null;
 }
