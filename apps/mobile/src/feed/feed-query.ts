@@ -3,6 +3,7 @@
 // Kayıt yazarının adı ve squad'ı ortak.users / ortak.squad_members'tan ayrı sorguyla alınır
 // (PostgREST şemalar arası ilişki kuramaz).
 
+import { fetchAvatarUrls } from '../avatar/avatar-urls';
 import { fullNameOf } from '../lib/person-name';
 import { supabase } from '../lib/supabase';
 import { EMPTY_REACTIONS, type ReactionState } from '../reactions/reaction-state';
@@ -20,6 +21,8 @@ export type FeedEntry = {
   body: string;
   /** Yazarın adı; ortak.users'ta bulunamazsa null. */
   authorName: string | null;
+  /** Yazarın profil resminin imzalı adresi; resmi yoksa null (baş harfler görünür). */
+  authorAvatarUri: string | null;
   authorInitials: { name: string; surname: string };
   squadName: string | null;
   isMine: boolean;
@@ -44,7 +47,7 @@ export type FeedPage = {
 };
 
 type EntryRow = { id: string; user_id: string; created_at: string; kind: string; body: string };
-type UserRow = { id: string; name: string; surname: string };
+type UserRow = { id: string; name: string; surname: string; avatar_url: string | null };
 type MembershipRow = {
   user_id: string;
   squad_id: number;
@@ -92,10 +95,33 @@ async function fetchSquadmateIds(me: string): Promise<string[]> {
   return [...new Set(data.map((row) => row.user_id))];
 }
 
-export async function fetchFeed(scope: FeedScope, cursor: FeedCursor | null = null): Promise<FeedPage> {
+/** Arama en az bu kadar karakterle başlar (08 · GNL-4.3-T2, AC2). */
+export const MIN_SEARCH_LENGTH = 2;
+
+export async function fetchFeed(
+  scope: FeedScope,
+  cursor: FeedCursor | null = null,
+  search = '',
+  kind: RecordKind | null = null,
+): Promise<FeedPage> {
   const me = await currentUserId();
 
-  let query = supabase.schema('gunluk').from('entries').select('id, user_id, created_at, kind, body');
+  // 08 · GNL-4.3-T2: arama varsa satırlar gunluk.search_entries'ten gelir (divizyon-veri #240): kişinin görebildiği
+  // kayıtlarda, büyük/küçük harf ve Türkçe I/İ duyarsız, kısmi eşleşme. Kapsam, imleç ve sıralama üstüne aynen eklenir.
+  const term = search.trim();
+  const fromTable = () => supabase.schema('gunluk').from('entries').select('id, user_id, created_at, kind, body');
+  // search_entries gunluk.entries satırı döndürür (setof); tip, tablodan okumayla aynı sayılır.
+  let query =
+    term.length >= MIN_SEARCH_LENGTH
+      ? (supabase
+          .schema('gunluk')
+          .rpc('search_entries', { p_query: term })
+          .select('id, user_id, created_at, kind, body') as unknown as ReturnType<typeof fromTable>)
+      : fromTable();
+  // 34 · GNL-1.11-T1: tür süzgeci sunucuda; sayfalama ve sıralama süzgeçle birlikte aynen çalışır.
+  if (kind !== null) {
+    query = query.eq('kind', kind);
+  }
   if (scope === 'mine') {
     query = query.eq('user_id', me);
   } else if (scope === 'squad') {
@@ -126,7 +152,7 @@ export async function fetchFeed(scope: FeedScope, cursor: FeedCursor | null = nu
     supabase
       .schema('ortak')
       .from('users')
-      .select('id, name, surname')
+      .select('id, name, surname, avatar_url')
       .in('id', authorIds)
       .overrideTypes<UserRow[], { merge: false }>(),
     fetchMemberships(authorIds),
@@ -139,6 +165,7 @@ export async function fetchFeed(scope: FeedScope, cursor: FeedCursor | null = nu
   if (usersResult.error) throw usersResult.error;
 
   const users = new Map(usersResult.data.map((user) => [user.id, user]));
+  const avatarUrls = await fetchAvatarUrls(usersResult.data.map((user) => user.avatar_url));
   // Üye olduğu squad, mentor olduğu squad'dan önce gelir.
   const squadNames = new Map<string, string>();
   for (const membership of [...memberships].sort((a, b) => (a.member_role === 'uye' ? -1 : 1) - (b.member_role === 'uye' ? -1 : 1))) {
@@ -161,6 +188,7 @@ export async function fetchFeed(scope: FeedScope, cursor: FeedCursor | null = nu
       kind: row.kind as RecordKind,
       body: row.body,
       authorName: author ? fullNameOf(author.name, author.surname) : null,
+      authorAvatarUri: author?.avatar_url ? (avatarUrls.get(author.avatar_url) ?? null) : null,
       authorInitials: { name: author?.name ?? '', surname: author?.surname ?? '' },
       squadName: squadNames.get(row.user_id) ?? null,
       isMine: row.user_id === me,

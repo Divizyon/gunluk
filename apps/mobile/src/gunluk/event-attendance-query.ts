@@ -6,9 +6,16 @@
 
 import { dateKey, type MonthRef } from '../calendar/calendar-grid';
 import { supabase } from '../lib/supabase';
+import {
+  parseAttendanceRows,
+  parseSummaryRows,
+  type AttendanceRow,
+  type AttendanceStatus,
+  type AttendanceSummary,
+  type SummaryRow,
+} from './event-attendance-parse';
 
-export type AttendanceStatus = 'attended' | 'online' | 'excused' | 'absent';
-const ATTENDANCE_STATUSES: readonly string[] = ['attended', 'online', 'excused', 'absent'] satisfies AttendanceStatus[];
+export type { AttendanceStatus, AttendanceSummary } from './event-attendance-parse';
 
 export const ATTENDANCE_LABEL: Record<AttendanceStatus, string> = {
   attended: 'Katıldı',
@@ -17,49 +24,15 @@ export const ATTENDANCE_LABEL: Record<AttendanceStatus, string> = {
   absent: 'Katılmadı',
 };
 
-export type AttendanceSummary = {
-  /** Bu sprintte katıldığı (Katıldı + Online) etkinlik; bugün hiçbir sprintte değilse null. */
-  sprintAttended: number | null;
-  sprintEvents: number | null;
-  /** Programın başından beri. */
-  totalAttended: number;
-  totalEvents: number;
-};
-
-// Üretilen veritabanı tipleri henüz yok (record-types.ts); satır biçimleri #251'deki fonksiyonların dönüşü.
-type AttendanceRow = { event_id: number; status: string };
-type SummaryRow = {
-  sprint_attended: number | null;
-  sprint_events: number | null;
-  total_attended: number;
-  total_events: number;
-};
-
-function isAttendanceStatus(value: string): value is AttendanceStatus {
-  return ATTENDANCE_STATUSES.includes(value);
-}
-
 /** Ayın etkinliklerinin durumu, etkinlik kimliğine göre. */
 export async function fetchEventAttendance(month: MonthRef): Promise<Map<number, AttendanceStatus>> {
   const { data, error } = await supabase.schema('gunluk').rpc('my_event_attendance', { p_month: dateKey(month, 1) });
   if (error) throw error;
-  const byEvent = new Map<number, AttendanceStatus>();
-  for (const row of (data ?? []) as AttendanceRow[]) {
-    if (!isAttendanceStatus(row.status)) throw new Error(`Bilinmeyen katılım durumu: ${row.status}`);
-    byEvent.set(row.event_id, row.status);
-  }
-  return byEvent;
+  return parseAttendanceRows(data as AttendanceRow[] | null);
 }
 
 export async function fetchAttendanceSummary(): Promise<AttendanceSummary> {
   const { data, error } = await supabase.schema('gunluk').rpc('my_event_attendance_summary');
   if (error) throw error;
-  const row = ((data ?? []) as SummaryRow[])[0];
-  if (!row) throw new Error('Katılım sayacı okunamadı: oturum yok.');
-  return {
-    sprintAttended: row.sprint_attended,
-    sprintEvents: row.sprint_events,
-    totalAttended: row.total_attended,
-    totalEvents: row.total_events,
-  };
+  return parseSummaryRows(data as SummaryRow[] | null);
 }
