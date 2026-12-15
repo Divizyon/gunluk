@@ -18,7 +18,7 @@ import {
   type MyRequestsFilters,
 } from './my-requests-filters';
 import { appendPage } from './my-requests-pages';
-import { fetchRequestCounts, fetchRequests, PAGE_SIZE } from './my-requests-query';
+import { fetchRequestCounts, fetchRequests, PAGE_SIZE, SearchUnavailableError } from './my-requests-query';
 import MyRequestsFilterBar from './MyRequestsFilterBar';
 import MyRequestsList from './MyRequestsList';
 import Text from '../ui/AppText';
@@ -26,6 +26,7 @@ import Text from '../ui/AppText';
 type ListState =
   | { status: 'loading' }
   | { status: 'error' }
+  | { status: 'search-unavailable' }
   | { status: 'ready'; requests: RequestListItem[]; nextCursor: string | null };
 
 // Talepler listesi (34 · GNL-2.R2; önceden Taleplerim, GNL-2.6-T2): kişinin görebildiği bütün talepler, kendi
@@ -74,7 +75,7 @@ export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: s
         // Kullanıcıya iç ayrıntı gösterilmez; hata yutulmaz, kaydedilir.
         console.error('Talepler okunamadı', error);
         if (stale) return;
-        setState({ status: 'error' });
+        setState({ status: error instanceof SearchUnavailableError ? 'search-unavailable' : 'error' });
         setRefreshing(false);
       },
     );
@@ -203,6 +204,26 @@ export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: s
         {toolbar}
         <View style={styles.centered}>
           <ActivityIndicator color={RENK.metin} accessibilityLabel="Talepler yükleniyor" />
+        </View>
+      </View>
+    );
+  }
+
+  // Arama fonksiyonu veritabanında yoksa: filtreler ve arama kutusu kalır, aramayı temizleyince liste döner.
+  if (state.status === 'search-unavailable') {
+    return (
+      <View style={styles.screen}>
+        {toolbar}
+        <View style={[styles.centered, styles.error]}>
+          <Text style={styles.errorTitle}>Arama şu an kullanılamıyor</Text>
+          <Text style={styles.errorText}>Filtreler çalışıyor. Aramayı temizleyip listeye dönebilirsin.</Text>
+          <GlassButton
+            label="Aramayı temizle"
+            variant="clear"
+            height={48}
+            onPress={() => setSearchText('')}
+            style={styles.retry}
+          />
         </View>
       </View>
     );

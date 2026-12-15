@@ -126,6 +126,19 @@ type MyRequestsOptions = {
  * Görülebilen taleplerden bir sayfa getirir (en yeni önce), kart için talep sahibi ve üstlenen adlarıyla.
  * Hata olursa fırlatır; ekran hata durumunu ve "Tekrar dene"yi gösterir.
  */
+// Arama gunluk.search_requests'e bağlı (divizyon-veri#254). Fonksiyon veritabanında yoksa PostgREST
+// PGRST202 döner; liste bu durumda "yüklenemedi" yerine aramanın kullanılamadığını söyler, filtreler çalışır.
+export class SearchUnavailableError extends Error {
+  constructor(cause: unknown) {
+    super('Talep araması kullanılamıyor (search_requests yok).', { cause });
+    this.name = 'SearchUnavailableError';
+  }
+}
+
+export function isMissingSearchFunction(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'PGRST202';
+}
+
 export async function fetchRequests({
   cursor = null,
   filters = ALL_FILTERS,
@@ -166,6 +179,9 @@ export async function fetchRequests({
     .overrideTypes<RequestListRow[], { merge: false }>();
 
   if (error) {
+    if (filters.query !== '' && isMissingSearchFunction(error)) {
+      throw new SearchUnavailableError(error);
+    }
     throw error;
   }
 
