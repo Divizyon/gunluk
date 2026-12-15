@@ -10,6 +10,9 @@ export type TargetRef = NonNullable<ComponentProps<typeof BlurView>['blurTarget'
 type TargetElement = TargetRef extends { current: infer T } ? T : never;
 
 const TargetContext = createContext<TargetRef | null>(null);
+// Hedefin İÇİNDE olduğumuzu bildirir. İçerideki cam öğe aynı hedefi bulanıklaştırmaya çalışırsa Android'de
+// RenderThread sonsuz döngüye girip uygulama çöker; bu yüzden içeridekiler hedefsiz (yarı saydam) çizilir.
+const InsideTargetContext = createContext(false);
 
 /** Cam öğelerin bulanıklaştıracağı içeriğin referansını taşır. */
 export function GlassProvider({ children }: { children: ReactNode }) {
@@ -26,10 +29,19 @@ export function GlassTarget({
   attach?: boolean;
 }) {
   const ref = useContext(TargetContext);
-  return <BlurTargetView {...props} ref={attach ? (ref ?? undefined) : undefined} />;
+  return (
+    <BlurTargetView {...props} ref={attach ? (ref ?? undefined) : undefined}>
+      <InsideTargetContext.Provider value={true}>{props.children}</InsideTargetContext.Provider>
+    </BlurTargetView>
+  );
 }
 
-/** Cam öğenin bağlanacağı hedef; sağlayıcı yoksa null (Android'de bulanıklık kapalı kalır). */
+/**
+ * Cam öğenin bağlanacağı hedef. Sağlayıcı yoksa ya da öğe hedefin içindeyse null (Android'de bulanıklık kapalı,
+ * yarı saydam kalır). Yalnız hedefin dışındaki öğeler (alt bar gibi) gerçek bulanıklık alır.
+ */
 export function useBlurTarget(): TargetRef | null {
-  return useContext(TargetContext);
+  const target = useContext(TargetContext);
+  const inside = useContext(InsideTargetContext);
+  return inside ? null : target;
 }
