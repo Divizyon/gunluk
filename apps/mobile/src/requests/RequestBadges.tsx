@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { FONT } from '../theme/fonts';
 import Text from '../ui/AppText';
 import Icon from '../ui/Icon';
-import { requestStatusColors, requestStatusName, requestTypeColors } from './request-badge-colors';
+import { requestStatusColors, requestTypeColors } from './request-badge-colors';
 
 /** Talep türü rozeti (tasarım: türe özgü zemin ve yazı rengi, 12 px). */
 export function RequestTypeBadge({ typeName }: { typeName: string }) {
@@ -32,13 +32,13 @@ export function RequestTypeIcon({ typeName, size = 28 }: { typeName: string; siz
   );
 }
 
-/** Talep durumu rozeti; durum adı tablodan, "Kapandı" tasarımdaki adıyla "Çözüldü" görünür. */
+/** Talep durumu rozeti; durum adı tablodan gelir. */
 export function RequestStatusBadge({ status, label }: { status: string; label: string }) {
   const colors = requestStatusColors(status);
   return (
     <View style={[styles.badge, { backgroundColor: colors.background }]}>
       <Text style={[styles.text, { color: colors.color }]} numberOfLines={1}>
-        {requestStatusName(status, label)}
+        {label}
       </Text>
     </View>
   );

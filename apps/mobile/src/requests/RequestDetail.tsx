@@ -19,7 +19,6 @@ import RequestMessages from './messages/RequestMessages';
 import type { RequestDetails } from './my-requests';
 import ProjectProposalDetails from './ProjectProposalDetails';
 import RequestAssignment from './RequestAssignment';
-import { requestStatusName } from './request-badge-colors';
 import { RequestStatusBadge } from './RequestBadges';
 import RequestStatusBox from './RequestStatusBox';
 import { useRequestAssignment } from './use-request-assignment';
@@ -142,7 +141,7 @@ export default function RequestDetail({
                 {request.title}
               </Text>
               <Text style={styles.headerSubtitle} numberOfLines={1}>
-                {request.typeName} · {requestStatusName(request.status, request.statusLabel)}
+                {request.typeName} · {request.statusLabel}
               </Text>
             </>
           ) : (

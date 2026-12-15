@@ -22,7 +22,7 @@ const CLAIMED_COLORS: BadgeColors = { background: '#FDEBCB', color: '#8A5300' };
 const SOLVED_COLORS: BadgeColors = { background: '#E3F6F0', color: '#1F7A5E' };
 const CANCELLED_COLORS: BadgeColors = { background: '#EDEFF4', color: '#4A5262' };
 
-/** Çözüm kutusunun (kesik çizgili) rengi: "Çözüldü" rozetiyle aynı. */
+/** Çözüm kutusunun (kesik çizgili) rengi: "Kapandı" rozetiyle aynı. */
 export const RESOLUTION_COLORS = SOLVED_COLORS;
 
 /** Durum kodu (gunluk.request_statuses.code) → rozet rengi. Tasarımda olmayan "Yanıtlandı" Üstlenildi gibi görünür. */
@@ -37,12 +37,4 @@ export function requestStatusColors(statusCode: string): BadgeColors {
     default:
       return CLAIMED_COLORS;
   }
-}
-
-/**
- * Ekranda görünen durum adı. Tasarımda kapanmış talep "Çözüldü" adını taşır (veritabanında "Kapandı");
- * diğer durumlar tablodaki adla görünür.
- */
-export function requestStatusName(statusCode: string, tableLabel: string): string {
-  return statusCode === 'closed' ? 'Çözüldü' : tableLabel;
 }
