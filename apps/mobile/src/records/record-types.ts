@@ -43,6 +43,8 @@ export type RecordSummary = {
    * görmez, yalnız sahibi görür.
    */
   removalReason: string | null;
+  /** Kaydın etiketleri, ada göre (tr) sıralı; etiketsiz kayıtta boş (42 · GNL-1.14-T3). */
+  tags: string[];
 };
 
 /** Kayda ait bir görsel. Gerçekte özel bucket'tan imzalı URL ({ uri }) ile gelir. */
