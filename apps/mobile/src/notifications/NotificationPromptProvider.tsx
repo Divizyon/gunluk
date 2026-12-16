@@ -43,9 +43,18 @@ export function NotificationPromptProvider({ children }: { children: ReactNode }
     void registerDeviceIfGranted();
   }, [userId]);
 
-  // Çıkışta bekleyen açılışı iptal et (açık pencere de aşağıda `userId !== null` ile gizlenir).
+  // Çıkışta pencere durumu sıfırlanır; yoksa sonraki girişte pencere kendiliğinden açılır.
+  // (Render sırasında durum ayarı: `set-state-in-effect` kuralı efekt içinde setState'e izin vermiyor.)
+  if (userId === null && (visible || busy)) {
+    setVisible(false);
+    setBusy(false);
+  }
+
+  // Çıkışta bekleyen açılışı iptal et.
   useEffect(() => {
-    if (userId === null && showTimer.current) clearTimeout(showTimer.current);
+    if (userId !== null) return;
+    if (showTimer.current) clearTimeout(showTimer.current);
+    showTimer.current = null;
   }, [userId]);
 
   useEffect(
@@ -68,7 +77,10 @@ export function NotificationPromptProvider({ children }: { children: ReactNode }
         // Reddedilmiş ve sorulamıyorsa yapılacak bir şey yok (uyarı GNL-7.5-T2'de).
         if (!canAskAgain) return;
         if (await isPromptSnoozed()) return;
-        showTimer.current = setTimeout(() => setVisible(true), SHOW_DELAY_MS);
+        showTimer.current = setTimeout(() => {
+          showTimer.current = null;
+          setVisible(true);
+        }, SHOW_DELAY_MS);
       } catch (error: unknown) {
         console.error('Bildirim izni penceresi hazırlanamadı', error);
       } finally {

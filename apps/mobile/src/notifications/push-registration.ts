@@ -55,7 +55,7 @@ export async function readPermission(): Promise<{ granted: boolean; canAskAgain:
 let inFlight: Promise<boolean> | null = null;
 
 /**
- * İzin verilmiş olmalıdır. Token'ı alır, sunucuya yazar ve son token'ı saklar (çıkışta silinebilsin).
+ * İzin verilmiş olmalıdır. Token'ı alır, sunucuya yazar ve son token'ı saklar (çıkışta silinebilsin); token değişmişse eskisini best-effort siler.
  * Başarıda true; hata kaydedilir, fırlatılmaz.
  */
 export function registerDevice(): Promise<boolean> {
@@ -65,6 +65,18 @@ export function registerDevice(): Promise<boolean> {
     inFlight = null;
   });
   return inFlight;
+}
+
+// Token yenilenmişse eski token'ı (yalnız o anki kullanıcıya aitse) siler; hata yalnız kaydedilir, sonucu etkilemez.
+async function removeOldTokenBestEffort(newToken: string): Promise<void> {
+  try {
+    const oldToken = await AsyncStorage.getItem(TOKEN_KEY);
+    if (oldToken === null || oldToken === newToken) return;
+    const { error } = await supabase.schema('gunluk').rpc('unregister_push_device', { p_token: oldToken });
+    if (error) console.error('Eski bildirim token\'ı silinemedi', error);
+  } catch (error: unknown) {
+    console.error('Eski bildirim token\'ı silinirken beklenmeyen hata', error);
+  }
 }
 
 async function doRegister(): Promise<boolean> {
@@ -83,6 +95,7 @@ async function doRegister(): Promise<boolean> {
       console.error('Cihaz bildirim için hesaba bağlanamadı', error);
       return false;
     }
+    await removeOldTokenBestEffort(token);
     await AsyncStorage.setItem(TOKEN_KEY, token);
     return true;
   } catch (error: unknown) {
@@ -113,37 +126,56 @@ export async function requestPermissionAndRegister(): Promise<boolean> {
   }
 }
 
+/** Saklı token'ı sunucudan siler. Yalnız RPC `error` olmadan dönerse (ya da saklı token yoksa) true; fırlatmaz. */
+async function removeStoredTokenOnServer(): Promise<boolean> {
+  try {
+    // Süren kayıt varsa bitmesi beklenir; yoksa çıkıştan sonra yeni token saklanıp eski hesapta kalabilir.
+    await inFlight;
+    const token = await AsyncStorage.getItem(TOKEN_KEY);
+    if (token === null) return true;
+    const { error } = await supabase.schema('gunluk').rpc('unregister_push_device', { p_token: token });
+    if (error) {
+      console.error('Cihazın bildirim kaydı silinemedi', error);
+      return false;
+    }
+    return true;
+  } catch (error: unknown) {
+    console.error('Cihazın bildirim kaydı silinirken beklenmeyen hata', error);
+    return false;
+  }
+}
+
 /**
- * Çıkıştan hemen önce çağrılır (oturum açıkken, çünkü RPC oturumla çalışır). Saklı token'ı sunucudan siler.
- * En fazla 3 sn bekler; hata ya da zaman aşımı çıkışı engellemez, yalnız kaydedilir. Saklı token her durumda temizlenir.
+ * Çıkıştan hemen önce çağrılır (oturum açıkken, çünkü RPC oturumla çalışır). Süren kaydı bekler, saklı token'ı sunucudan siler.
+ * Toplam en fazla 3 sn bekler; hata ya da zaman aşımı çıkışı engellemez, yalnız kaydedilir. Fırlatmaz.
+ * Silme yalnız RPC hatasız dönerse başarılıdır ve saklı token temizlenir. Aksi hâlde (hata, zaman aşımı) saklı token kalır
+ * ve telefon eski token'a giden bildirimi almasın diye cihazın push kaydı kapatılır. Sunucudaki satırın temizliği
+ * 7.3 gönderen tarafında DeviceNotRegistered ile yapılacak.
  */
 export async function unregisterStoredDevice(): Promise<void> {
   if (!PUSH_SUPPORTED) return;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let success = false;
   try {
-    const token = await AsyncStorage.getItem(TOKEN_KEY);
-    if (token === null) return;
-    const call = supabase
-      .schema('gunluk')
-      .rpc('unregister_push_device', { p_token: token })
-      .then(({ error }) => {
-        if (error) console.error('Cihazın bildirim kaydı silinemedi', error);
-      });
-    const timeout = new Promise<void>((resolve) => {
+    const timeout = new Promise<boolean>((resolve) => {
       timer = setTimeout(() => {
         console.error('Cihazın bildirim kaydı silinirken zaman aşımı; çıkışa devam ediliyor');
-        resolve();
+        resolve(false);
       }, UNREGISTER_TIMEOUT_MS);
     });
-    await Promise.race([call, timeout]);
+    success = await Promise.race([removeStoredTokenOnServer(), timeout]);
   } catch (error: unknown) {
     console.error('Cihazın bildirim kaydı silinirken beklenmeyen hata', error);
   } finally {
     if (timer !== undefined) clearTimeout(timer);
-    try {
+  }
+  try {
+    if (success) {
       await AsyncStorage.removeItem(TOKEN_KEY);
-    } catch (error: unknown) {
-      console.error('Saklı bildirim token\'ı temizlenemedi', error);
+    } else {
+      await Notifications.unregisterForNotificationsAsync();
     }
+  } catch (error: unknown) {
+    console.error('Çıkış sonrası bildirim temizliği yapılamadı', error);
   }
 }
