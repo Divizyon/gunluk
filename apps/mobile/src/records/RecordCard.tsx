@@ -9,6 +9,7 @@ import { FONT } from '../theme/fonts';
 import type { RecordSummary } from './record-types';
 import EntryKindBadge from './EntryKindBadge';
 import OffProgramTag from './OffProgramTag';
+import TagList from './TagList';
 import {
   OFF_PROGRAM_LABEL,
   formatEditedAt,
@@ -56,7 +57,7 @@ function RecordCard({ record, onPress, images }: Props) {
       onTouchMove={tap.onTouchMove}
       onPress={onPress ? tap.guard(() => onPress(record)) : undefined}
       accessibilityRole="button"
-      accessibilityLabel={`${date}, ${time}, ${kindLabel} kaydı${record.isOffProgram ? `, ${OFF_PROGRAM_LABEL}` : ''}${imageLabel}${edited ? `, ${edited}` : ''}`}
+      accessibilityLabel={`${date}, ${time}, ${kindLabel} kaydı${record.isOffProgram ? `, ${OFF_PROGRAM_LABEL}` : ''}${imageLabel}${record.tags.length > 0 ? `, Etiketler: ${record.tags.join(', ')}` : ''}${edited ? `, ${edited}` : ''}`}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       {imageCount > 0 ? (
@@ -90,6 +91,8 @@ function RecordCard({ record, onPress, images }: Props) {
         <Text style={styles.body} numberOfLines={3}>
           {textPreview(record.body)}
         </Text>
+
+        <TagList tags={record.tags} />
 
         <View style={styles.meta}>
           <Text style={styles.metaText}>
