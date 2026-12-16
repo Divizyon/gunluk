@@ -6,6 +6,7 @@ import { useOturum } from '../../oturum/OturumSaglayici';
 import { formatEditedAt } from '../../records/record-labels';
 import { FONT } from '../../theme/fonts';
 import Text from '../../ui/AppText';
+import Avatar from '../../ui/Avatar';
 import GlassButton from '../../ui/glass/GlassButton';
 import GlassField from '../../ui/glass/GlassField';
 import AttachmentList from '../attachments/AttachmentList';
@@ -17,8 +18,6 @@ import { updateMessageBody, type UpdateMessageResult } from './update-message';
 
 type Props = {
   requestId: string;
-  // Mesajlar okununca mesaj sayısını bildirir (Sohbet sekmesindeki rozet).
-  onCountChange?: (count: number) => void;
 };
 
 type LoadState =
@@ -58,7 +57,7 @@ function timeLabel(iso: string): string {
  * kendi mesajların sağda amber, diğerleri solda beyaz ("ad · rol"). Bölüm kendi hatasını gösterir;
  * mesajlar okunamazsa detayın geri kalanı açık kalır.
  */
-export default function RequestMessages({ requestId, onCountChange }: Props) {
+export default function RequestMessages({ requestId }: Props) {
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
   // Her artışta mesajlar yeniden istenir ("Tekrar dene").
   const [attempt, setAttempt] = useState(0);
@@ -92,7 +91,6 @@ export default function RequestMessages({ requestId, onCountChange }: Props) {
       ({ messages, imageUrls }) => {
         if (stale) return;
         setLoadState({ status: 'ready', messages, imageUrls });
-        onCountChange?.(messages.length);
       },
       (error: unknown) => {
         // Kullanıcıya iç ayrıntı gösterilmez; hata yutulmaz, kaydedilir.
@@ -104,8 +102,6 @@ export default function RequestMessages({ requestId, onCountChange }: Props) {
     return () => {
       stale = true;
     };
-    // onCountChange yalnız bildirim içindir; değişmesi yeniden okutmamalı.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestId, attempt]);
 
   function retry() {
@@ -236,10 +232,13 @@ function MessageItem({
   return (
     <View style={[styles.message, own ? styles.messageOwn : styles.messageOther, showEditor && styles.messageEditing]}>
       {own ? null : (
-        <Text style={styles.sender} numberOfLines={1}>
-          <Text style={styles.senderName}>{message.senderName}</Text>
-          {` · ${message.roleLabel}`}
-        </Text>
+        <View style={styles.senderRow}>
+          <Avatar initials={message.senderInitials} size={24} uri={message.senderAvatarUri} />
+          <Text style={styles.sender} numberOfLines={1}>
+            <Text style={styles.senderName}>{message.senderName}</Text>
+            {` · ${message.roleLabel}`}
+          </Text>
+        </View>
       )}
       <View style={[styles.bubble, own ? styles.bubbleOwn : styles.bubbleOther]}>
         {showEditor ? (
@@ -308,7 +307,8 @@ const styles = StyleSheet.create({
   messageEditing: { width: '100%', maxWidth: '100%', alignItems: 'stretch' },
   messageOwn: { alignSelf: 'flex-end', alignItems: 'flex-end' },
   messageOther: { alignSelf: 'flex-start', alignItems: 'flex-start' },
-  sender: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil, paddingHorizontal: 4 },
+  senderRow: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
+  sender: { flexShrink: 1, fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil, paddingHorizontal: 4 },
   senderName: { fontFamily: FONT.bold, color: RENK.metin },
   bubble: { gap: 8, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 20 },
   bubbleOwn: { backgroundColor: RENK.vurgu, borderBottomRightRadius: 6 },

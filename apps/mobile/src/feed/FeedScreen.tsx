@@ -25,11 +25,26 @@ import SkeletonCard from '../ui/SkeletonCard';
 import StatusMessage from '../ui/StatusMessage';
 import TabScene from '../ui/TabScene';
 import FeedCard from './FeedCard';
-import { FEED_PAGE_SIZE, fetchFeed, type FeedCursor, type FeedEntry, type FeedPage, type FeedScope } from './feed-query';
+import {
+  fetchFeed,
+  MIN_SEARCH_LENGTH,
+  type FeedCursor,
+  type FeedEntry,
+  type FeedPage,
+  type FeedScope,
+} from './feed-query';
 
 type KindFilter = RecordKind | 'all';
 
 const NO_PAGE: FeedPage = { entries: [], nextCursor: null };
+
+/** Yazma bittikten sonra aramanın gönderilmesi için beklenen süre (08 · GNL-4.3-T2, AC2). */
+const SEARCH_DELAY_MS = 400;
+
+/** Menüdeki "Tümü" sorguda süzgeç yok demektir. */
+function kindParam(kind: KindFilter): RecordKind | null {
+  return kind === 'all' ? null : kind;
+}
 
 // "Kimin kayıtları" menüsü (tasarım: "Akış"). Herkes = programdaki herkes, Ekibim = squad'ım, Benim = yalnız ben.
 const SCOPE_OPTIONS: readonly GlassMenuOption<FeedScope>[] = [
@@ -55,13 +70,9 @@ const EMPTY_MESSAGES: Record<FeedScope, { title: string; body: string }> = {
   mine: { title: 'Henüz kaydın yok', body: "Günlük'ten ilk kaydını ekleyebilirsin." },
 };
 
-function normalize(text: string): string {
-  return text.toLocaleLowerCase('tr-TR');
-}
-
 /**
- * AKIŞ: programdaki kayıtlar yeniden eskiye listelenir. "Kimin kayıtları" menüsü sorguyu daraltır;
- * arama ve tür süzgeci istemci tarafında, eldeki liste üzerinde çalışır (yazdıkça).
+ * AKIŞ: programdaki kayıtlar yeniden eskiye listelenir. "Kimin kayıtları", tür süzgeci ve arama sorguyu sunucuda
+ * daraltır; üçü birlikte çalışır (34 · GNL-1.11-T1, 35 · GNL-1.11-T2, 08 · GNL-4.3-T2).
  * Tasarımdaki "Gün N", görsel küçük resimleri ve yorum sayısı için bu ekranda veri yok; eklenmedi.
  */
 export default function FeedScreen() {
@@ -72,15 +83,26 @@ export default function FeedScreen() {
   const [scope, setScope] = useState<FeedScope>('all');
   const [kind, setKind] = useState<KindFilter>('all');
   const [query, setQuery] = useState('');
+  // 08 · GNL-4.3-T2: arama sunucuda yapılır. Yazma bitince (SEARCH_DELAY_MS) ve en az 2 karakterle istek gider;
+  // her harfte ayrı istek gitmez. Tek harfte ya da alan temizlenince tüm liste hemen geri gelir (AC2, AC6).
+  const [search, setSearch] = useState('');
+  useEffect(() => {
+    const term = query.trim();
+    const next = term.length >= MIN_SEARCH_LENGTH ? term : '';
+    const timer = setTimeout(() => setSearch(next), next === '' ? 0 : SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [query]);
 
   // Sonuç hangi kapsamın olduğunu da taşır; kapsam değişince eski listesi yenisi gelene dek gösterilmez.
   const load = useCallback(
     async () => ({
       scope,
-      page: membership === 'active' ? await fetchFeed(scope) : NO_PAGE,
+      search,
+      kind,
+      page: membership === 'active' ? await fetchFeed(scope, null, search, kindParam(kind)) : NO_PAGE,
       at: new Date().toISOString(),
     }),
-    [scope, membership],
+    [scope, search, kind, membership],
   );
   const { data, failed, loading, refreshing, reload, refresh } = useAsyncData(load);
   useReloadOnFocus(reload);
@@ -99,11 +121,11 @@ export default function FeedScreen() {
   const loadingMore = extra?.loading ?? false;
 
   const loadMore = useCallback(() => {
-    if (!data || data.scope !== scope || !nextCursor || loadingMore) return;
+    if (!data || data.scope !== scope || data.search !== search || data.kind !== kind || !nextCursor || loadingMore) return;
     const base = data;
     const known = extra?.entries ?? [];
     setMore({ base, entries: known, cursor: nextCursor, loading: true, failed: false });
-    fetchFeed(scope, nextCursor).then(
+    fetchFeed(scope, nextCursor, search, kindParam(kind)).then(
       (page) =>
         setMore((current) => {
           if (current?.base !== base) return current;
@@ -117,33 +139,12 @@ export default function FeedScreen() {
         setMore((current) => (current?.base === base ? { ...current, loading: false, failed: true } : current));
       },
     );
-  }, [data, scope, nextCursor, loadingMore, extra]);
+  }, [data, scope, search, kind, nextCursor, loadingMore, extra]);
 
   const visible = useMemo(() => {
-    if (!data || data.scope !== scope) return null;
-    const entries = [...data.page.entries, ...(extra?.entries ?? [])];
-    const needle = normalize(query.trim());
-    return entries.filter(
-      (entry) =>
-        (kind === 'all' || entry.kind === kind) &&
-        (needle === '' || normalize(entry.body).includes(needle) || normalize(entry.authorName ?? '').includes(needle)),
-    );
-  }, [data, scope, extra, kind, query]);
-
-  const filtering = kind !== 'all' || query.trim() !== '';
-
-  // Arama ve tür süzgeci yüklenmiş sayfaların içinde çalışır. Süzgeç açıkken en az bir sayfa (20) sonuç bulunana ya da
-  // sayfalar bitene kadar sonraki sayfa kendiliğinden yüklenir; daha eski kayıtlar da bulunur. (Sunucuda arama
-  // `gunluk.search_entries` ile ayrı task'ta gelecek.)
-  const visibleCount = visible?.length ?? 0;
-  const needMore = filtering && visible !== null && visibleCount < FEED_PAGE_SIZE && nextCursor !== null;
-  const moreFailed = extra?.failed ?? false;
-  useEffect(() => {
-    // Başarısız olunca kendiliğinden yeniden denenmez (döngü olmasın); kişi "Tekrar dene"ye basar.
-    if (!needMore || loadingMore || moreFailed) return;
-    const timer = setTimeout(loadMore, 0);
-    return () => clearTimeout(timer);
-  }, [needMore, loadingMore, moreFailed, loadMore]);
+    if (!data || data.scope !== scope || data.search !== search || data.kind !== kind) return null;
+    return [...data.page.entries, ...(extra?.entries ?? [])];
+  }, [data, scope, search, kind, extra]);
 
   const refreshControl = (
     <RefreshControl
@@ -257,8 +258,12 @@ export default function FeedScreen() {
               ) : undefined
             }
             ListEmptyComponent={
-              filtering ? (
-                <StatusMessage testID="feed-empty" title="Eşleşen kayıt yok" body="Aramayı ya da süzgeci değiştirip tekrar dene." />
+              search !== '' ? (
+                // AC5 (GNL-4.3)
+                <StatusMessage testID="feed-empty" title="Sonuç bulunamadı" body="Başka bir kelimeyle ya da süzgeçle tekrar dene." />
+              ) : kind !== 'all' ? (
+                // AC3 (GNL-1.11)
+                <StatusMessage testID="feed-empty" title="Bu türde kayıt yok" body="Başka bir tür seçip tekrar dene." />
               ) : (
                 <StatusMessage testID="feed-empty" title={EMPTY_MESSAGES[scope].title} body={EMPTY_MESSAGES[scope].body} />
               )

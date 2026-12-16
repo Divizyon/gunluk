@@ -1,23 +1,26 @@
 import { router, useIsFocused } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
 import { FONT } from '../theme/fonts';
 import GlassButton from '../ui/glass/GlassButton';
-import type { RequestSummary } from './my-requests';
+import type { RequestListItem } from './my-requests';
 import {
   ALL_FILTERS,
   fetchMyRequestsFilterOptions,
   isFiltered,
+  isSearching,
   sameFilters,
+  searchQueryOf,
+  SEARCH_DELAY_MS,
   type MyRequestsFilterOptions,
   type MyRequestsFilters,
 } from './my-requests-filters';
-import { fetchMyRequests } from './my-requests-query';
+import { appendPage } from './my-requests-pages';
+import { fetchRequestCounts, fetchRequests, PAGE_SIZE, SearchUnavailableError } from './my-requests-query';
 import MyRequestsFilterBar from './MyRequestsFilterBar';
 import MyRequestsList from './MyRequestsList';
-import { mergeFirstPage } from './merge-first-page';
 import { useRequestChanges } from './use-request-changes';
 import { useOturum } from '../oturum/OturumSaglayici';
 import Text from '../ui/AppText';
@@ -25,15 +28,19 @@ import Text from '../ui/AppText';
 type ListState =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'ready'; requests: RequestSummary[]; nextCursor: string | null };
+  | { status: 'search-unavailable' }
+  | { status: 'ready'; requests: RequestListItem[]; nextCursor: string | null };
 
-// Taleplerim listesi (GNL-2.6-T2), veri 09 · Taleplerim sorgusundan (GNL-2.6-T1).
-// "Talep oluştur" formu ayrı ekranda açar (requests/new.tsx, GNL-2.1-T4); detay requests/[id].tsx.
-// Durum ve tür filtresi (31 · GNL-2.7-T1): varsayılan Tümü; değişince liste ilk sayfadan yeniden istenir.
-// Arama (tasarım §7) istemci tarafındadır: yüklenmiş taleplerin başlığı ve takip numarasında süzer.
+// Talepler listesi (34 · GNL-2.R2; önceden Taleplerim, GNL-2.6-T2): kişinin görebildiği bütün talepler, kendi
+// talepleri dahil; iptal edilenler hariç. "Talep oluştur" formu requests/new.tsx'te, detay requests/[id].tsx.
+// - Arama (başlık, açıklama, talep numarası, tür) veritabanında; en az 2 harf, yazma bitince kendiliğinden.
+// - Tür, Kimin ve Durum filtreleri; varsayılan Tümü. Arama ya da filtre değişince liste ilk sayfadan istenir.
+// - Detaydan dönünce bu panel sekmede açık kaldığı için filtreler ve arama korunur; liste ekranda kaç talep varsa
+//   o kadarıyla tazelenir, listedeki yer kaybolmaz. Sayfa eklenirken aynı talep iki kez eklenmez.
 export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: string | null) => void }) {
   const [state, setState] = useState<ListState>({ status: 'loading' });
-  const [query, setQuery] = useState('');
+  // Arama kutusundaki metin hemen değişir; sorguya giden filters.query yazma bitince.
+  const [searchText, setSearchText] = useState('');
 
   // Her artışta ilk sayfa yeniden istenir ("Tekrar dene" ve aşağı çekip yenileme).
   const [attempt, setAttempt] = useState(0);
@@ -48,36 +55,56 @@ export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: s
   // Sonraki sayfa beklenirken filtre değişirse geç gelen sayfa yeni listeye eklenmesin diye güncel filtre.
   // Yalnız changeFilters günceller (render sırasında değil).
   const filtersRef = useRef<MyRequestsFilters>(ALL_FILTERS);
+  // Ekranda kaç talep var: ekrana dönülünce liste bu kadarıyla tazelenir. Filtre değişince sıfırlanır.
+  const loadedCountRef = useRef(0);
 
   // Ekrana her dönüldüğünde de ilk sayfa yeniden okunur: detayda iptal edilen talep listede
   // "İptal edildi" görünür. Bu sırada eski liste ekranda kalır.
   const focused = useIsFocused();
 
-  // Anlık güncelleme (GNL-2.6-T4): ekran odaktayken kişinin talepleri değişince yalnız ilk sayfa yeniden
-  // okunur ve yüklenmiş listeyle birleştirilir; sonraki sayfalar kısalmaz, filtre seçenekleri yeniden okunmaz.
-  // Yenileme göstergesi dönmez; okuma başarısızsa liste olduğu gibi kalır (hata kaydedilir).
+  // Anlık güncelleme (GNL-2.6-T4): ekran odaktayken görülebilen bir talep değişince liste, ekranda kaç talep
+  // varsa o kadarıyla sessizce yeniden okunur. Liste created_at sıralı olduğu için değişen eski talep ilk sayfaya
+  // çıkmaz; bu yüzden yalnız ilk sayfa okunmaz. Filtre seçenekleri yeniden okunmaz; okuma başarısızsa liste kalır.
   const userId = useOturum().kullanici?.id ?? null;
   // Üst üste gelen olaylarda geç dönen eski cevap yenisinin üstüne yazmasın diye sıra numarası.
   const liveSeq = useRef(0);
-  useRequestChanges(focused && userId ? `user_id=eq.${userId}` : null, () => {
+  // Her artışta başlıktaki talep sayıları yeniden okunur.
+  const [liveChange, setLiveChange] = useState(0);
+  function refreshLive() {
     const seq = ++liveSeq.current;
     const requestedFilters = filtersRef.current;
-    fetchMyRequests({ filters: requestedFilters }).then(
+    const limit = Math.max(PAGE_SIZE, loadedCountRef.current);
+    fetchRequests({ filters: requestedFilters, limit }).then(
       (page) => {
         if (seq !== liveSeq.current || !sameFilters(requestedFilters, filtersRef.current)) return;
-        setState((prev) => (prev.status === 'ready' ? { status: 'ready', ...mergeFirstPage(prev, page) } : prev));
+        // Bu arada sonraki sayfa yüklendiyse liste kısalmasın; yeni uzunluğuyla yeniden okunur.
+        if (loadedCountRef.current > limit) {
+          refreshLive();
+          return;
+        }
+        setState((prev) =>
+          prev.status === 'ready' ? { status: 'ready', requests: page.requests, nextCursor: page.nextCursor } : prev,
+        );
       },
       (error: unknown) => {
-        console.error('Taleplerim anlık güncellemede okunamadı', error);
+        console.error('Talepler anlık güncellemede okunamadı', error);
       },
     );
+  }
+  // "Kimin: Benim" seçiliyken yalnız kişinin talepleri, yoksa görebildiği bütün talepler dinlenir (RLS süzer).
+  const liveFilter = filters.owner === 'mine' ? `user_id=eq.${userId}` : undefined;
+  useRequestChanges(focused && userId ? liveFilter : null, () => {
+    refreshLive();
+    setLiveChange((n) => n + 1);
   });
 
   useEffect(() => {
     if (!focused) return;
     // Ekrandan çıkıldıysa ya da yeni istek başladıysa eski cevap yok sayılır.
     let stale = false;
-    fetchMyRequests({ filters }).then(
+    // Süren anlık okuma bu istekten eski; cevabı yok sayılır.
+    liveSeq.current += 1;
+    fetchRequests({ filters, limit: Math.max(PAGE_SIZE, loadedCountRef.current) }).then(
       (page) => {
         if (stale) return;
         setState({ status: 'ready', requests: page.requests, nextCursor: page.nextCursor });
@@ -86,9 +113,9 @@ export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: s
       },
       (error: unknown) => {
         // Kullanıcıya iç ayrıntı gösterilmez; hata yutulmaz, kaydedilir.
-        console.error('Taleplerim okunamadı', error);
+        console.error('Talepler okunamadı', error);
         if (stale) return;
-        setState({ status: 'error' });
+        setState({ status: error instanceof SearchUnavailableError ? 'search-unavailable' : 'error' });
         setRefreshing(false);
       },
     );
@@ -97,16 +124,28 @@ export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: s
     };
   }, [focused, attempt, filters]);
 
-  // Başlığın altındaki özet ("3 talep · 2 açık"): yalnız tüm talepler yüklendiyse ve filtre yokken doğrudur.
   useEffect(() => {
-    if (!onSummary) return;
-    if (state.status !== 'ready' || state.nextCursor !== null || isFiltered(filters)) {
-      onSummary(null);
-      return;
-    }
-    const open = state.requests.filter((r) => r.status !== 'closed' && r.status !== 'cancelled').length;
-    onSummary(`${state.requests.length} talep · ${open} açık`);
-  }, [state, filters, onSummary]);
+    if (state.status === 'ready') loadedCountRef.current = state.requests.length;
+  }, [state]);
+
+  // Başlığın altındaki özet ("12 talep · 5 açık"): görülebilen bütün talepler, filtreden bağımsız. Okunamazsa
+  // özet gösterilmez, liste yine açılır.
+  useEffect(() => {
+    if (!focused || !onSummary) return;
+    let stale = false;
+    fetchRequestCounts().then(
+      ({ total, open }) => {
+        if (!stale) onSummary(`${total} talep · ${open} açık`);
+      },
+      (error: unknown) => {
+        console.error('Talep sayıları okunamadı', error);
+        if (!stale) onSummary(null);
+      },
+    );
+    return () => {
+      stale = true;
+    };
+  }, [focused, attempt, liveChange, onSummary]);
 
   // Seçenekler de ekrana her dönüşte ve yenilemede okunur: tabloya eklenen tür kendiliğinden çıkar.
   useEffect(() => {
@@ -117,7 +156,7 @@ export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: s
         if (!stale) setFilterOptions(options);
       },
       (error: unknown) => {
-        console.error('Taleplerim filtre seçenekleri okunamadı', error);
+        console.error('Talepler filtre seçenekleri okunamadı', error);
       },
     );
     return () => {
@@ -126,13 +165,25 @@ export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: s
   }, [focused, attempt]);
 
   // Liste ekranda kalır, üstte yenileme göstergesi döner; ilk sayfa yeni filtreyle gelir.
-  function changeFilters(next: MyRequestsFilters) {
-    if (sameFilters(next, filters)) return;
+  const changeFilters = useCallback((next: MyRequestsFilters) => {
+    if (sameFilters(next, filtersRef.current)) return;
     setRefreshing(true);
     setMoreFailed(false);
     filtersRef.current = next;
+    loadedCountRef.current = 0;
     setFilters(next);
-  }
+  }, []);
+
+  // Arama yazma bitince kendiliğinden yapılır; 2 harften kısası arama sayılmaz. Silinince hemen döner.
+  useEffect(() => {
+    const query = searchQueryOf(searchText);
+    if (query === filtersRef.current.query) return;
+    const timer = setTimeout(
+      () => changeFilters({ ...filtersRef.current, query }),
+      query === '' ? 0 : SEARCH_DELAY_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [searchText, changeFilters]);
 
   function retry() {
     setState({ status: 'loading' });
@@ -154,20 +205,20 @@ export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: s
     setMoreFailed(false);
     setLoadingMore(true);
     try {
-      const page = await fetchMyRequests({ cursor, filters: requestedFilters });
+      const page = await fetchRequests({ cursor, filters: requestedFilters });
       // Bu arada liste yenilendiyse (imleç değiştiyse) ya da filtre değiştiyse eski sayfa eklenmez.
       if (!sameFilters(requestedFilters, filtersRef.current)) return;
       setState((prev) =>
         prev.status === 'ready' && prev.nextCursor === cursor
           ? {
               status: 'ready',
-              requests: [...prev.requests, ...page.requests],
+              requests: appendPage(prev.requests, page.requests),
               nextCursor: page.nextCursor,
             }
           : prev,
       );
     } catch (error: unknown) {
-      console.error('Taleplerim sonraki sayfa okunamadı', error);
+      console.error('Talepler sonraki sayfa okunamadı', error);
       setMoreFailed(true);
     } finally {
       setLoadingMore(false);
@@ -181,8 +232,8 @@ export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: s
         options={filterOptions}
         value={filters}
         onChange={changeFilters}
-        query={query}
-        onQueryChange={setQuery}
+        query={searchText}
+        onQueryChange={setSearchText}
       />
     </View>
   );
@@ -193,6 +244,26 @@ export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: s
         {toolbar}
         <View style={styles.centered}>
           <ActivityIndicator color={RENK.metin} accessibilityLabel="Talepler yükleniyor" />
+        </View>
+      </View>
+    );
+  }
+
+  // Arama fonksiyonu veritabanında yoksa: filtreler ve arama kutusu kalır, aramayı temizleyince liste döner.
+  if (state.status === 'search-unavailable') {
+    return (
+      <View style={styles.screen}>
+        {toolbar}
+        <View style={[styles.centered, styles.error]}>
+          <Text style={styles.errorTitle}>Arama şu an kullanılamıyor</Text>
+          <Text style={styles.errorText}>Filtreler çalışıyor. Aramayı temizleyip listeye dönebilirsin.</Text>
+          <GlassButton
+            label="Aramayı temizle"
+            variant="clear"
+            height={48}
+            onPress={() => setSearchText('')}
+            style={styles.retry}
+          />
         </View>
       </View>
     );
@@ -216,7 +287,7 @@ export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: s
       {toolbar}
       <MyRequestsList
         requests={state.requests}
-        query={query}
+        searching={isSearching(filters)}
         onCreateRequest={() => router.push('/requests/new')}
         onSelectRequest={(request) =>
           router.push({ pathname: '/requests/[id]', params: { id: request.id } })

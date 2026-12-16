@@ -23,10 +23,11 @@ export type RealtimeRequestTable = 'requests' | 'request_messages';
  * Bağlantı kopup geri gelince (kanal yeniden SUBSCRIBED olunca) de onChange bir kez çağrılır:
  * kopukken kaçan değişiklikler böylece ekrana gelir.
  *
+ * filter undefined ise tablonun kişiye görünen bütün satırları dinlenir.
  * filter null ise dinlenmez (ör. ekran odakta değil ya da oturum henüz yok).
  */
 export function useRequestChanges(
-  filter: string | null,
+  filter: string | null | undefined,
   onChange: () => void,
   table: RealtimeRequestTable = 'requests',
 ) {
