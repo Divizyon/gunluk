@@ -1,4 +1,6 @@
-// 04 · GNL-7.1-T1: Program günlerinde saat 18:00 (İstanbul) yerel kayıt hatırlatması kurar ve iptal eder.
+// 04 · GNL-7.1-T1, 08 · GNL-7.6-T1: Program günlerinde kişinin seçtiği saatte (varsayılan 18:00, İstanbul) yerel
+// kayıt hatırlatması kurar ve iptal eder.
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 
 import { fetchEntryCalendar } from '../gunluk/entry-calendar-query';
@@ -7,18 +9,24 @@ import { supabase } from '../lib/supabase';
 import { todayInIstanbul } from '../records/record-date';
 import { ensureNotificationChannel, PUSH_SUPPORTED, readPermission } from './push-registration';
 import {
+  DEFAULT_REMINDER_HOUR,
   entryRemindersEnabled,
   planReminderDays,
   REMINDER_HORIZON_DAYS,
   REMINDER_ID_PREFIX,
   reminderId,
   reminderTime,
+  reminderHourOf,
+  todayReminderAt,
 } from './reminder-plan';
+import type { ReminderHour } from './reminder-plan';
 
 const TITLE = 'Divizyon Günlüğü';
 const BODY = 'Bugün henüz kayıt bırakmadın. Ne yaşadın, sana ne kattı merak ediyorum?';
 const ANDROID_CHANNEL_ID = 'default';
 const ISTANBUL_OFFSET_MS = 3 * 60 * 60 * 1000;
+// Bugün için kurulan hatırlatmanın günü ve zamanı; saat değişince aynı gün ikinci hatırlatma gitmesin diye tutulur.
+const TODAY_RECORD_KEY = 'daily-reminder-today';
 
 // Kurma ve iptal işleri sırayla çalışır (biri bitmeden diğeri başlamaz): kayıt sonrası iptal ya da çıkış,
 // yarıda kalan bir kurmanın üstüne binip bildirimi geri bırakamaz.
@@ -56,16 +64,34 @@ async function fetchIsActive(userId: string): Promise<boolean> {
   return data?.is_active !== false;
 }
 
-// GNL-7.5-T1: kişi kayıt hatırlatmasını kapattıysa hatırlatma kurulmaz, kuruluysa silinir. Tercih hesaba bağlıdır
-// (gunluk.notification_preferences); satır yoksa açık sayılır.
-async function fetchEntryRemindersEnabled(userId: string): Promise<boolean> {
-  const { data, error } = await supabase
-    .schema('gunluk')
-    .from('notification_preferences')
-    .select('entry_reminders')
+// Saat kolonu dev'e henüz uygulanmadıysa PostgREST'in "kolon yok" kodları.
+const MISSING_COLUMN_CODES = new Set(['42703', 'PGRST204']);
+
+// GNL-7.5-T1, GNL-7.6-T1: kayıt hatırlatması açık mı ve hangi saatte. Tercih hesaba bağlıdır
+// (gunluk.notification_preferences); satır yoksa açık ve saat 18 sayılır.
+async function fetchReminderPreferences(userId: string): Promise<{ enabled: boolean; hour: ReminderHour }> {
+  const preferences = supabase.schema('gunluk').from('notification_preferences');
+  const withHour = await preferences
+    .select('entry_reminders, reminder_hour')
     .eq('user_id', userId)
     .maybeSingle();
-  return entryRemindersEnabled(data, error);
+  if (withHour.error?.code && MISSING_COLUMN_CODES.has(withHour.error.code)) {
+    const { data, error } = await preferences.select('entry_reminders').eq('user_id', userId).maybeSingle();
+    return { enabled: entryRemindersEnabled(data, error), hour: DEFAULT_REMINDER_HOUR };
+  }
+  return { enabled: entryRemindersEnabled(withHour.data, withHour.error), hour: reminderHourOf(withHour.data) };
+}
+
+// Okunamazsa kayıt yok sayılır; hatırlatma kurulmaya devam eder.
+async function readTodayRecord(today: string): Promise<number | null> {
+  try {
+    const raw = await AsyncStorage.getItem(TODAY_RECORD_KEY);
+    if (raw === null) return null;
+    const record = JSON.parse(raw) as { day?: unknown; at?: unknown };
+    return record.day === today && typeof record.at === 'number' ? record.at : null;
+  } catch {
+    return null;
+  }
 }
 
 async function clearScheduledDailyReminders(): Promise<void> {
@@ -85,7 +111,14 @@ async function doSync(userId: string): Promise<void> {
       await clearScheduledDailyReminders();
       return;
     }
-    if (!(await fetchIsActive(userId)) || !(await fetchEntryRemindersEnabled(userId))) {
+    if (!(await fetchIsActive(userId))) {
+      await clearScheduledDailyReminders();
+      await AsyncStorage.removeItem(TODAY_RECORD_KEY);
+      return;
+    }
+    const { enabled, hour } = await fetchReminderPreferences(userId);
+    // Kapatılınca bugünün kaydı silinmez: bugün hatırlatma gittiyse yeniden açılınca aynı gün ikincisi kurulmaz.
+    if (!enabled) {
       await clearScheduledDailyReminders();
       return;
     }
@@ -98,7 +131,11 @@ async function doSync(userId: string): Promise<void> {
       fetchEntryCalendar({ year, month }),
     ]);
     const hasEntryToday = entrySavedOn === today || calendar.days.get(today)?.status === 'entry';
-    const days = planReminderDays({ programDays, today, now, hasEntryToday });
+    const previousTodayAt = await readTodayRecord(today);
+    const days = planReminderDays({ programDays, today, now, hasEntryToday, hour, previousTodayAt });
+    const todayAt = todayReminderAt({ today, now, hour, previousTodayAt });
+    const timeOf = (targetDay: string): number =>
+      targetDay === today && todayAt !== null ? todayAt : reminderTime(targetDay, hour).getTime();
 
     await ensureNotificationChannel();
     await clearScheduledDailyReminders();
@@ -108,10 +145,13 @@ async function doSync(userId: string): Promise<void> {
         content: { title: TITLE, body: BODY },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.DATE,
-          date: reminderTime(targetDay),
+          date: new Date(timeOf(targetDay)),
           channelId: ANDROID_CHANNEL_ID,
         },
       });
+    }
+    if (days.includes(today)) {
+      await AsyncStorage.setItem(TODAY_RECORD_KEY, JSON.stringify({ day: today, at: timeOf(today) }));
     }
   } catch (error: unknown) {
     console.error('Günlük hatırlatma kurulamadı', error);
@@ -154,6 +194,7 @@ export function cancelAllDailyReminders(): Promise<void> {
   return enqueue(async () => {
     try {
       await clearScheduledDailyReminders();
+      await AsyncStorage.removeItem(TODAY_RECORD_KEY);
     } catch (error: unknown) {
       console.error('Günlük hatırlatmalar iptal edilemedi', error);
     }

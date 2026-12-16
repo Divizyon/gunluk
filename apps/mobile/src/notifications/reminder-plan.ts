@@ -1,8 +1,11 @@
-// 04 · GNL-7.1-T1: Program günü hatırlatması planlama mantığı.
+// 04 · GNL-7.1-T1, 08 · GNL-7.6-T1: Program günü hatırlatması planlama mantığı.
 // Saf fonksiyonlar (node --test ile çalışır); React Native ya da veritabanına bağlı değildir.
 
 export const REMINDER_ID_PREFIX = 'daily-reminder-';
-export const REMINDER_HOUR_ISTANBUL = 18;
+// 08 · GNL-7.6-T1: seçilebilen hatırlatma saatleri (İstanbul); varsayılan 18:00.
+export const REMINDER_HOURS = [16, 17, 18, 19, 20] as const;
+export type ReminderHour = (typeof REMINDER_HOURS)[number];
+export const DEFAULT_REMINDER_HOUR: ReminderHour = 18;
 export const REMINDER_HORIZON_DAYS = 14;
 
 const ISTANBUL_OFFSET_HOURS = 3;
@@ -17,37 +20,73 @@ function addDays(day: string, offset: number): string {
   return new Date(Date.UTC(year, month - 1, date + offset)).toISOString().slice(0, 10);
 }
 
+export function isReminderHour(value: unknown): value is ReminderHour {
+  return typeof value === 'number' && (REMINDER_HOURS as readonly number[]).includes(value);
+}
+
+/** Tercih satırındaki saati döner; satır yoksa, kolon boşsa ya da izinli saatlerden değilse varsayılan (18). */
+export function reminderHourOf(row: { reminder_hour?: unknown } | null | undefined): ReminderHour {
+  const hour = row?.reminder_hour;
+  return isReminderHour(hour) ? hour : DEFAULT_REMINDER_HOUR;
+}
+
 export function reminderId(day: string): string {
   return `${REMINDER_ID_PREFIX}${day}`;
 }
 
 /** Verilen İstanbul gününün belirtilen saatini (varsayılan 18:00, UTC+3) Date olarak döner. */
-export function reminderTime(day: string, hour: number = REMINDER_HOUR_ISTANBUL): Date {
+export function reminderTime(day: string, hour: number = DEFAULT_REMINDER_HOUR): Date {
   const [year, month, date] = parseDay(day);
   return new Date(Date.UTC(year, month - 1, date, hour - ISTANBUL_OFFSET_HOURS, 0, 0));
 }
 
 /**
+ * Bugünkü hatırlatmanın kurulacağı zamanı (ms) döner; kurulmayacaksa null.
+ * - Önceden kurulan zaman (`previousTodayAt`) geçtiyse hatırlatma gitmiştir: aynı gün ikincisi kurulmaz.
+ * - Yeni saat henüz gelmediyse yeni saate kurulur.
+ * - Yeni saat geçmiş ama önceki hatırlatma hâlâ bekliyorsa önceki zaman korunur (yeni saat yarından geçerli olur).
+ */
+export function todayReminderAt(input: {
+  today: string;
+  now: Date;
+  hour?: number;
+  previousTodayAt?: number | null;
+}): number | null {
+  const nowMs = input.now.getTime();
+  const previous = input.previousTodayAt ?? null;
+  if (previous !== null && previous <= nowMs) return null;
+  const next = reminderTime(input.today, input.hour ?? DEFAULT_REMINDER_HOUR).getTime();
+  if (next > nowMs) return next;
+  return previous;
+}
+
+/**
  * Bugünden başlayarak ufuktaki program günlerinden hatırlatma kurulacak benzersiz, sıralı günleri seçer.
  * Bugün kayıt varsa ya da hatırlatma saati şimdiden önceyse (veya eşitse) o gün dışlanır.
+ * Bugünün kurulup kurulmayacağına todayReminderAt karar verir (saat değişince aynı gün ikinci hatırlatma gitmez).
  */
 export function planReminderDays(input: {
   programDays: readonly string[];
   today: string;
   now: Date;
   hasEntryToday: boolean;
+  hour?: number;
+  previousTodayAt?: number | null;
   horizonDays?: number;
 }): string[] {
   const horizonDays = input.horizonDays ?? REMINDER_HORIZON_DAYS;
   if (horizonDays <= 0) return [];
   const lastDay = addDays(input.today, horizonDays - 1);
   const nowMs = input.now.getTime();
+  const hour = input.hour ?? DEFAULT_REMINDER_HOUR;
   const scheduled = new Set<string>();
 
   for (const day of input.programDays) {
     if (day < input.today || day > lastDay) continue;
-    if (input.hasEntryToday && day === input.today) continue;
-    if (reminderTime(day).getTime() <= nowMs) continue;
+    if (day === input.today) {
+      if (input.hasEntryToday) continue;
+      if (todayReminderAt({ today: day, now: input.now, hour, previousTodayAt: input.previousTodayAt }) === null) continue;
+    } else if (reminderTime(day, hour).getTime() <= nowMs) continue;
     scheduled.add(day);
   }
 

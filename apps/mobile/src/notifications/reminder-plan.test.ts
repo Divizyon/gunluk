@@ -3,7 +3,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { entryRemindersEnabled, planReminderDays, reminderId, reminderTime } from './reminder-plan.ts';
+import {
+  DEFAULT_REMINDER_HOUR,
+  entryRemindersEnabled,
+  isReminderHour,
+  planReminderDays,
+  REMINDER_HOURS,
+  reminderId,
+  reminderHourOf,
+  reminderTime,
+  todayReminderAt,
+} from './reminder-plan.ts';
 
 test('hafta içi program günleri planlanır, program dışı hafta sonları eklenmez', () => {
   const days = planReminderDays({
@@ -119,3 +129,68 @@ test('başka bir okuma hatası yutulmaz', () => {
   assert.throws(() => entryRemindersEnabled(null, { code: '42501' }));
 });
 
+test('08: seçilen saat kullanılır (20:00 İstanbul = 17:00Z)', () => {
+  assert.equal(reminderTime('2026-12-17', 20).toISOString(), '2026-12-17T17:00:00.000Z');
+  const days = planReminderDays({
+    programDays: ['2026-12-17', '2026-12-18'],
+    today: '2026-12-17',
+    now: new Date('2026-12-17T16:00:00Z'), // 19:00 İstanbul: 18:00 geçti, 20:00 gelmedi
+    hasEntryToday: false,
+    hour: 20,
+  });
+  assert.deepEqual(days, ['2026-12-17', '2026-12-18']);
+});
+
+test('08: bugünün hatırlatması gittiyse saat ileri alınsa da aynı gün ikincisi kurulmaz', () => {
+  const days = planReminderDays({
+    programDays: ['2026-12-17', '2026-12-18'],
+    today: '2026-12-17',
+    now: new Date('2026-12-17T16:00:00Z'), // 19:00 İstanbul
+    hasEntryToday: false,
+    hour: 20,
+    previousTodayAt: reminderTime('2026-12-17', 18).getTime(),
+  });
+  assert.deepEqual(days, ['2026-12-18']);
+});
+
+test('08: bugünün hatırlatması henüz gitmediyse yeni saate kurulur', () => {
+  const at = todayReminderAt({
+    today: '2026-12-17',
+    now: new Date('2026-12-17T13:00:00Z'), // 16:00 İstanbul
+    hour: 17,
+    previousTodayAt: reminderTime('2026-12-17', 20).getTime(),
+  });
+  assert.equal(at, reminderTime('2026-12-17', 17).getTime());
+});
+
+test('08: yeni saat geçmiş ama önceki hatırlatma bekliyorsa önceki saat korunur', () => {
+  const input = {
+    today: '2026-12-17',
+    now: new Date('2026-12-17T16:30:00Z'), // 19:30 İstanbul; 20:00 bekliyor, 19:00 seçildi
+    hour: 19,
+    previousTodayAt: reminderTime('2026-12-17', 20).getTime(),
+  };
+  assert.equal(todayReminderAt(input), reminderTime('2026-12-17', 20).getTime());
+  assert.deepEqual(planReminderDays({ ...input, programDays: ['2026-12-17'], hasEntryToday: false }), ['2026-12-17']);
+});
+
+test('08: önceki kayıt yokken yeni saat geçmişse bugün kurulmaz', () => {
+  const at = todayReminderAt({ today: '2026-12-17', now: new Date('2026-12-17T16:30:00Z'), hour: 19 });
+  assert.equal(at, null);
+});
+
+test('08: yalnız 16, 17, 18, 19 ve 20 geçerli saatlerdir', () => {
+  for (const hour of REMINDER_HOURS) assert.equal(isReminderHour(hour), true);
+  for (const value of [15, 21, 18.5, '18', null, undefined]) assert.equal(isReminderHour(value), false);
+  assert.equal(DEFAULT_REMINDER_HOUR, 18);
+});
+
+test('08: saat tercih satırından okunur; satır yoksa ya da geçersizse 18', () => {
+  assert.equal(reminderHourOf({ reminder_hour: 20 }), 20);
+  assert.equal(reminderHourOf({ reminder_hour: 16 }), 16);
+  assert.equal(reminderHourOf(null), 18);
+  assert.equal(reminderHourOf(undefined), 18);
+  assert.equal(reminderHourOf({ reminder_hour: null }), 18);
+  assert.equal(reminderHourOf({ reminder_hour: 22 }), 18);
+  assert.equal(reminderHourOf({ entry_reminders: true } as { reminder_hour?: unknown }), 18);
+});
