@@ -1,4 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+
+import { FONT } from '../theme/fonts';
+import Text from '../ui/AppText';
 
 type Props = {
   /** Program ekibinin yazdığı gerekçe; boşsa gerekçe satırı çıkmaz. */
@@ -28,17 +31,19 @@ const styles = StyleSheet.create({
     backgroundColor: '#FDECEC',
   },
   title: {
+    fontFamily: FONT.bold,
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: '700',
     color: '#A11B1B',
   },
   reason: {
+    fontFamily: FONT.regular,
     fontSize: 14,
     lineHeight: 20,
     color: '#5C1010',
   },
   hint: {
+    fontFamily: FONT.regular,
     fontSize: 12,
     lineHeight: 16,
     color: '#5C1010',
