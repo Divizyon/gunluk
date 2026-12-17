@@ -17,6 +17,7 @@ import Icon from '../ui/Icon';
 import { CARD_SHADOW } from '../ui/card-shadow';
 import TabScene from '../ui/TabScene';
 import { fetchProfile } from './profile-query';
+import NotificationsLink from '../notifications/NotificationsLink';
 import PeriodSummaryLink from '../summary/PeriodSummaryLink';
 import Text from '../ui/AppText';
 
@@ -108,6 +109,8 @@ export default function ProfileScreen() {
           </View>
           {/* 03 · GNL-9.1-T2: Kazanım özetine giriş (tasarım GNL-9/10-T0). */}
           <PeriodSummaryLink />
+          {/* 07 · GNL-7.5-T2: Bildirim tercihleri. */}
+          <NotificationsLink />
         </ScrollView>
 
         <CikisOnayi
