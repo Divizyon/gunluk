@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
+import { NotificationPromptProvider } from '../notifications/NotificationPromptProvider';
 import { OturumSaglayici, useOturum } from '../oturum/OturumSaglayici';
 import { FONT_FILES } from '../theme/fonts';
 import { lockLightTheme } from '../theme/lock-light-theme';
@@ -18,8 +19,10 @@ lockLightTheme();
 export default function KokDuzen() {
   return (
     <OturumSaglayici>
-      <Gezinti />
-      <ToastHost />
+      <NotificationPromptProvider>
+        <Gezinti />
+        <ToastHost />
+      </NotificationPromptProvider>
       <StatusBar style="dark" />
     </OturumSaglayici>
   );
@@ -56,6 +59,7 @@ function Gezinti() {
         <Stack.Screen name="create-record" />
         <Stack.Screen name="my-records/[id]" />
         <Stack.Screen name="my-records/edit/[id]" />
+        <Stack.Screen name="period-summary" />
         {/* Talep formu ve talep detayı, sekme çubuğunun üstünde açılır. */}
         <Stack.Screen name="requests/new" />
         <Stack.Screen name="requests/[id]" />

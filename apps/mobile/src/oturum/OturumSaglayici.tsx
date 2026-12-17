@@ -3,6 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react';
 
 import { supabase } from '../lib/supabase';
+import { cancelAllDailyReminders } from '../notifications/daily-reminder';
+import { unregisterStoredDevice } from '../notifications/push-registration';
 
 type OturumDegeri = {
   /** Supabase oturumu; giriş yoksa null. */
@@ -32,6 +34,9 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
   }, []);
 
   const cikisYap = useCallback(async () => {
+    // GNL-7.2-T1, GNL-7.1-T1: yerel hatırlatmalar ve cihazın bildirim kaydı silinir; hata çıkışı engellemez.
+    await cancelAllDailyReminders();
+    await unregisterStoredDevice();
     const { error } = await supabase.auth.signOut();
     if (error) {
       // Sunucuya ulaşılamasa da telefondaki oturum silinir; hata yalnızca kaydedilir.

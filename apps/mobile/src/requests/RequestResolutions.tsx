@@ -1,11 +1,12 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
 import { FONT } from '../theme/fonts';
 import Icon from '../ui/Icon';
 import { fetchResolutions, formatDateTime, type Resolution } from './resolutions-query';
+import { useRequestChanges } from './use-request-changes';
 import Text from '../ui/AppText';
 
 type Props = {
@@ -18,12 +19,12 @@ type LoadState =
   | { status: 'ready'; resolutions: Resolution[] };
 
 /**
- * Talep detayının en üstündeki "Çözüm" bölümü (27 · GNL-2.8-T1).
+ * Talep detayındaki "Çözüm" içeriği (27 · GNL-2.8-T1). 35 · GNL-2.R3'ten beri kesik çizgili kutuyu
+ * RequestStatusBox çizer; bu bileşen kutunun içindeki "✓ Çözüm" başlığını ve çözümleri çizer.
  * - AC2: Çözümler "Çözüm" başlığıyla; her birinde yazanın adı, rolü ve tarih-saati. Birden fazlaysa hepsi.
  *   Çözümü kim yazdıysa onun adı görünür.
- * - AC3: Hiç çözüm yoksa (talep hiç "Yanıtlandı" olmadıysa) bölüm çizilmez; yüklenirken de yer kaplamaz.
- * - Ekran her öne geldiğinde çözümler yeniden okunur. Anlık güncelleme (ekran açıkken yeni çözümün
- *   kendiliğinden gelmesi) Supabase Realtime ister; veritabanında açık değil, PR'da TL'ye soruldu.
+ * - Hiç çözüm yoksa hiçbir şey çizilmez (durum mesajını kutu yazar); yüklenirken de yer kaplamaz.
+ * - Ekran her öne geldiğinde çözümler yeniden okunur; ekran açıkken yeni çözüm anlık güncellemeyle gelir.
  */
 export default function RequestResolutions({ requestId }: Props) {
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
@@ -48,6 +49,26 @@ export default function RequestResolutions({ requestId }: Props) {
 
   // Ekran her öne geldiğinde (ilk açılış dahil) yeniden okunur.
   useFocusEffect(load);
+
+  // Anlık güncelleme (GNL-2.6-T4, GNL-2.10 AC7): bir mesaj çözüm olarak işaretlenince ya da işaret kalkınca
+  // bölüm sessizce yeniden okunur. Başarısızsa son okunan çözümler ekranda kalır (hata kaydedilir).
+  // Üst üste gelen olaylarda geç dönen eski cevap yenisinin üstüne yazmasın diye sıra numarası tutulur.
+  const liveSeq = useRef(0);
+  useRequestChanges(
+    `request_id=eq.${requestId}`,
+    () => {
+      const seq = ++liveSeq.current;
+      fetchResolutions(requestId).then(
+        (resolutions) => {
+          if (seq === liveSeq.current) setLoadState({ status: 'ready', resolutions });
+        },
+        (error: unknown) => {
+          console.error('Talebin çözümleri anlık güncellemede okunamadı', error);
+        },
+      );
+    },
+    'request_messages',
+  );
 
   function retry() {
     setLoadState({ status: 'loading' });
@@ -78,6 +99,9 @@ export default function RequestResolutions({ requestId }: Props) {
   }
 
   const { resolutions } = loadState;
+  if (resolutions.length === 0) {
+    return null;
+  }
   return (
     <View style={styles.section}>
       <View style={styles.headingRow}>
@@ -86,11 +110,6 @@ export default function RequestResolutions({ requestId }: Props) {
           Çözüm
         </Text>
       </View>
-      {resolutions.length === 0 ? (
-        <Text style={styles.empty}>
-          Henüz çözülmedi. Talep çözümle kapandığında çözüm mesajı burada görünür.
-        </Text>
-      ) : null}
       {resolutions.map((resolution) => (
         <View key={resolution.id} style={styles.item}>
           <Text style={styles.meta}>
@@ -107,20 +126,11 @@ export default function RequestResolutions({ requestId }: Props) {
 // Dokunma alanı en az 44 px (erişilebilirlik).
 const MIN_TOUCH_SIZE = 44;
 
-// Kesik çizgili, hafif zeminli çözüm kutusu (tasarım: Talep detayı · Detay).
+// Kesik çizgili kutu RequestStatusBox'ta; burada yalnız içerik.
 const styles = StyleSheet.create({
-  section: {
-    padding: 16,
-    gap: 8,
-    borderRadius: 22,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: RENK.kenar,
-    backgroundColor: 'rgba(255,255,255,0.6)',
-  },
+  section: { gap: 8 },
   headingRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   heading: { fontFamily: FONT.bold, fontSize: 17, lineHeight: 24, color: RENK.metin },
-  empty: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 22, color: RENK.ikincil },
   item: { gap: 4 },
   meta: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
   name: { fontFamily: FONT.semibold, color: RENK.metin },

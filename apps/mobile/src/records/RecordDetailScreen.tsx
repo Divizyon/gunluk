@@ -3,6 +3,8 @@ import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } fro
 
 import EntryKindBadge from './EntryKindBadge';
 import OffProgramTag from './OffProgramTag';
+import RemovedNotice from './RemovedNotice';
+import TagList from './TagList';
 import type { RecordDetail } from './record-types';
 import { formatCreatedAt, formatEditedAt, formatProgramDay } from './record-labels';
 import { useReloadOnFocus } from '../lib/use-reload-on-focus';
@@ -111,6 +113,9 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
+      {/* 04 · GNL-8.2-T2: yayından kaldırılan kayıtta sahibi bilgiyi ve gerekçeyi görür. */}
+      {record.removalReason !== null ? <RemovedNotice reason={record.removalReason} /> : null}
+
       <Text
         style={styles.secondary}
         accessibilityLabel={metaLabel}
@@ -126,6 +131,8 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
       <Text style={styles.body} selectable>
         {record.body}
       </Text>
+
+      <TagList tags={record.tags} />
 
       {record.images.length > 0 ? (
         <View style={styles.images}>

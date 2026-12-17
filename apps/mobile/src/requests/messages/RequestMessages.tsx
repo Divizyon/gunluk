@@ -10,6 +10,7 @@ import Avatar from '../../ui/Avatar';
 import GlassButton from '../../ui/glass/GlassButton';
 import GlassField from '../../ui/glass/GlassField';
 import AttachmentList from '../attachments/AttachmentList';
+import { useRequestChanges } from '../use-request-changes';
 import { fetchRequestMessages, type RequestMessage } from './request-messages-query';
 import { canEditMessage, canSaveEdit, editTimeLeftMs } from './message-edit';
 import { fetchServerOffsetMs } from './server-clock';
@@ -17,8 +18,6 @@ import { updateMessageBody, type UpdateMessageResult } from './update-message';
 
 type Props = {
   requestId: string;
-  // Mesajlar okununca mesaj sayısını bildirir (Sohbet sekmesindeki rozet).
-  onCountChange?: (count: number) => void;
 };
 
 type LoadState =
@@ -58,7 +57,7 @@ function timeLabel(iso: string): string {
  * kendi mesajların sağda amber, diğerleri solda beyaz ("ad · rol"). Bölüm kendi hatasını gösterir;
  * mesajlar okunamazsa detayın geri kalanı açık kalır.
  */
-export default function RequestMessages({ requestId, onCountChange }: Props) {
+export default function RequestMessages({ requestId }: Props) {
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
   // Her artışta mesajlar yeniden istenir ("Tekrar dene").
   const [attempt, setAttempt] = useState(0);
@@ -77,6 +76,14 @@ export default function RequestMessages({ requestId, onCountChange }: Props) {
     };
   }, [requestId]);
 
+  // Anlık güncelleme (GNL-2.6-T4, GNL-2.10 AC7): yeni mesaj gelince ya da bir mesaj çözüm olarak
+  // işaretlenince bölüm yeniden okunur. Mesajlar ekranda kalır; yükleniyor göstergesi çıkmaz.
+  useRequestChanges(
+    `request_id=eq.${requestId}`,
+    () => setAttempt((n) => n + 1),
+    'request_messages',
+  );
+
   useEffect(() => {
     // Ekran kapandıysa ya da yeni istek başladıysa eski cevap yok sayılır.
     let stale = false;
@@ -84,19 +91,17 @@ export default function RequestMessages({ requestId, onCountChange }: Props) {
       ({ messages, imageUrls }) => {
         if (stale) return;
         setLoadState({ status: 'ready', messages, imageUrls });
-        onCountChange?.(messages.length);
       },
       (error: unknown) => {
         // Kullanıcıya iç ayrıntı gösterilmez; hata yutulmaz, kaydedilir.
         console.error('Talep mesajları okunamadı', error);
-        if (!stale) setLoadState({ status: 'error' });
+        // Sessiz yenileme başarısızsa son okunan mesajlar ekranda kalır; hata ekranı yalnız ilk okumada çıkar.
+        if (!stale) setLoadState((prev) => (prev.status === 'ready' ? prev : { status: 'error' }));
       },
     );
     return () => {
       stale = true;
     };
-    // onCountChange yalnız bildirim içindir; değişmesi yeniden okutmamalı.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestId, attempt]);
 
   function retry() {
