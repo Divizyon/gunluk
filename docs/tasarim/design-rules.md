@@ -93,7 +93,8 @@ En küçük metin 12 px. Input yazısı 16 px (iOS yakınlaştırmasın diye).
 
 ## 4. Ölçüler
 
-- Ekran: 390 × 844, yan boşluk 16 px, form ekranlarında içerik 112 px'ten başlar.
+- Ekran: 390 × 844, yan boşluk 16 px, form ekranlarında içerik 112 px'ten başlar (giriş hariç; giriş formu güvenli alanda ortalanır, §8).
+- **Güvenli alan.** İçerik saat, çentik ve ana ekran çubuğunun altına girmez. Boşluklar sabit rakamla verilmez; cihazdan okunur (`SafeAreaView` / `useSafeAreaInsets`). Ortalanan içerik (giriş, boş durum, hata) tüm ekrana göre değil, güvenli alana göre ortalanır. Alt bar ve sabit alt düğmeler alt boşluğun üstünde durur. Tasarım dosyalarında referans cihaz iPhone 17'dir (üst 62, alt 34).
 - Dokunma alanı en az 44 × 44 px.
 - Köşe: kart 18 px, input 14 px, tür seçici 18 px, menü 22 px, hap düğme tam yuvarlak.
 - Boşluk: kartlar arası 10–12 px, bölümler arası 20–24 px.
@@ -190,8 +191,17 @@ color: #1F1300;
 - Günlük: solda 92 px görsel (birden çoksa "+N"), sağda tür, metin (3 satır), saat ve sayılar.
 
 ### Talep detayı
-- Üstte **Detay / Sohbet** sekmeleri; Sohbet'te mesaj sayısı koyu rozetle.
-- Detay: tür + durum rozeti, başlık, açıklama → bilgi kutusu (Talep sahibi, Açılma, Kim görebilir, Üstlenen) → Ekler → kesik çizgili Çözüm kutusu → "Sorunum çözüldü, kapat".
+- Üstte **Detay / Sohbet** sekmeleri; Sohbet'te rozet yok.
+- Sağ üstte **⋯** menüsü: Düzenle, İptal et (onay penceresi önce açılır). Yalnız talep sahibine ve talep düzenlenebilirken görünür; istek sürerken ⋯ yerine dönen gösterge, düğme pasif.
+- Detay sırası: tür · takip no + durum rozeti, başlık, açıklama → bilgi kutusu (Talep sahibi, Açılma, Kim görebilir, Alt tür, atama/Üstlenen) → Ekler → proje önerisi alanları (yalnız proje önerisinde) → kesik çizgili durum kutusu.
+- Durum kutusu (çözüm varsa en üstte "✓ Çözüm"):
+  - Açık: "Talebin alındı." / "Sorumlu ekip en kısa sürede ilgilenecek."
+  - Üstlenildi: "<Ad> talebinle ilgileniyor." / "Eklemek istediğin bir şey varsa Sohbet'e yaz." (ad okunamazsa "Sorumlu ekip").
+  - Yanıtlandı: kutu amber; "Sorunun çözüldü mü?", turuncu **Evet, çözüldü** (onaysız kapatır) ve beyaz **Hayır** ("Ne eksik kaldı?" gerekçe alanı, Gönder / Vazgeç). Altında kalan süre: "N gün içinde kendiliğinden kapanacak."; son gün "Bugün kendiliğinden kapanacak." turuncu. Gün Europe/Istanbul'a göre sayılır.
+  - Kapandı: "Talep 13 Aralık'ta kapandı." 30 gün içindeyse "Sorun tekrar ederse yeniden açabilirsin." ve altı çizili **↻ Yeniden aç** (aynı gerekçe alanı); sonra "Sorun devam ediyorsa yeni talep oluşturabilirsin."
+  - İptal: "Talep iptal edildi."
+- Talep sahibi olmayan (sorumlu ya da talebi gören katılımcı) yalnız tarafsız bir durum satırı görür ("Talep alındı.", "<Ad> bu talepte çalışıyor.", "Talep … kapandı."); soru ve düğmeler yok.
+- Bildirimler: kapatınca "Talebin kapandı."; yeniden açınca talepte üstlenen varsa "Talebin yeniden açıldı, sorumluya iletildi.", yoksa "Talebin yeniden açıldı.". Hata olursa bildirim değil uyarı penceresi.
 - Sohbet: gün etiketi, kendi mesajların sağda amber, diğerleri solda beyaz (ad · rol), altta dosya ekle + mesaj alanı + turuncu gönder.
 
 ### Onay penceresi
@@ -203,7 +213,7 @@ color: #1F1300;
 
 | Ekran | İçerik |
 |---|---|
-| Giriş | E-posta → 8 haneli kod. Şifre yok. |
+| Giriş | E-posta → 8 haneli kod. Şifre yok. Logo ve "Divizyon Günlüğü" sol üstte sabit (üstten 64, soldan 16). Form bloğu (başlıktan alt nota) güvenli alanın ortasında; klavye açılınca blok yaylı biçimde kayar ve klavyenin 16 px üstünde durur, logo yerinde kalır. Hata ve uyarılar formun içinde. Birincil "Kod gönder" ve "Giriş yap" turuncu cam. Girişten sonra Günlük açılır. Kod ekranında "Demo" ipucu yoktur. |
 | **Günlük** (açılış) | Takvim (yalnız kendi kayıtların + program etkinlikleri), seçili günün etkinlikleri ve kayıtları, sağ üstte Kayıt ekle |
 | Yeni kayıt / Kaydı düzenle | Tür menüsü, metin (2.000), tarih (değiştirilemez), görseller (isteğe bağlı, en çok 10), sağ üstte Kaydet |
 | Akış | "Divizyon Günlüğü" başlığı, arama + tür + kimin, kayıt kartları |

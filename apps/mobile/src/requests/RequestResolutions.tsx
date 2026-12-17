@@ -1,9 +1,13 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
+import { FONT } from '../theme/fonts';
+import Icon from '../ui/Icon';
 import { fetchResolutions, formatDateTime, type Resolution } from './resolutions-query';
+import { useRequestChanges } from './use-request-changes';
+import Text from '../ui/AppText';
 
 type Props = {
   requestId: string;
@@ -15,12 +19,12 @@ type LoadState =
   | { status: 'ready'; resolutions: Resolution[] };
 
 /**
- * Talep detayının en üstündeki "Çözüm" bölümü (27 · GNL-2.8-T1).
+ * Talep detayındaki "Çözüm" içeriği (27 · GNL-2.8-T1). 35 · GNL-2.R3'ten beri kesik çizgili kutuyu
+ * RequestStatusBox çizer; bu bileşen kutunun içindeki "✓ Çözüm" başlığını ve çözümleri çizer.
  * - AC2: Çözümler "Çözüm" başlığıyla; her birinde yazanın adı, rolü ve tarih-saati. Birden fazlaysa hepsi.
  *   Çözümü kim yazdıysa onun adı görünür.
- * - AC3: Hiç çözüm yoksa (talep hiç "Yanıtlandı" olmadıysa) bölüm çizilmez; yüklenirken de yer kaplamaz.
- * - Ekran her öne geldiğinde çözümler yeniden okunur. Anlık güncelleme (ekran açıkken yeni çözümün
- *   kendiliğinden gelmesi) Supabase Realtime ister; veritabanında açık değil, PR'da TL'ye soruldu.
+ * - Hiç çözüm yoksa hiçbir şey çizilmez (durum mesajını kutu yazar); yüklenirken de yer kaplamaz.
+ * - Ekran her öne geldiğinde çözümler yeniden okunur; ekran açıkken yeni çözüm anlık güncellemeyle gelir.
  */
 export default function RequestResolutions({ requestId }: Props) {
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
@@ -45,6 +49,26 @@ export default function RequestResolutions({ requestId }: Props) {
 
   // Ekran her öne geldiğinde (ilk açılış dahil) yeniden okunur.
   useFocusEffect(load);
+
+  // Anlık güncelleme (GNL-2.6-T4, GNL-2.10 AC7): bir mesaj çözüm olarak işaretlenince ya da işaret kalkınca
+  // bölüm sessizce yeniden okunur. Başarısızsa son okunan çözümler ekranda kalır (hata kaydedilir).
+  // Üst üste gelen olaylarda geç dönen eski cevap yenisinin üstüne yazmasın diye sıra numarası tutulur.
+  const liveSeq = useRef(0);
+  useRequestChanges(
+    `request_id=eq.${requestId}`,
+    () => {
+      const seq = ++liveSeq.current;
+      fetchResolutions(requestId).then(
+        (resolutions) => {
+          if (seq === liveSeq.current) setLoadState({ status: 'ready', resolutions });
+        },
+        (error: unknown) => {
+          console.error('Talebin çözümleri anlık güncellemede okunamadı', error);
+        },
+      );
+    },
+    'request_messages',
+  );
 
   function retry() {
     setLoadState({ status: 'loading' });
@@ -75,13 +99,17 @@ export default function RequestResolutions({ requestId }: Props) {
   }
 
   const { resolutions } = loadState;
-  if (resolutions.length === 0) return null;
-
+  if (resolutions.length === 0) {
+    return null;
+  }
   return (
     <View style={styles.section}>
-      <Text style={styles.heading} accessibilityRole="header">
-        Çözüm
-      </Text>
+      <View style={styles.headingRow}>
+        <Icon name="check" color={RENK.metin} size={20} bold />
+        <Text style={styles.heading} accessibilityRole="header">
+          Çözüm
+        </Text>
+      </View>
       {resolutions.map((resolution) => (
         <View key={resolution.id} style={styles.item}>
           <Text style={styles.meta}>
@@ -95,33 +123,25 @@ export default function RequestResolutions({ requestId }: Props) {
   );
 }
 
-const GREEN = '#1f6b3a';
-
 // Dokunma alanı en az 44 px (erişilebilirlik).
 const MIN_TOUCH_SIZE = 44;
 
+// Kesik çizgili kutu RequestStatusBox'ta; burada yalnız içerik.
 const styles = StyleSheet.create({
-  section: {
-    marginTop: 8,
-    padding: 12,
-    gap: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#3a9a5b',
-    backgroundColor: '#eef8f1',
-  },
-  heading: { fontSize: 16, fontWeight: '700', color: GREEN },
+  section: { gap: 8 },
+  headingRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  heading: { fontFamily: FONT.bold, fontSize: 17, lineHeight: 24, color: RENK.metin },
   item: { gap: 4 },
-  meta: { fontSize: 13, color: RENK.ikincil },
-  name: { fontWeight: '600', color: RENK.metin },
-  body: { fontSize: 15, color: RENK.metin },
-  errorBox: { marginTop: 8, gap: 6 },
-  errorText: { fontSize: 14, color: RENK.hata },
+  meta: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
+  name: { fontFamily: FONT.semibold, color: RENK.metin },
+  body: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 22, color: RENK.metin },
+  errorBox: { gap: 6 },
+  errorText: { fontFamily: FONT.semibold, fontSize: 14, color: RENK.hata },
   retry: {
     alignSelf: 'flex-start',
     minHeight: MIN_TOUCH_SIZE,
     justifyContent: 'center',
   },
-  retryText: { fontSize: 15, color: '#1565c0' },
+  retryText: { fontFamily: FONT.bold, fontSize: 15, color: RENK.metin },
   pressed: { opacity: 0.6 },
 });

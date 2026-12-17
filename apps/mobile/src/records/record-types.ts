@@ -6,7 +6,6 @@
 // Kod adları İngilizce olduğu için veritabanı değerleri olduğu gibi kullanılır; ekrandaki Türkçe
 // etiketler ayrı bir haritada durur.
 
-import type { ImageSourcePropType } from 'react-native';
 
 import type { ReactionState } from '../reactions/reaction-state';
 
@@ -39,12 +38,19 @@ export type RecordSummary = {
   body: string;
   /** Son düzenlenme anı (ISO 8601); hiç düzenlenmediyse null (32 · GNL-1.12-T3). */
   editedAt: string | null;
+  /**
+   * Program ekibi kaydı yayından kaldırdıysa gerekçesi (04 · GNL-8.2-T2); yayındaysa null. Kaldırılan kaydı başkaları
+   * görmez, yalnız sahibi görür.
+   */
+  removalReason: string | null;
+  /** Kaydın etiketleri, ada göre (tr) sıralı; etiketsiz kayıtta boş (42 · GNL-1.14-T3). */
+  tags: string[];
 };
 
 /** Kayda ait bir görsel. Gerçekte özel bucket'tan imzalı URL ({ uri }) ile gelir. */
 export type RecordImage = {
   id: string;
-  source: ImageSourcePropType;
+  source: { uri: string };
   /** entry-images bucket'ındaki yol; düzenlemede (31 · GNL-1.12-T2) görselin kayıtta kalıp kalmadığını söyler. */
   storagePath: string;
 };

@@ -1,16 +1,20 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
-import { IkincilButon } from '../../giris/GirisBilesenleri';
 import { RENK } from '../../giris/tema';
 import type { RequestDetails } from '../../requests/my-requests';
 import { cancelRequest } from '../../requests/request-cancel';
 import { fetchRequestDetail } from '../../requests/request-detail-query';
 import { closeRequest, outcomeActions, reopenRequest } from '../../requests/request-outcome';
 import RequestDetail from '../../requests/RequestDetail';
-import RequestOutcomeActions from '../../requests/RequestOutcomeActions';
+import { useRequestChanges } from '../../requests/use-request-changes';
+import { FONT } from '../../theme/fonts';
+import Text from '../../ui/AppText';
+import GlassButton from '../../ui/glass/GlassButton';
+import ScreenTopBar from '../../ui/ScreenTopBar';
+import StackScene from '../../ui/StackScene';
+import { showToast } from '../../ui/toast';
 
 type LoadState =
   | { status: 'loading' }
@@ -24,8 +28,8 @@ type LoadState =
  */
 const EDITABLE_RECHECK_MS = 20_000;
 
-// Talep detayı (GNL-2.6-T3), "Düzenle" (GNL-2.4-T2), "İptal et" (GNL-2.4-T3),
-// "Çözüldü, kapat" ve "Yeniden aç" (GNL-2.9-T2).
+// Talep detayı (GNL-2.6-T3). "Düzenle" (GNL-2.4-T2) ve "İptal et" (GNL-2.4-T3) sağ üstteki ⋯ menüsünde;
+// "Kapat" ("Evet, çözüldü") ve "Yeniden aç" (GNL-2.9-T2) detaydaki durum kutusunda (GNL-2.R3).
 // Veri request-detail-query.ts ile veritabanından gelir.
 export default function RequestDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -38,6 +42,10 @@ export default function RequestDetailScreen() {
 
   // Her artışta talep yeniden istenir ("Tekrar dene").
   const [attempt, setAttempt] = useState(0);
+
+  // Anlık güncelleme (GNL-2.6-T4): talep başka cihazda ya da panelde değişince yeniden okunur.
+  // Ekran son hâliyle kalır; yükleniyor göstergesi çıkmaz.
+  useRequestChanges(id ? `id=eq.${id}` : null, () => setAttempt((n) => n + 1));
 
   useEffect(() => {
     // Ekran kapandıysa ya da yeni istek başladıysa eski cevap yok sayılır.
@@ -56,7 +64,9 @@ export default function RequestDetailScreen() {
         // Kullanıcıya iç ayrıntı gösterilmez; hata yutulmaz, kaydedilir.
         console.error('Talep detayı okunamadı', error);
         if (stale) return;
-        setLoadState({ status: 'error' });
+        // Sessiz yenileme (anlık güncelleme, süreli kontrol) başarısızsa son okunan talep ekranda kalır.
+        // "Tekrar dene" önce loading'e geçtiği için hata ekranı yalnız ilk okuma ve yeniden denemede çıkar.
+        setLoadState((prev) => (prev.status === 'ready' ? prev : { status: 'error' }));
         setCancelling(false);
         setDeciding(false);
         decidingRef.current = false;
@@ -113,13 +123,14 @@ export default function RequestDetailScreen() {
   }
 
   // "Çözüldü, kapat" ve "Yeniden aç": iptal akışıyla aynı. Başarıda da hatada da talep yeniden okunur;
-  // durum tablodan gelir, düğmeler yeniden okuma bitene kadar pasif kalır.
-  async function decide(action: () => Promise<void>, failureTitle: string) {
+  // durum tablodan gelir, düğmeler yeniden okuma bitene kadar pasif kalır. Başarıda kısa bildirim gösterilir.
+  async function decide(action: () => Promise<void>, successMessage: string, failureTitle: string) {
     if (decidingRef.current) return;
     decidingRef.current = true;
     setDeciding(true);
     try {
       await action();
+      showToast(successMessage);
     } catch (error: unknown) {
       // Kullanıcıya iç ayrıntı gösterilmez; hata yutulmaz, kaydedilir.
       // Olası neden: ekran açıkken durum değişti (ör. 30 gün doldu) ya da bağlantı koptu.
@@ -137,28 +148,32 @@ export default function RequestDetailScreen() {
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace('/profile');
+      router.replace('/my-requests');
     }
   }
 
   if (loadState.status === 'loading') {
     return (
-      <SafeAreaView style={[styles.screen, styles.centered]}>
-        <ActivityIndicator color={RENK.metin} />
-      </SafeAreaView>
+      <StackScene>
+        <ScreenTopBar title="Talep detayı" onBack={goBack} backLabel="Talepler" />
+        <View style={styles.centered}>
+          <ActivityIndicator color={RENK.metin} accessibilityLabel="Talep yükleniyor" />
+        </View>
+      </StackScene>
     );
   }
 
   if (loadState.status === 'error') {
     return (
-      <SafeAreaView style={[styles.screen, styles.centered]}>
-        <View style={styles.error}>
+      <StackScene>
+        <ScreenTopBar title="Talep detayı" onBack={goBack} backLabel="Talepler" />
+        <View style={[styles.centered, styles.error]}>
           <Text style={styles.errorTitle}>Talep yüklenemedi</Text>
           <Text style={styles.errorText}>Bağlantını kontrol edip tekrar dene.</Text>
-          <IkincilButon baslik="Tekrar dene" onPress={retry} />
-          <IkincilButon baslik="Taleplerime dön" onPress={goBack} />
+          <GlassButton label="Tekrar dene" height={48} onPress={retry} />
+          <GlassButton label="Taleplere dön" variant="clear" height={48} onPress={goBack} />
         </View>
-      </SafeAreaView>
+      </StackScene>
     );
   }
 
@@ -169,11 +184,11 @@ export default function RequestDetailScreen() {
     : { canClose: false, canReopen: false };
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <StackScene>
       <RequestDetail
         request={request}
         onBack={goBack}
-        // Düğmeleri veritabanının cevabı açar (can_edit_request); kural ekranda kopyalanmaz.
+        // Menüdeki "Düzenle" ve "İptal et"i veritabanının cevabı açar (can_edit_request); kural ekranda kopyalanmaz.
         onEdit={
           request?.canEdit
             ? () => router.push({ pathname: '/requests/edit/[id]', params: { id } })
@@ -183,26 +198,26 @@ export default function RequestDetailScreen() {
         cancelling={cancelling}
         // Mesaj gönderirken talep kapanmış çıktıysa sessizce yeniden okunur; mesaj alanı pasifleşir.
         onRequestChanged={() => setAttempt((n) => n + 1)}
-        outcomeActions={
-          <RequestOutcomeActions
-            canClose={outcome.canClose}
-            canReopen={outcome.canReopen}
-            busy={deciding}
-            onClose={() => void decide(() => closeRequest(id), 'Talep kapatılamadı')}
-            onReopen={(reason) =>
-              void decide(() => reopenRequest(id, reason), 'Talep yeniden açılamadı')
-            }
-          />
+        canClose={outcome.canClose}
+        canReopen={outcome.canReopen}
+        deciding={deciding}
+        onClose={() => void decide(() => closeRequest(id), 'Talebin kapandı.', 'Talep kapatılamadı')}
+        // hasClaimer: talepte üstlenen var mı (RequestDetail'in okuduğu atama verisinden; yüklenmediyse false).
+        onReopen={(reason, hasClaimer) =>
+          void decide(
+            () => reopenRequest(id, reason),
+            hasClaimer ? 'Talebin yeniden açıldı, sorumluya iletildi.' : 'Talebin yeniden açıldı.',
+            'Talep yeniden açılamadı',
+          )
         }
       />
-    </SafeAreaView>
+    </StackScene>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: RENK.zemin },
-  centered: { justifyContent: 'center', padding: 24 },
-  error: { gap: 12 },
-  errorTitle: { fontSize: 18, fontWeight: '700', color: RENK.metin, textAlign: 'center' },
-  errorText: { fontSize: 14, color: RENK.ikincil, textAlign: 'center' },
+  centered: { flex: 1, justifyContent: 'center', padding: 24 },
+  error: { gap: 12, alignItems: 'center' },
+  errorTitle: { fontFamily: FONT.bold, fontSize: 18, lineHeight: 24, color: RENK.metin, textAlign: 'center' },
+  errorText: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 22, color: RENK.ikincil, textAlign: 'center' },
 });
