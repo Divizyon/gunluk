@@ -30,6 +30,11 @@ export function reminderHourOf(row: { reminder_hour?: unknown } | null | undefin
   return isReminderHour(hour) ? hour : DEFAULT_REMINDER_HOUR;
 }
 
+/** Saati ekranda gösterilecek biçimde yazar: 18 → "18:00". */
+export function reminderHourLabel(hour: ReminderHour): string {
+  return `${hour}:00`;
+}
+
 export function reminderId(day: string): string {
   return `${REMINDER_ID_PREFIX}${day}`;
 }

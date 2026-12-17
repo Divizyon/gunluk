@@ -9,8 +9,9 @@ import {
   isReminderHour,
   planReminderDays,
   REMINDER_HOURS,
-  reminderId,
+  reminderHourLabel,
   reminderHourOf,
+  reminderId,
   reminderTime,
   todayReminderAt,
 } from './reminder-plan.ts';
@@ -193,4 +194,8 @@ test('08: saat tercih satırından okunur; satır yoksa ya da geçersizse 18', (
   assert.equal(reminderHourOf({ reminder_hour: null }), 18);
   assert.equal(reminderHourOf({ reminder_hour: 22 }), 18);
   assert.equal(reminderHourOf({ entry_reminders: true } as { reminder_hour?: unknown }), 18);
+});
+
+test('saat menüde 16:00–20:00 olarak yazılır', () => {
+  assert.deepEqual(REMINDER_HOURS.map(reminderHourLabel), ['16:00', '17:00', '18:00', '19:00', '20:00']);
 });
