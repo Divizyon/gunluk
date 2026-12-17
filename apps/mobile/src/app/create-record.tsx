@@ -6,6 +6,8 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import IzinYokEkrani from '../giris/IzinYokEkrani';
 import { RENK } from '../giris/tema';
 import { izinVarMi } from '../oturum/izin';
+import { cancelTodayReminder } from '../notifications/daily-reminder';
+import { useNotificationPrompt } from '../notifications/NotificationPromptProvider';
 import { fetchIsActive } from '../oturum/membership';
 import { useOturum } from '../oturum/OturumSaglayici';
 import RecordForm from '../records/RecordForm';
@@ -26,16 +28,8 @@ type PermissionState = 'checking' | 'allowed' | 'denied' | 'passive' | 'error';
 
 // Kaydet: kaydı yazar; başarıda "Kaydedildi" der ve Akış'a döner, yeni kayıt listenin en üstünde görünür (AC5).
 // Hatada form açık kalır, metin korunur (AC6).
+// 01 · GNL-7.2-T1: başarıda bildirim izni penceresi tetiklenir (gerekirse kökteki pencere açılır).
 // 41 · GNL-1.14-T2: etiketler kayıttan sonra yazılır; yazılamazsa kayıt yine başarılıdır, kullanıcı uyarılır.
-async function handleSave(record: Parameters<typeof saveEntry>[0], tags: string[]): Promise<SaveResult> {
-  const result = await saveEntry(record);
-  if (result.ok) {
-    const tagsResult = tags.length > 0 ? await saveEntryTags(record.id, tags) : { ok: true };
-    showToast(tagsResult.ok ? 'Kaydedildi' : TAGS_FAILED_MESSAGE, tagsResult.ok ? undefined : 5000);
-    router.dismissTo('/');
-  }
-  return result;
-}
 
 // Native başlık kapalı; sekme dışı ekran zemini ve cam üst çubuk (kapat solda). Kaydet, formun içinde sağ üsttedir.
 function Frame({ children }: { children: ReactNode }) {
@@ -56,6 +50,22 @@ export default function CreateRecordScreen() {
   const userId = kullanici?.id ?? null;
   const [state, setState] = useState<PermissionState>('checking');
   const [attempt, setAttempt] = useState(0);
+  const { requestNotificationPrompt } = useNotificationPrompt();
+
+  const handleSave = useCallback(
+    async (record: Parameters<typeof saveEntry>[0], tags: string[]): Promise<SaveResult> => {
+      const result = await saveEntry(record);
+      if (result.ok) {
+        const tagsResult = tags.length > 0 ? await saveEntryTags(record.id, tags) : { ok: true };
+        showToast(tagsResult.ok ? 'Kaydedildi' : TAGS_FAILED_MESSAGE, tagsResult.ok ? undefined : 5000);
+        router.dismissTo('/');
+        void cancelTodayReminder();
+        requestNotificationPrompt();
+      }
+      return result;
+    },
+    [requestNotificationPrompt],
+  );
 
   useEffect(() => {
     let cancelled = false;

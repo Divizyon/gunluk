@@ -1,6 +1,5 @@
 import { memo, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
-import { textPreview } from '@gunluk/shared';
 
 import type { FeedImages } from '../feed/feed-images';
 import { RENK } from '../giris/tema';
@@ -9,6 +8,7 @@ import { FONT } from '../theme/fonts';
 import type { RecordSummary } from './record-types';
 import EntryKindBadge from './EntryKindBadge';
 import OffProgramTag from './OffProgramTag';
+import RemovedNotice, { REMOVED_LABEL } from './RemovedNotice';
 import TagList from './TagList';
 import {
   OFF_PROGRAM_LABEL,
@@ -33,10 +33,12 @@ type Props = {
 const IMAGE_SIZE = 92;
 
 // Kayıt kartı (docs/tasarim/design-rules.md §7): beyaz, köşe 18, yumuşak gölge; üstte tür etiketi, metin (3 satır), altta saat.
+// Metin karakterle değil yalnız satırla kesilir (AC3: ilk 3 satır); 3. satır dolunca "…" çıkar.
 // 03 · GNL-4.1-T2 AC3 (12 Aralık revizesi): görsel varsa solda ilk görsel büyük; birden fazlaysa toplam sayısı yazar
 // (AC3: 3 görselli kayıtta "3"). Görselsiz kayıtta görsel alanı yer kaplamaz. Görsel okunamaz ya da açılamazsa
 // alan boş kalmaz, yerine yedek görsel ikonu çizilir.
 // 23 · GNL-1.2-T4 (AC4): program dışı günde "Program dışı gün" etiketi. 32 · GNL-1.12-T3 (AC4): düzenlenen kayıtta etiket.
+// 04 · GNL-8.2-T2: yayından kaldırılan kayıtta bilgi ve gerekçe kartın üstünde.
 function RecordCard({ record, onPress, images }: Props) {
   const tap = useTapGuard();
   const programDay = formatProgramDay(record.programDay);
@@ -45,7 +47,8 @@ function RecordCard({ record, onPress, images }: Props) {
   const date = formatRecordDate(record.recordDate);
   const time = formatTimeOfDay(record.createdAt);
   const imageCount = images?.count ?? 0;
-  const imageUri = images?.previewUris[0];
+  // Yalnız ilk görsel gösterilir; onun adresi alınamadıysa ikinci görsel yerine yedek ikon çizilir.
+  const imageUri = images?.coverUri ?? undefined;
   // Açılamayan adres hatırlanır; ekrana dönülünce yeni imzalı adres gelirse görsel yeniden denenir.
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const showImage = imageUri !== undefined && imageUri !== failedUri;
@@ -57,7 +60,7 @@ function RecordCard({ record, onPress, images }: Props) {
       onTouchMove={tap.onTouchMove}
       onPress={onPress ? tap.guard(() => onPress(record)) : undefined}
       accessibilityRole="button"
-      accessibilityLabel={`${date}, ${time}, ${kindLabel} kaydı${record.isOffProgram ? `, ${OFF_PROGRAM_LABEL}` : ''}${imageLabel}${record.tags.length > 0 ? `, Etiketler: ${record.tags.join(', ')}` : ''}${edited ? `, ${edited}` : ''}`}
+      accessibilityLabel={`${date}, ${time}, ${kindLabel} kaydı${record.isOffProgram ? `, ${OFF_PROGRAM_LABEL}` : ''}${imageLabel}${record.tags.length > 0 ? `, Etiketler: ${record.tags.join(', ')}` : ''}${edited ? `, ${edited}` : ''}${record.removalReason !== null ? `, ${REMOVED_LABEL}` : ''}`}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       {imageCount > 0 ? (
@@ -83,13 +86,14 @@ function RecordCard({ record, onPress, images }: Props) {
       ) : null}
 
       <View style={styles.content}>
+        {record.removalReason !== null ? <RemovedNotice reason={record.removalReason} /> : null}
         <View style={styles.tags}>
           <EntryKindBadge kind={record.kind} />
           {record.isOffProgram ? <OffProgramTag /> : null}
         </View>
 
         <Text style={styles.body} numberOfLines={3}>
-          {textPreview(record.body)}
+          {record.body.trim()}
         </Text>
 
         <TagList tags={record.tags} />
