@@ -32,7 +32,9 @@ export type IconName =
   | 'chevron-down'
   | 'camera'
   | 'globe'
-  | 'group';
+  | 'group'
+  | 'share'
+  | 'download';
 
 type IconProps = {
   name: IconName;
@@ -40,17 +42,19 @@ type IconProps = {
   size?: number;
   /** Tür etiketi ikonları kalın ve yuvarlak uçludur (tasarım: stroke 2.4, round). */
   bold?: boolean;
+  /** İçi dolu çizim (ör. öne çıkarılmış kayıttaki yıldız, 05 · GNL-9.2-T2). */
+  filled?: boolean;
 };
 
 /** Uygulama ikonları; çizgiler tasarım dosyasındaki (Demo Tasarımı) SVG yollarıyla aynıdır. */
-export default function Icon({ name, color, size = 20, bold = false }: IconProps) {
+export default function Icon({ name, color, size = 20, bold = false, filled = false }: IconProps) {
   const strokeWidth = bold || name === 'plus' ? 2.4 : 2;
   return (
     <Svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={filled ? color : 'none'}
       stroke={color}
       strokeWidth={strokeWidth}
       strokeLinecap={bold ? 'round' : undefined}
@@ -154,6 +158,8 @@ export default function Icon({ name, color, size = 20, bold = false }: IconProps
       ) : null}
       {name === 'heart' ? <Path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z" /> : null}
       {name === 'comment' ? <Path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-8l-5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5Z" /> : null}
+      {name === 'share' ? <Path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6" /> : null}
+      {name === 'download' ? <Path d="M12 4v11M8 11l4 4 4-4M5 20h14" /> : null}
       {name === 'filter' ? <Path d="M4 6h16M7 12h10M10 18h4" /> : null}
     </Svg>
   );
