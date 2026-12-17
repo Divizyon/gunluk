@@ -21,6 +21,8 @@ import StatusMessage from '../ui/StatusMessage';
 import { buildPeriods, dayCounterSentence, type Period } from './period-options';
 import { fetchPeriodSummary, fetchStartedSprints, todayIstanbul } from './period-summary-query';
 import { featuredBadge, splitFeatured } from '../featured/featured';
+import SharePreview from '../share/SharePreview';
+import { buildShareCard } from '../share/share-card';
 import { fetchFeatured } from '../featured/featured-api';
 
 /**
@@ -30,7 +32,7 @@ import { fetchFeatured } from '../featured/featured-api';
  * Karta dokununca kayıt detayı açılır. Dönemde kayıt yoksa bilgi mesajı ve sağ üstte "Günlük" düğmesi.
  * 05 · GNL-9.2-T2: dönemin öne çıkan kayıtları özet kartı ile tür gruplarının arasında "Öne çıkanlar" bölümünde;
  * gruplarda tekrar edilmez (kaldırınca normal gruba döner). Öne çıkanlar okunamazsa bölüm gösterilmez, özet açılır.
- * "Paylaş" düğmesi 06 · GNL-9.3-T1'de eklenecek.
+ * 06 · GNL-9.3-T1: kayıt varken sağ üstte "Paylaş"; dönem, sayılar ve öne çıkanlarla (yoksa türlere göre) paylaşım önizlemesi.
  */
 export default function PeriodSummaryScreen() {
   const [today] = useState(todayIstanbul);
@@ -65,6 +67,22 @@ export default function PeriodSummaryScreen() {
   const allRecords = useMemo(() => current?.groups.flatMap((group) => group.records) ?? [], [current]);
   const images = useRecordImages(allRecords.map((record) => record.id));
 
+  const [shareOpen, setShareOpen] = useState(false);
+  const shareData = useMemo(
+    () =>
+      current && period && sections
+        ? buildShareCard({
+            periodTitle: period.title,
+            entryCount: current.entryCount,
+            entryDays: current.entryDays,
+            programDays: current.programDays,
+            featuredBodies: sections.featured.map((record) => record.body),
+            groups: current.groups,
+          })
+        : null,
+    [current, period, sections],
+  );
+
   const options: GlassMenuOption<string>[] = (periods ?? []).map((item) => ({ value: item.key, label: item.label }));
   const openRecord = (record: RecordSummary) => router.push({ pathname: '/my-records/[id]', params: { id: record.id } });
 
@@ -81,6 +99,15 @@ export default function PeriodSummaryScreen() {
               accessibilityLabel="Günlük'e git"
               icon={<Icon name="calendar" color={RENK.turuncuUstu} size={18} />}
               onPress={() => router.navigate('/')}
+            />
+          ) : shareData !== null ? (
+            <GlassButton
+              testID="summary-share"
+              label="Paylaş"
+              height={44}
+              accessibilityLabel="Kazanım özetini paylaş"
+              icon={<Icon name="share" color={RENK.metin} size={18} />}
+              onPress={() => setShareOpen(true)}
             />
           ) : undefined
         }
@@ -165,6 +192,7 @@ export default function PeriodSummaryScreen() {
           )}
         </ScrollView>
       )}
+      <SharePreview visible={shareOpen} data={shareData} onClose={() => setShareOpen(false)} />
     </StackScene>
   );
 }
