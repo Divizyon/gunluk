@@ -125,7 +125,7 @@ export default function PeriodSummaryScreen() {
                     </View>
                   </View>
                   {group.records.map((record) => (
-                    <RecordCard key={record.id} record={record} images={images.get(record.id)} onPress={openRecord} />
+                    <RecordCard key={record.id} record={record} images={images.get(record.id)} onPress={openRecord} showDate />
                   ))}
                 </View>
               ))}
