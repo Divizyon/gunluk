@@ -5,10 +5,16 @@ import { test } from 'node:test';
 
 import {
   countFeaturedInRange,
+  countFeaturedInSprint,
+  FEATURED_LIMIT_DETAIL,
   FEATURED_LIMIT_MESSAGE,
+  featureCardSubtitle,
+  featuredBadge,
   featureOutcomeMessage,
   featureOutcomeOf,
+  isSprintFull,
   splitFeatured,
+  summaryLinkSubtitle,
 } from './featured.ts';
 
 const r = (id: string) => ({ id });
@@ -60,14 +66,38 @@ test('hata kodları: sınır, zaten öne çıkmış, yetki, tablo yok, diğer', 
   assert.equal(featureOutcomeMessage('done'), null);
 });
 
+const ROWS = [
+  { entryId: '1', entryDate: '2026-12-07', sprintId: 3, removed: false },
+  { entryId: '2', entryDate: '2026-12-18', sprintId: 3, removed: false },
+  { entryId: '3', entryDate: '2026-12-10', sprintId: 3, removed: true },
+  { entryId: '4', entryDate: '2026-12-04', sprintId: 2, removed: false },
+  { entryId: '5', entryDate: null, sprintId: null, removed: false },
+];
+
 test('Profil kartı: dönemdeki yayında olan öne çıkanlar sayılır', () => {
-  const rows = [
-    { entryId: '1', entryDate: '2026-12-07', removed: false },
-    { entryId: '2', entryDate: '2026-12-18', removed: false },
-    { entryId: '3', entryDate: '2026-12-10', removed: true },
-    { entryId: '4', entryDate: '2026-12-04', removed: false },
-    { entryId: '5', entryDate: null, removed: false },
-  ];
-  assert.equal(countFeaturedInRange(rows, '2026-12-07', '2026-12-18'), 2);
-  assert.equal(countFeaturedInRange(rows, null, null), 3);
+  assert.equal(countFeaturedInRange(ROWS, '2026-12-07', '2026-12-18'), 2);
+  assert.equal(countFeaturedInRange(ROWS, null, null), 3);
+  assert.equal(summaryLinkSubtitle('Sprint 3', 14, 5), 'Sprint 3 · 14 kayıt, 5 öne çıkan');
+  assert.equal(summaryLinkSubtitle('Sprint 3', 14, 0), 'Sprint 3 · 14 kayıt');
 });
+
+test('Kayıt detayı: sprintteki sayı ve kartın alt satırı (tasarım metinleri)', () => {
+  assert.equal(countFeaturedInSprint(ROWS, 3), 2);
+  assert.equal(countFeaturedInSprint(ROWS, null), 1);
+  assert.equal(featureCardSubtitle(false, 3, 4), 'Kazanım özetinde en üstte görünür · Bu sprintte 4 / 5');
+  assert.equal(featureCardSubtitle(true, 3, 5), 'Kazanım özetinde en üstte görünüyor · Bu sprintte 5 / 5');
+  assert.equal(featureCardSubtitle(false, null, 1), 'Kazanım özetinde en üstte görünür');
+});
+
+test('Sprint doluysa istek atılmadan sınır penceresi açılır; kaldırmaya engel yok', () => {
+  assert.equal(isSprintFull(false, 5), true);
+  assert.equal(isSprintFull(false, 4), false);
+  assert.equal(isSprintFull(true, 5), false);
+  assert.equal(FEATURED_LIMIT_DETAIL, 'Bir sprintte en çok 5 kayıt öne çıkarabilirsin. Yenisini öne çıkarmak için önce birini kaldır.');
+});
+
+test('Öne çıkanlar rozeti: sprintte "5 / 5", programın tamamında sayı', () => {
+  assert.equal(featuredBadge(5, true), '5 / 5');
+  assert.equal(featuredBadge(7, false), '7');
+});
+

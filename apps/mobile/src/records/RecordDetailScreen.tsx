@@ -15,7 +15,7 @@ import { FONT } from '../theme/fonts';
 import GlassButton from '../ui/glass/GlassButton';
 import Text from '../ui/AppText';
 import RecordImageViewer from './RecordImageViewer';
-import FeatureToggle from '../featured/FeatureToggle';
+import FeatureCard from '../featured/FeatureCard';
 
 type Props = {
   recordId: string;
@@ -40,7 +40,7 @@ type State =
 // Düzenlemeden (31 · GNL-1.12-T2) dönünce kayıt sessizce yeniden okunur (yükleniyor göstergesi çıkmaz).
 // 07 · GNL-5.3-T2: metin ve görsellerin altında tepki çubuğu (akıştaki kartla aynı bileşen).
 // 10 · GNL-5.4-T1: detayda tepki sayısına dokununca tepki bırakanlar listesi açılır.
-// 05 · GNL-9.2-T2: kendi yayındaki kaydında metin ve görsellerin altında "Öne çıkar / Öne çıkarmayı kaldır".
+// 05 · GNL-9.2-T2: kendi yayındaki kaydında metin ve görsellerin altında "Öne çıkar" kartı (tasarım GNL-9/10-T0).
 // Diğer story'ler bu ekrana ekleme yapar: sil.
 export default function RecordDetailScreen({ recordId, onLoaded, canFeature = false }: Props) {
   const [state, setState] = useState<State>({ status: 'loading' });
@@ -158,7 +158,7 @@ export default function RecordDetailScreen({ recordId, onLoaded, canFeature = fa
       ) : null}
       <RecordImageViewer images={record.images} openIndex={openIndex} onClose={() => setOpenIndex(null)} />
 
-      {canFeature && record.removalReason === null ? <FeatureToggle entryId={record.id} /> : null}
+      {canFeature && record.removalReason === null ? <FeatureCard entryId={record.id} sprintId={record.sprintId} /> : null}
 
       <ReactionBar entryId={record.id} viewerId={record.viewerId} initial={record.reactions} showReactors />
 

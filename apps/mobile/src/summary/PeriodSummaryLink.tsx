@@ -11,7 +11,7 @@ import { CARD_SHADOW } from '../ui/card-shadow';
 import Icon from '../ui/Icon';
 import { buildPeriods } from './period-options';
 import { fetchStartedSprints, rangeParams, todayIstanbul } from './period-summary-query';
-import { countFeaturedInRange } from '../featured/featured';
+import { countFeaturedInRange, summaryLinkSubtitle } from '../featured/featured';
 import { fetchFeatured } from '../featured/featured-api';
 
 type LinkInfo = { periodName: string; entryCount: number; featuredCount: number };
@@ -35,16 +35,12 @@ async function fetchLinkInfo(): Promise<LinkInfo> {
 
 /**
  * 03 · GNL-9.1-T2: Profil'deki "Kazanım özeti" kartı (tasarım GNL-9/10-T0). Dokununca Kazanım özeti açılır.
- * Alt satır okunamazsa kart yine görünür, yalnız başlıkla (hata kaydedilir). Öne çıkan varsa "· N öne çıkan" (05 · GNL-9.2-T2).
+ * Alt satır okunamazsa kart yine görünür, yalnız başlıkla (hata kaydedilir). Öne çıkan varsa ", N öne çıkan" (05 · GNL-9.2-T2, tasarım: "Sprint 3 · 14 kayıt, 5 öne çıkan").
  */
 export default function PeriodSummaryLink() {
   const { data, reload } = useAsyncData(fetchLinkInfo);
   useReloadOnFocus(reload);
-  const subtitle = data
-    ? [`${data.periodName}`, `${data.entryCount} kayıt`, data.featuredCount > 0 ? `${data.featuredCount} öne çıkan` : null]
-        .filter((part): part is string => part !== null)
-        .join(' · ')
-    : null;
+  const subtitle = data ? summaryLinkSubtitle(data.periodName, data.entryCount, data.featuredCount) : null;
 
   return (
     <Pressable

@@ -20,7 +20,7 @@ import StackScene from '../ui/StackScene';
 import StatusMessage from '../ui/StatusMessage';
 import { buildPeriods, dayCounterSentence, type Period } from './period-options';
 import { fetchPeriodSummary, fetchStartedSprints, todayIstanbul } from './period-summary-query';
-import { splitFeatured } from '../featured/featured';
+import { featuredBadge, splitFeatured } from '../featured/featured';
 import { fetchFeatured } from '../featured/featured-api';
 
 /**
@@ -137,14 +137,14 @@ export default function PeriodSummaryScreen() {
               {sections && sections.featured.length > 0 ? (
                 <View style={styles.group} testID="summary-featured">
                   <View style={styles.groupHeader} accessible accessibilityRole="header" accessibilityLabel={`Öne çıkanlar, ${sections.featured.length} kayıt`}>
-                    <Icon name="star" color={RENK.gunlukVurgu} size={18} filled />
+                    <Icon name="star" color={RENK.gunlukVurgu} size={18} />
                     <Text style={styles.groupTitle}>Öne çıkanlar</Text>
                     <View style={styles.countBadge}>
-                      <Text style={styles.countText}>{sections.featured.length}</Text>
+                      <Text style={styles.countText}>{featuredBadge(sections.featured.length, period.key.startsWith('sprint:'))}</Text>
                     </View>
                   </View>
                   {sections.featured.map((record) => (
-                    <RecordCard key={record.id} record={record} images={images.get(record.id)} onPress={openRecord} showDate />
+                    <RecordCard key={record.id} record={record} images={images.get(record.id)} onPress={openRecord} showDate featured />
                   ))}
                 </View>
               ) : null}

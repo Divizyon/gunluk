@@ -2,8 +2,16 @@
 // Veri tarafı divizyon-veri #265: gunluk.featured_entries (satır varsa kayıt öne çıkarılmıştır; yalnız sahibi okur ve
 // yazar; kaydın sprinti başına en çok 5, 6.'sı 23514). docs/gunluk/one-cikarma.md.
 
-/** Sınır aşılınca gösterilen uyarı (GNL-9.2 AC3, task metni). */
-export const FEATURED_LIMIT_MESSAGE = 'Bir sprintte en çok 5 kayıt öne çıkarabilirsin.';
+/**
+ * Sprint başına en çok öne çıkan kayıt. Asıl sınır veritabanında (gunluk.settings.featured_entries_per_sprint_max);
+ * bu sayı yalnız ekrandaki "N / 5" ve uyarı metni için. Ayar değişirse bu da değişmeli.
+ */
+export const FEATURED_LIMIT = 5;
+
+/** Sınır uyarısı (GNL-9.2 AC3; tasarım GNL-9/10-T0 · "Öne çıkarma sınırı" penceresi). */
+export const FEATURED_LIMIT_TITLE = 'Öne çıkarma sınırı';
+export const FEATURED_LIMIT_MESSAGE = `Bir sprintte en çok ${FEATURED_LIMIT} kayıt öne çıkarabilirsin.`;
+export const FEATURED_LIMIT_DETAIL = `${FEATURED_LIMIT_MESSAGE} Yenisini öne çıkarmak için önce birini kaldır.`;
 
 /**
  * Öne çıkan kayıt, Kazanım özetinde kendi türünün grubunda da gösterilsin mi?
@@ -71,7 +79,7 @@ export function splitFeatured<G extends Grouped>(
   return { featured, groups: rest };
 }
 
-export type FeaturedRow = { entryId: string; entryDate: string | null; removed: boolean };
+export type FeaturedRow = { entryId: string; entryDate: string | null; sprintId: number | null; removed: boolean };
 
 /** Dönemdeki (iki uç dahil; null sınırsız) yayında olan öne çıkan kayıt sayısı: Profil kartındaki "N öne çıkan". */
 export function countFeaturedInRange(rows: readonly FeaturedRow[], from: string | null, to: string | null): number {
@@ -79,3 +87,37 @@ export function countFeaturedInRange(rows: readonly FeaturedRow[], from: string 
     (row) => !row.removed && row.entryDate !== null && (from === null || row.entryDate >= from) && (to === null || row.entryDate <= to),
   ).length;
 }
+
+/**
+ * Kaydın sprintinde yayında olan öne çıkan kayıt sayısı (veritabanındaki sınır sayımıyla aynı: sprinti boş kayıtlar
+ * kendi aralarında bir grup).
+ */
+export function countFeaturedInSprint(rows: readonly FeaturedRow[], sprintId: number | null): number {
+  return rows.filter((row) => !row.removed && row.sprintId === sprintId).length;
+}
+
+/**
+ * Kayıt detayındaki kartın alt satırı (tasarım): "Kazanım özetinde en üstte görünür · Bu sprintte 4 / 5".
+ * Öne çıkarılmışsa "görünüyor". Kaydın sprinti yoksa sayı kısmı yazılmaz.
+ */
+export function featureCardSubtitle(featured: boolean, sprintId: number | null, sprintCount: number): string {
+  const first = featured ? 'Kazanım özetinde en üstte görünüyor' : 'Kazanım özetinde en üstte görünür';
+  return sprintId === null ? first : `${first} · Bu sprintte ${sprintCount} / ${FEATURED_LIMIT}`;
+}
+
+/** Öne çıkarmadan önce: sprint doluysa istek atmadan uyarı gösterilir (veritabanı yine son sözü söyler). */
+export function isSprintFull(featured: boolean, sprintCount: number): boolean {
+  return !featured && sprintCount >= FEATURED_LIMIT;
+}
+
+/** Kazanım özetindeki "Öne çıkanlar" rozeti: sprint döneminde "5 / 5", programın tamamında yalnız sayı. */
+export function featuredBadge(count: number, isSprintPeriod: boolean): string {
+  return isSprintPeriod ? `${count} / ${FEATURED_LIMIT}` : String(count);
+}
+
+/** Profil kartının alt satırı (tasarım): "Sprint 3 · 14 kayıt, 5 öne çıkan"; öne çıkan yoksa "Sprint 3 · 14 kayıt". */
+export function summaryLinkSubtitle(periodName: string, entryCount: number, featuredCount: number): string {
+  const base = `${periodName} · ${entryCount} kayıt`;
+  return featuredCount > 0 ? `${base}, ${featuredCount} öne çıkan` : base;
+}
+
