@@ -18,15 +18,16 @@ import ScreenTopBar from '../ui/ScreenTopBar';
 import StackScene from '../ui/StackScene';
 import StatusMessage from '../ui/StatusMessage';
 import type { RecordKind } from '../records/record-types';
-import { buildStatsPeriods, fetchStats, type Stats } from './stats-query';
+import { buildStatsPeriods, fetchStats, fetchWeeklyStats, type Stats } from './stats-query';
 import type { KindRow } from './stats-periods';
+import { compareLastWeeks, diffText, shortWeekLabel, type Week } from './weekly';
 
 /**
  * 02 · GNL-10.1-T2 · İSTATİSTİKLERİM (tasarım: GNL-9/10-T0, Şamil). Profil'deki Kayıt ve Program günü sayılarından açılır.
  * Üstte dönem seçici (varsayılan bu hafta; bu sprint, geçmiş sprintler, programın tamamı). Altında iki sayı kartı
  * (Kayıt, X / Y Program günü), türlere göre çubuklar (her satırda sayı ve oran yazılı; renk tek başına bilgi taşımaz)
  * ve en çok kullanılan 5 etiket (etiket yoksa bölüm gizlenir). Dönemde kayıt yoksa bilgi mesajı ve "Günlük" düğmesi.
- * "Son 4 hafta" grafiği 04 · GNL-10.2-T2'de eklenecek.
+ * En altta "Son 4 hafta" grafiği ve "Geçen haftaya göre" cümlesi (04 · GNL-10.2-T2); dönem seçiciden bağımsızdır.
  */
 export default function StatsScreen() {
   const [today] = useState(todayIstanbul);
@@ -38,6 +39,13 @@ export default function StatsScreen() {
   const load = useCallback(async () => (period ? { key: period.key, stats: await fetchStats(period) } : null), [period]);
   const stats = useAsyncData(load);
   useReloadOnFocus(stats.reload);
+  // 04 · GNL-10.2-T2: son 4 hafta dönemden bağımsız; okunamazsa kart gösterilmez, ekranın geri kalanı çalışır.
+  const weekly = useAsyncData(fetchWeeklyStats);
+  useReloadOnFocus(weekly.reload);
+  const refreshAll = () => {
+    stats.refresh();
+    weekly.reload();
+  };
   const current: Stats | null = stats.data && period && stats.data.key === period.key ? stats.data.stats : null;
   const empty = current !== null && current.entryCount === 0;
 
@@ -78,7 +86,7 @@ export default function StatsScreen() {
         <ScrollView
           contentContainerStyle={styles.content}
           refreshControl={
-            <RefreshControl refreshing={stats.refreshing} onRefresh={stats.refresh} tintColor={RENK.metin} colors={[RENK.metin]} />
+            <RefreshControl refreshing={stats.refreshing} onRefresh={refreshAll} tintColor={RENK.metin} colors={[RENK.metin]} />
           }
         >
           <GlassMenu
@@ -149,6 +157,8 @@ export default function StatsScreen() {
                   ))}
                 </View>
               ) : null}
+
+              {weekly.data && weekly.data.length > 0 ? <WeeklyCard weeks={weekly.data} /> : null}
             </>
           )}
         </ScrollView>
@@ -191,6 +201,71 @@ function KindBar({ row }: { row: KindRow<RecordKind> }) {
   );
 }
 
+/** 04 · GNL-10.2-T2: son 4 program haftası çubukları (son hafta vurgulu) ve geçen haftayla karşılaştırma. */
+function WeeklyCard({ weeks }: { weeks: Week[] }) {
+  const max = Math.max(1, ...weeks.map((week) => week.entryCount));
+  const comparison = compareLastWeeks(weeks);
+  return (
+    <View testID="stats-weekly" style={[styles.card, styles.section]}>
+      <Text style={styles.sectionTitle} accessibilityRole="header">
+        Son 4 hafta
+      </Text>
+      <View style={styles.weekBars}>
+        {weeks.map((week, index) => {
+          const label = shortWeekLabel(week.weekStart, week.weekEnd);
+          const isLast = index === weeks.length - 1;
+          return (
+            <View
+              key={week.weekStart}
+              style={styles.weekColumn}
+              accessible
+              accessibilityLabel={`${label}, ${week.entryCount} kayıt`}
+            >
+              <Text style={styles.weekCount}>{week.entryCount}</Text>
+              <View
+                style={[
+                  styles.weekBar,
+                  { height: Math.max(4, Math.round((week.entryCount / max) * WEEK_BAR_MAX)) },
+                  isLast ? styles.weekBarCurrent : null,
+                ]}
+              />
+              <Text style={[styles.weekLabel, isLast && styles.weekLabelCurrent]} numberOfLines={1}>
+                {label}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+      {comparison.kind === 'first' ? (
+        <View testID="stats-weekly-first" style={styles.compareBox}>
+          <Text style={styles.compareInfo}>Programın ilk haftasındasın. Karşılaştırma için önceki hafta gerekiyor.</Text>
+        </View>
+      ) : (
+        <View
+          testID="stats-weekly-compare"
+          style={styles.compareBox}
+          accessible
+          accessibilityLabel={`Geçen haftaya göre ${diffText(comparison.diff)}`}
+        >
+          <View style={[styles.arrow, comparison.diff > 0 ? styles.arrowUp : comparison.diff < 0 ? styles.arrowDown : styles.arrowSame]}>
+            <Text style={[styles.arrowText, comparison.diff > 0 ? styles.up : comparison.diff < 0 ? styles.down : styles.same]}>
+              {comparison.diff > 0 ? '↑' : comparison.diff < 0 ? '↓' : '='}
+            </Text>
+          </View>
+          <Text style={styles.compareText}>
+            Geçen haftaya göre{' '}
+            <Text style={comparison.diff > 0 ? styles.up : comparison.diff < 0 ? styles.down : styles.same}>
+              {diffText(comparison.diff)}
+            </Text>
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const WEEK_BAR_MAX = 96;
+
 // Ölçüler tasarımdan (GNL-9/10-T0) ve Kazanım özetinden: 16 px kenar, kartlar köşe 18.
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 40, gap: 14 },
@@ -214,6 +289,24 @@ const styles = StyleSheet.create({
   rankText: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 16, color: RENK.ikincil },
   tagName: { flex: 1, fontFamily: FONT.medium, fontSize: 17, lineHeight: 22, color: RENK.metin },
   tagCount: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 19, color: RENK.ikincil },
+  weekBars: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingTop: 8 },
+  weekColumn: { flex: 1, alignItems: 'center', gap: 6 },
+  weekCount: { fontFamily: FONT.semibold, fontSize: 15, lineHeight: 20, color: RENK.metin },
+  weekBar: { width: '70%', borderRadius: 8, backgroundColor: '#B9BFCC' },
+  weekBarCurrent: { backgroundColor: RENK.turuncuKoyu },
+  weekLabel: { fontFamily: FONT.regular, fontSize: 12, lineHeight: 16, color: RENK.ikincil },
+  weekLabelCurrent: { fontFamily: FONT.semibold, color: RENK.metin },
+  compareBox: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, padding: 12, backgroundColor: RENK.zemin, ...CARD_SHADOW },
+  compareInfo: { flex: 1, fontFamily: FONT.regular, fontSize: 15, lineHeight: 21, color: RENK.metin },
+  compareText: { flex: 1, fontFamily: FONT.semibold, fontSize: 16, lineHeight: 22, color: RENK.metin },
+  arrow: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  arrowUp: { backgroundColor: '#E3F4EA' },
+  arrowDown: { backgroundColor: RENK.hataZemin },
+  arrowSame: { backgroundColor: RENK.bgMuted },
+  arrowText: { fontFamily: FONT.bold, fontSize: 16, lineHeight: 20 },
+  up: { color: '#1E7A46' },
+  down: { color: RENK.hata },
+  same: { color: RENK.ikincil },
   emptyCard: { backgroundColor: '#FFF8EC', gap: 8 },
   emptyTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   emptyTitle: { flex: 1, fontFamily: FONT.bold, fontSize: 16, lineHeight: 22, color: RENK.metin },

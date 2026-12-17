@@ -3,6 +3,7 @@
 //   gunluk.my_stats(p_from, p_to): kayıt sayısı, kayıt bırakılan gün / program günü (ortak sayaç)
 //   gunluk.my_period_summary(p_from, p_to): türe göre kayıt sayısı (Kazanım özetiyle aynı)
 //   gunluk.my_top_tags(p_from, p_to): en çok kullanılan 5 etiket
+//   gunluk.my_weekly_stats(): son 4 program haftası (04 · GNL-10.2-T2)
 // Hepsi yalnız oturumdaki kişinin verisi; yayından kaldırılan kayıt sayılmaz.
 
 import { supabase } from '../lib/supabase';
@@ -10,6 +11,7 @@ import { RECORD_KINDS, type RecordKind } from '../records/record-types';
 import { buildPeriods, formatDateRange, type Period, type Sprint } from '../summary/period-options';
 import { rangeParams } from '../summary/period-summary-query';
 import { buildKindRows, weekRange, withWeekPeriod, type KindRow } from './stats-periods';
+import type { Week } from './weekly';
 
 /** Dönem seçenekleri: "Bu hafta" (varsayılan), bu sprint, geçmiş sprintler, programın tamamı. */
 export function buildStatsPeriods(sprints: readonly Sprint[], today: string): Period[] {
@@ -53,4 +55,20 @@ export async function fetchStats(period: Period): Promise<Stats> {
     kinds: buildKindRows(RECORD_KINDS, counts),
     tags: ((tags.data ?? []) as TagRow[]).map((tag) => ({ id: tag.tag_id, name: tag.name, count: tag.entry_count })),
   };
+}
+
+type WeekRow = { week_start: string; week_end: string; entry_count: number };
+
+/**
+ * 04 · GNL-10.2-T2: son 4 program haftası, eskiden yeniye (gunluk.my_weekly_stats, GNL-10.2-T1). Dönem seçiciden
+ * bağımsızdır: hep bugüne göre son 4 hafta.
+ */
+export async function fetchWeeklyStats(): Promise<Week[]> {
+  const { data, error } = await supabase.schema('gunluk').rpc('my_weekly_stats');
+  if (error) throw error;
+  return ((data ?? []) as WeekRow[]).map((row) => ({
+    weekStart: row.week_start,
+    weekEnd: row.week_end,
+    entryCount: row.entry_count,
+  }));
 }
