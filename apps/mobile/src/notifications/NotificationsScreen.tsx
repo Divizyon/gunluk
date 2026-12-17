@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
@@ -17,7 +17,7 @@ import { showToast } from '../ui/toast';
 import { syncDailyReminders } from './daily-reminder';
 import { fetchNotificationPreferences, savePreference } from './notification-preferences';
 import type { PreferenceKey } from './preference-rules';
-import { PUSH_SUPPORTED, readPermission } from './push-registration';
+import { PUSH_SUPPORTED, readPermission, registerDeviceIfGranted } from './push-registration';
 
 const ROWS: { key: PreferenceKey; label: string; hint: string; testID: string }[] = [
   {
@@ -67,15 +67,31 @@ export default function NotificationsScreen() {
   const { data, failed, reload } = useAsyncData(useCallback(() => fetchNotificationPreferences(), []));
   // Bu oturumda başarıyla kaydedilen değerler; sunucudan okunanın üstüne biner.
   const [saved, setSaved] = useState<Partial<Record<PreferenceKey, boolean>>>({});
-  const [saving, setSaving] = useState<PreferenceKey | null>(null);
+  // Kaydedilmekte olan anahtarlar: yavaş ağda bir anahtar beklerken öbürüne dokunulabilir; aynı anahtara iki kez dokunulamaz.
+  const [saving, setSaving] = useState<ReadonlySet<PreferenceKey>>(new Set());
   const granted = usePermissionGranted();
 
+  // İzin ayarlardan sonradan açılınca cihaz hemen bildirim için kaydedilir ve hatırlatmalar kurulur; uygulamanın
+  // yeniden başlamasını ya da 5 dakikalık eşitlemeyi beklemez.
+  const previousGranted = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (previousGranted.current === false && granted === true) {
+      void registerDeviceIfGranted();
+      if (userId !== null) void syncDailyReminders(userId);
+    }
+    previousGranted.current = granted;
+  }, [granted, userId]);
+
   async function toggle(key: PreferenceKey, current: boolean) {
-    if (saving !== null) return;
+    if (saving.has(key)) return;
     const next = !current;
-    setSaving(key);
+    setSaving((previous) => new Set(previous).add(key));
     const result = await savePreference(key, next);
-    setSaving(null);
+    setSaving((previous) => {
+      const rest = new Set(previous);
+      rest.delete(key);
+      return rest;
+    });
     if (!result.ok) {
       // Anahtar değişmez: değer yalnız kayıt başarılıysa güncellenir.
       showToast(result.failure === 'offline' ? 'Bağlantı gelince tekrar dene.' : 'Tercihin kaydedilemedi. Tekrar dene.');
@@ -140,7 +156,7 @@ export default function NotificationsScreen() {
                   accessibilityRole="switch"
                   accessibilityLabel={row.label}
                   accessibilityHint={row.hint}
-                  accessibilityState={{ checked: value, busy: saving === row.key }}
+                  accessibilityState={{ checked: value, busy: saving.has(row.key) }}
                   style={[styles.row, index > 0 && styles.rowDivider]}
                 >
                   <View style={styles.rowText}>
