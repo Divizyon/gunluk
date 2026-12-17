@@ -69,6 +69,7 @@ function usePermissionGranted(): boolean | null {
  * kaydedilir, Kaydet düğmesi yoktur. Bağlantı yoksa anahtar değişmez ve "Bağlantı gelince tekrar dene." çıkar.
  * Telefon izni kapalıysa üstte uyarı kutusu ve "Telefon ayarlarını aç" düğmesi görünür.
  * 08 · GNL-7.6-T1: Kayıt hatırlatması açıkken altında "Saat" satırı görünür; saat cam menüden seçilir (16:00–20:00).
+ * Saat kolonu veritabanında henüz yoksa Saat satırı gizlenir, iki anahtar çalışmaya devam eder.
  */
 export default function NotificationsScreen() {
   const { kullanici } = useOturum();
@@ -175,6 +176,7 @@ export default function NotificationsScreen() {
           <View style={styles.card}>
             {ROWS.map((row, index) => {
               const value = saved[row.key] ?? data[row.key];
+              const hour = savedHour ?? data.reminderHour;
               return (
                 <Fragment key={row.key}>
                   <Pressable
@@ -199,7 +201,7 @@ export default function NotificationsScreen() {
                       importantForAccessibility="no-hide-descendants"
                     />
                   </Pressable>
-                  {row.key === 'entryReminders' && value ? (
+                  {row.key === 'entryReminders' && value && hour !== null ? (
                     <View testID="notifications-reminder-hour-row" style={[styles.row, styles.rowDivider]}>
                       <View style={styles.rowText}>
                         <Text style={styles.rowTitle}>Saat</Text>
@@ -209,10 +211,10 @@ export default function NotificationsScreen() {
                         <GlassMenu
                           variant="field"
                           options={HOUR_OPTIONS}
-                          value={savedHour ?? data.reminderHour}
+                          value={hour}
                           onChange={(hour) => void changeHour(hour)}
                           disabled={savingHour}
-                          accessibilityLabel={`Hatırlatma saati, ${reminderHourLabel(savedHour ?? data.reminderHour)}`}
+                          accessibilityLabel={`Hatırlatma saati, ${reminderHourLabel(hour)}`}
                           testID="notifications-reminder-hour"
                           menuTestID="notifications-reminder-hour-menu"
                         />

@@ -3,19 +3,25 @@
 import { supabase } from '../lib/supabase';
 import { classifySaveFailure, type SaveFailure } from '../records/record-rules';
 import { preferencesFromRow, type NotificationPreferences, type PreferenceKey } from './preference-rules';
-import { reminderHourOf, type ReminderHour } from './reminder-plan';
+import { isMissingColumnError, reminderHourOf, type ReminderHour } from './reminder-plan';
 
-/** Ekranın gösterdiği tercihler: iki anahtar ve hatırlatma saati (08 · GNL-7.6-T1, varsayılan 18). */
-export type NotificationSettings = NotificationPreferences & { reminderHour: ReminderHour };
+/**
+ * Ekranın gösterdiği tercihler: iki anahtar ve hatırlatma saati (08 · GNL-7.6-T1, varsayılan 18).
+ * `reminderHour` null: saat kolonu veritabanında henüz yok; ekran Saat satırını göstermez.
+ */
+export type NotificationSettings = NotificationPreferences & { reminderHour: ReminderHour | null };
 
 export async function fetchNotificationPreferences(): Promise<NotificationSettings> {
-  const { data, error } = await supabase
-    .schema('gunluk')
-    .from('notification_preferences')
-    .select('entry_reminders, request_notifications, reminder_hour')
-    .maybeSingle();
-  if (error) throw error;
-  return { ...preferencesFromRow(data), reminderHour: reminderHourOf(data) };
+  const preferences = supabase.schema('gunluk').from('notification_preferences');
+  const withHour = await preferences.select('entry_reminders, request_notifications, reminder_hour').maybeSingle();
+  if (isMissingColumnError(withHour.error)) {
+    // Saat kolonu henüz uygulanmadıysa iki anahtar yine de çalışır.
+    const { data, error } = await preferences.select('entry_reminders, request_notifications').maybeSingle();
+    if (error) throw error;
+    return { ...preferencesFromRow(data), reminderHour: null };
+  }
+  if (withHour.error) throw withHour.error;
+  return { ...preferencesFromRow(withHour.data), reminderHour: reminderHourOf(withHour.data) };
 }
 
 export type SavePreferenceResult = { ok: true } | { ok: false; failure: SaveFailure };

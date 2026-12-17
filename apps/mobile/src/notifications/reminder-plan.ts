@@ -30,6 +30,14 @@ export function reminderHourOf(row: { reminder_hour?: unknown } | null | undefin
   return isReminderHour(hour) ? hour : DEFAULT_REMINDER_HOUR;
 }
 
+// Saat kolonu (divizyon-veri #288) veritabanına henüz uygulanmadıysa Postgres 42703, PostgREST PGRST204 döner.
+const MISSING_COLUMN_CODES: ReadonlySet<string> = new Set(['42703', 'PGRST204']);
+
+/** Hata, okunan kolonun veritabanında olmadığını mı söylüyor? */
+export function isMissingColumnError(error: { code?: string } | null | undefined): boolean {
+  return typeof error?.code === 'string' && MISSING_COLUMN_CODES.has(error.code);
+}
+
 /** Saati ekranda gösterilecek biçimde yazar: 18 → "18:00". */
 export function reminderHourLabel(hour: ReminderHour): string {
   return `${hour}:00`;

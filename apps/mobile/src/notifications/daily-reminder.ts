@@ -11,6 +11,7 @@ import { ensureNotificationChannel, PUSH_SUPPORTED, readPermission } from './pus
 import {
   DEFAULT_REMINDER_HOUR,
   entryRemindersEnabled,
+  isMissingColumnError,
   planReminderDays,
   REMINDER_HORIZON_DAYS,
   REMINDER_ID_PREFIX,
@@ -64,9 +65,6 @@ async function fetchIsActive(userId: string): Promise<boolean> {
   return data?.is_active !== false;
 }
 
-// Saat kolonu dev'e henüz uygulanmadıysa PostgREST'in "kolon yok" kodları.
-const MISSING_COLUMN_CODES = new Set(['42703', 'PGRST204']);
-
 // GNL-7.5-T1, GNL-7.6-T1: kayıt hatırlatması açık mı ve hangi saatte. Tercih hesaba bağlıdır
 // (gunluk.notification_preferences); satır yoksa açık ve saat 18 sayılır.
 async function fetchReminderPreferences(userId: string): Promise<{ enabled: boolean; hour: ReminderHour }> {
@@ -75,7 +73,7 @@ async function fetchReminderPreferences(userId: string): Promise<{ enabled: bool
     .select('entry_reminders, reminder_hour')
     .eq('user_id', userId)
     .maybeSingle();
-  if (withHour.error?.code && MISSING_COLUMN_CODES.has(withHour.error.code)) {
+  if (isMissingColumnError(withHour.error)) {
     const { data, error } = await preferences.select('entry_reminders').eq('user_id', userId).maybeSingle();
     return { enabled: entryRemindersEnabled(data, error), hour: DEFAULT_REMINDER_HOUR };
   }

@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import {
   DEFAULT_REMINDER_HOUR,
   entryRemindersEnabled,
+  isMissingColumnError,
   isReminderHour,
   planReminderDays,
   REMINDER_HOURS,
@@ -198,4 +199,11 @@ test('08: saat tercih satırından okunur; satır yoksa ya da geçersizse 18', (
 
 test('saat menüde 16:00–20:00 olarak yazılır', () => {
   assert.deepEqual(REMINDER_HOURS.map(reminderHourLabel), ['16:00', '17:00', '18:00', '19:00', '20:00']);
+});
+
+test('kolon yok hatası tanınır, başka hatalar tanınmaz', () => {
+  assert.equal(isMissingColumnError({ code: '42703' }), true);
+  assert.equal(isMissingColumnError({ code: 'PGRST204' }), true);
+  assert.equal(isMissingColumnError({ code: 'PGRST205' }), false);
+  assert.equal(isMissingColumnError(null), false);
 });
