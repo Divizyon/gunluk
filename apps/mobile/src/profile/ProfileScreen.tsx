@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -80,7 +81,7 @@ export default function ProfileScreen() {
             </Pressable>
           </View>
           <View style={styles.tags} accessibilityLabel="Sayılar">
-            <CountTag value={info?.entryCount ?? null} label="Kayıt" />
+            <CountTag value={info?.entryCount ?? null} label="Kayıt" onPress={openStats} />
             <CountTag
               value={
                 info?.recordedDayCount != null && info.programDayCount != null
@@ -88,6 +89,7 @@ export default function ProfileScreen() {
                   : null
               }
               label="Program günü"
+              onPress={openStats}
             />
             <CountTag value={info?.requestCount ?? null} label="Talep" />
             {/* 09 · GNL-4.6-T1: etkinliklere katılım (Katıldı + Online), programın başından beri ve bu sprint.
@@ -124,14 +126,36 @@ export default function ProfileScreen() {
 }
 
 /** Küçük sayı etiketi ("4 Kayıt", "3 / 12 Program günü"). Sayı okunamadıysa ya da henüz gelmediyse gösterilmez. */
-function CountTag({ value, label }: { value: number | string | null; label: string }) {
+function CountTag({ value, label, onPress }: { value: number | string | null; label: string; onPress?: () => void }) {
   if (value === null) return null;
-  return (
-    <View style={styles.tag} accessible accessibilityLabel={`${label} ${value}`}>
+  const content = (
+    <>
       <Text style={styles.tagCount}>{value}</Text>
       <Text style={styles.tagLabel}>{label}</Text>
+    </>
+  );
+  // 02 · GNL-10.1-T2: Kayıt ve Program günü sayılarına dokununca İstatistiklerim açılır.
+  if (onPress) {
+    return (
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${label} ${value}, İstatistiklerim`}
+        style={({ pressed }) => [styles.tag, pressed && styles.pressed]}
+      >
+        {content}
+      </Pressable>
+    );
+  }
+  return (
+    <View style={styles.tag} accessible accessibilityLabel={`${label} ${value}`}>
+      {content}
     </View>
   );
+}
+
+function openStats() {
+  router.push('/stats');
 }
 
 // Ölçüler tasarımdan: avatar 64, ad 22/28 (#4A5262), çıkış beyaz 44 daire (kırmızı ikon), sayı etiketleri beyaz hap.
