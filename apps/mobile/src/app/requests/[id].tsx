@@ -4,9 +4,11 @@ import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../../giris/tema';
 import type { RequestDetails } from '../../requests/my-requests';
+import { markRequestOpen } from '../../requests/open-request';
 import { cancelRequest } from '../../requests/request-cancel';
 import { fetchRequestDetail } from '../../requests/request-detail-query';
 import { closeRequest, outcomeActions, reopenRequest } from '../../requests/request-outcome';
+import { parseRequestTab, type RequestTab } from '../../requests/request-target';
 import RequestDetail from '../../requests/RequestDetail';
 import { useRequestChanges } from '../../requests/use-request-changes';
 import { FONT } from '../../theme/fonts';
@@ -32,7 +34,11 @@ const EDITABLE_RECHECK_MS = 20_000;
 // "Kapat" ("Evet, çözüldü") ve "Yeniden aç" (GNL-2.9-T2) detaydaki durum kutusunda (GNL-2.R3).
 // Veri request-detail-query.ts ile veritabanından gelir.
 export default function RequestDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // tab ve scrollKey: bkz. requests/request-target.ts (GNL-7.3-T2). Açık sekmenin tek kaynağı route'tur; böylece
+  // ekran zaten açıkken gelen yönlendirme de sekmeyi değiştirir.
+  const params = useLocalSearchParams<{ id: string; tab?: string; scrollKey?: string }>();
+  const { id, scrollKey } = params;
+  const tab = parseRequestTab(params.tab);
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
   const [cancelling, setCancelling] = useState(false);
   // Kapatma ya da yeniden açma isteği sürerken düğmeler pasif (GNL-2.9-T2).
@@ -98,6 +104,21 @@ export default function RequestDetailScreen() {
       return () => clearInterval(timer);
     }, [canEdit]),
   );
+
+  // Ekrandaki talep ve sekme kaydedilir: o Sohbet açıkken gelen yanıtta bildirim gösterilmez (GNL-7.3-T2).
+  // Talep yüklenmediyse ya da açılamadıysa kaydedilmez; bildirim gösterilir.
+  const requestShown = loadState.status === 'ready' && loadState.request !== null;
+  useFocusEffect(
+    useCallback(() => {
+      if (!requestShown) return;
+      return markRequestOpen({ requestId: id, tab });
+    }, [requestShown, id, tab]),
+  );
+
+  // Yalnız route parametresi değişir; talep ve mesajlar yeniden okunmaz (okumalar id'ye bağlı).
+  function changeTab(next: RequestTab) {
+    router.setParams({ tab: next });
+  }
 
   function retry() {
     setLoadState({ status: 'loading' });
@@ -187,6 +208,9 @@ export default function RequestDetailScreen() {
     <StackScene>
       <RequestDetail
         request={request}
+        tab={tab}
+        onTabChange={changeTab}
+        scrollKey={scrollKey}
         onBack={goBack}
         // Menüdeki "Düzenle" ve "İptal et"i veritabanının cevabı açar (can_edit_request); kural ekranda kopyalanmaz.
         onEdit={
