@@ -53,3 +53,45 @@ export function planReminderDays(input: {
 
   return [...scheduled].sort();
 }
+
+/** Kayıt hatırlatması tercihi (GNL-7.5-T1, gunluk.notification_preferences.entry_reminders). */
+export type EntryReminderPreference = { entry_reminders: boolean | null } | null | undefined;
+
+// PostgREST'in "tablo bulunamadı" kodları: tercih tablosu veritabanına henüz uygulanmamışsa.
+const MISSING_TABLE_CODES = new Set(['PGRST205', '42P01']);
+
+/**
+ * Kayıt hatırlatması açık mı? Satırı olmayan kişide (yeni hesap) ve kolon boşsa açık sayılır (GNL-7.5 AC2).
+ * Tercih tablosu henüz yoksa da açık sayılır; hatırlatma tablonun uygulanmasını beklemeden çalışmayı sürdürür.
+ */
+export function entryRemindersEnabled(
+  row: EntryReminderPreference,
+  error?: { code?: string | null } | null,
+): boolean {
+  if (error) {
+    if (error.code && MISSING_TABLE_CODES.has(error.code)) return true;
+    throw error;
+  }
+  return row?.entry_reminders !== false;
+}
+
+/**
+ * Uygulama öne geldiğinde ne yapılacağı (GNL-7.5-T1, QA bulgusu 17 Aralık).
+ * 'full': tam kurulum (izin, etkinlik, program günleri, takvim; birkaç istek). Sık öne gelişte ağı yormamak için
+ * en çok `intervalMs`'de bir.
+ * 'preference': yalnız kayıt hatırlatması tercihi okunur (tek istek). Başka telefonda kapatılan tercih, bekleme
+ * süresini beklemeden bu telefondaki kurulu hatırlatmayı da siler.
+ */
+export function foregroundSyncKind(nowMs: number, lastFullSyncMs: number, intervalMs: number): 'full' | 'preference' {
+  return nowMs - lastFullSyncMs >= intervalMs ? 'full' : 'preference';
+}
+
+/**
+ * Tercih okunduktan sonra yapılacak iş. Kapalıysa kurulu hatırlatmalar silinir. Açıksa ama telefonda kurulu
+ * hatırlatma yoksa tercih yeni açılmış olabilir: tam kurulum yapılır. Açık ve kuruluysa bir şey yapılmaz.
+ */
+export function preferenceAction(enabled: boolean, hasScheduledReminders: boolean): 'clear' | 'full' | 'none' {
+  if (!enabled) return hasScheduledReminders ? 'clear' : 'none';
+  return hasScheduledReminders ? 'none' : 'full';
+}
+

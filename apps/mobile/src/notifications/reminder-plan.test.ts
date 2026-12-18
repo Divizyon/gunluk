@@ -3,7 +3,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { planReminderDays, reminderId, reminderTime } from './reminder-plan.ts';
+import {
+  entryRemindersEnabled,
+  foregroundSyncKind,
+  planReminderDays,
+  preferenceAction,
+  reminderId,
+  reminderTime,
+} from './reminder-plan.ts';
 
 test('hafta içi program günleri planlanır, program dışı hafta sonları eklenmez', () => {
   const days = planReminderDays({
@@ -97,3 +104,43 @@ test('ay ve yıl sonunda 14 günlük ufuk doğru hesaplanır', () => {
   });
   assert.deepEqual(days, ['2026-12-31', '2027-01-04', '2027-01-13']);
 });
+
+// GNL-7.5-T1 · Kayıt hatırlatması tercihi
+test('tercih satırı yoksa (yeni hesap) hatırlatma açık', () => {
+  assert.equal(entryRemindersEnabled(null), true);
+  assert.equal(entryRemindersEnabled(undefined), true);
+});
+
+test('tercih açıksa açık, kapalıysa kapalı', () => {
+  assert.equal(entryRemindersEnabled({ entry_reminders: true }), true);
+  assert.equal(entryRemindersEnabled({ entry_reminders: false }), false);
+  assert.equal(entryRemindersEnabled({ entry_reminders: null }), true);
+});
+
+test('tercih tablosu henüz yoksa hatırlatma çalışmayı sürdürür', () => {
+  assert.equal(entryRemindersEnabled(null, { code: 'PGRST205' }), true);
+  assert.equal(entryRemindersEnabled(null, { code: '42P01' }), true);
+});
+
+test('başka bir okuma hatası yutulmaz', () => {
+  assert.throws(() => entryRemindersEnabled(null, { code: '42501' }));
+});
+
+// GNL-7.5-T1 · QA bulgusu: tercih her öne gelişte okunur
+test('5 dakika dolmadan öne gelince yalnız tercih okunur, dolunca tam kurulum', () => {
+  const dakika = 60 * 1000;
+  assert.equal(foregroundSyncKind(10 * dakika, 9 * dakika, 5 * dakika), 'preference');
+  assert.equal(foregroundSyncKind(14 * dakika, 9 * dakika, 5 * dakika), 'full');
+  assert.equal(foregroundSyncKind(20 * dakika, 9 * dakika, 5 * dakika), 'full');
+});
+
+test('tercih kapalıysa kurulu hatırlatma silinir', () => {
+  assert.equal(preferenceAction(false, true), 'clear');
+  assert.equal(preferenceAction(false, false), 'none');
+});
+
+test('tercih açık ve kurulu hatırlatma yoksa (yeniden açılmış) tam kurulum yapılır', () => {
+  assert.equal(preferenceAction(true, false), 'full');
+  assert.equal(preferenceAction(true, true), 'none');
+});
+
