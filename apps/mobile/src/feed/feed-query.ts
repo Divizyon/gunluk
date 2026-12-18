@@ -49,6 +49,8 @@ export type FeedEntry = {
   images: FeedImages;
   /** Kaydın etiketleri, ada göre sıralı (42 · GNL-1.14-T3); kayıtla birlikte gömülü gelir, kart başına sorgu yok. */
   tags: string[];
+  /** Kaydın iterasyonunun adı, veritabanındaki gibi (04 · GNL-5.1-T4); sprinti olmayan (program dışı) kayıtta null. */
+  iterationName: string | null;
 };
 
 /** Akışın bir sayfasındaki kayıt sayısı (05 · GNL-5.1-T1: 20'şerli, imleçli yükleme). */
@@ -70,10 +72,13 @@ type EntryRow = {
   kind: string;
   body: string;
   entry_tags: EntryTagsEmbed;
+  /** Sprinti yoksa (program dışı kayıt) null. */
+  sprint_id: number | null;
 };
 
-const FEED_COLUMNS = `id, user_id, created_at, kind, body, ${ENTRY_TAGS_SELECT}`;
+const FEED_COLUMNS = `id, user_id, created_at, kind, body, sprint_id, ${ENTRY_TAGS_SELECT}`;
 type UserRow = { id: string; name: string; surname: string; avatar_url: string | null };
+type SprintRow = { id: number; iterations: { name: string } | null };
 type MembershipRow = {
   user_id: string;
   squad_id: number;
@@ -103,6 +108,31 @@ async function fetchMemberships(userIds: string[]): Promise<MembershipRow[]> {
     .overrideTypes<MembershipRow[], { merge: false }>();
   if (error) throw error;
   return data;
+}
+
+/**
+ * 04 · GNL-5.1-T4: sprint id'lerinin iterasyon adları, sayfa için tek toplu sorguyla. Kayıt satırına gömülmez:
+ * PostgREST gunluk → ortak şemalar arası ilişki kuramaz (PGRST200). İterasyon adı ikincil bilgidir; okunamazsa
+ * akış bozulmaz, hata kaydedilir ve kartlarda alan görünmez.
+ */
+async function fetchIterationNames(sprintIds: number[]): Promise<Map<number, string>> {
+  const ids = [...new Set(sprintIds)];
+  if (ids.length === 0) return new Map();
+  const { data, error } = await supabase
+    .schema('ortak')
+    .from('sprints')
+    .select('id, iterations(name)')
+    .in('id', ids)
+    .overrideTypes<SprintRow[], { merge: false }>();
+  if (error) {
+    console.error('Akış: iterasyon adları okunamadı', error);
+    return new Map();
+  }
+  const names = new Map<number, string>();
+  for (const sprint of data) {
+    if (sprint.iterations) names.set(sprint.id, sprint.iterations.name);
+  }
+  return names;
 }
 
 /**
@@ -190,7 +220,7 @@ export async function fetchFeed(
   if (rows.length === 0) return { entries: [], nextCursor: null };
 
   const authorIds = [...new Set(rows.map((row) => row.user_id))];
-  const [usersResult, memberships, reactions, images] = await Promise.all([
+  const [usersResult, memberships, reactions, images, iterationNames] = await Promise.all([
     supabase
       .schema('ortak')
       .from('users')
@@ -203,6 +233,7 @@ export async function fetchFeed(
       me,
     ),
     fetchFeedImages(rows.map((row) => row.id)),
+    fetchIterationNames(rows.flatMap((row) => (row.sprint_id !== null ? [row.sprint_id] : []))),
   ]);
   if (usersResult.error) throw usersResult.error;
 
@@ -238,6 +269,7 @@ export async function fetchFeed(
       reactions: reactions.get(row.id) ?? EMPTY_REACTIONS,
       images: images.get(row.id) ?? NO_IMAGES,
       tags: tagNames(row.entry_tags),
+      iterationName: row.sprint_id !== null ? (iterationNames.get(row.sprint_id) ?? null) : null,
     });
   }
   return { entries, nextCursor };

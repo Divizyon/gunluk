@@ -21,14 +21,14 @@ type FeedCardProps = {
 };
 
 /**
- * Akıştaki kayıt kartı (tasarım: "Akış"): avatar, ad, "Squad · gün · saat", tür etiketi ve kayıt metni (en çok 4 satır).
+ * Akıştaki kayıt kartı (tasarım: "Akış"): avatar, ad, "Squad · iterasyon · gün · saat" (iterasyon, sprinti olmayan kayıtta yazılmaz; 04 · GNL-5.1-T4), tür etiketi ve kayıt metni (en çok 4 satır).
  * Karta dokununca kayıt detayı açılır; tepki yalnız detaydadır, kartta tepki görünmez (PO/kullanıcı isteği).
  * Okuma izni RLS'tedir: programdaki herkesin kaydının detayı açılır, "Düzenle" yalnız sahibine görünür.
  * Kartta tür etiketi, metin, etiketler (42 · GNL-1.14-T3) ve görseller var; yorum alanı ilgili task onaylanınca eklenecek.
  */
 export default function FeedCard({ entry, today }: FeedCardProps) {
   const tap = useTapGuard();
-  const meta = [entry.squadName, formatEntryWhen(entry.createdAt, today)].filter(Boolean).join(' · ');
+  const meta = [entry.squadName, entry.iterationName, formatEntryWhen(entry.createdAt, today)].filter(Boolean).join(' · ');
   const content = (
     <>
       <View style={styles.header}>
