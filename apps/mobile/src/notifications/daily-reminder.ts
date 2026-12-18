@@ -7,7 +7,9 @@ import { supabase } from '../lib/supabase';
 import { todayInIstanbul } from '../records/record-date';
 import { ensureNotificationChannel, PUSH_SUPPORTED, readPermission } from './push-registration';
 import {
+  entryRemindersEnabled,
   planReminderDays,
+  preferenceAction,
   REMINDER_HORIZON_DAYS,
   REMINDER_ID_PREFIX,
   reminderId,
@@ -55,6 +57,18 @@ async function fetchIsActive(userId: string): Promise<boolean> {
   return data?.is_active !== false;
 }
 
+// GNL-7.5-T1: kişi kayıt hatırlatmasını kapattıysa hatırlatma kurulmaz, kuruluysa silinir. Tercih hesaba bağlıdır
+// (gunluk.notification_preferences); satır yoksa açık sayılır.
+async function fetchEntryRemindersEnabled(userId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .schema('gunluk')
+    .from('notification_preferences')
+    .select('entry_reminders')
+    .eq('user_id', userId)
+    .maybeSingle();
+  return entryRemindersEnabled(data, error);
+}
+
 async function clearScheduledDailyReminders(): Promise<void> {
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   for (const item of scheduled) {
@@ -67,7 +81,7 @@ async function clearScheduledDailyReminders(): Promise<void> {
 async function doSync(userId: string): Promise<void> {
   try {
     if (!(await readPermission()).granted) return;
-    if (!(await fetchIsActive(userId))) {
+    if (!(await fetchIsActive(userId)) || !(await fetchEntryRemindersEnabled(userId))) {
       await clearScheduledDailyReminders();
       return;
     }
@@ -100,7 +114,10 @@ async function doSync(userId: string): Promise<void> {
   }
 }
 
-/** Oturumdaki etkin katılımcının ufuktaki program günü hatırlatmalarını yerel olarak yeniler. */
+/**
+ * Oturumdaki etkin katılımcının ufuktaki program günü hatırlatmalarını yerel olarak yeniler.
+ * Kayıt hatırlatması tercihi kapalıysa kurulu hatırlatmaları siler (GNL-7.5-T1). Tercih değişince de çağrılmalı.
+ */
 export function syncDailyReminders(userId: string): Promise<void> {
   if (!PUSH_SUPPORTED) return Promise.resolve();
   // Sırada başlamamış bir kurma varsa ikincisi eklenmez; o iş zaten güncel veriyi okuyacak.
@@ -109,6 +126,31 @@ export function syncDailyReminders(userId: string): Promise<void> {
   return enqueue(async () => {
     syncQueued = false;
     await doSync(userId);
+  });
+}
+
+async function hasScheduledDailyReminders(): Promise<boolean> {
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  return scheduled.some((item) => item.identifier.startsWith(REMINDER_ID_PREFIX));
+}
+
+/**
+ * Yalnız kayıt hatırlatması tercihini uygular (tek istek): kapalıysa kurulu hatırlatmaları siler; açıksa ve kurulu
+ * hatırlatma yoksa tam kurulum yapar (GNL-7.5-T1). Uygulama her öne geldiğinde, tam kurulumun 5 dakikalık
+ * beklemesinden bağımsız çağrılır; başka telefonda kapatılan tercih bu telefona da hemen yansır.
+ */
+export function applyEntryReminderPreference(userId: string): Promise<void> {
+  if (!PUSH_SUPPORTED) return Promise.resolve();
+  return enqueue(async () => {
+    try {
+      if (!(await readPermission()).granted) return;
+      const enabled = await fetchEntryRemindersEnabled(userId);
+      const action = preferenceAction(enabled, await hasScheduledDailyReminders());
+      if (action === 'clear') await clearScheduledDailyReminders();
+      if (action === 'full') await doSync(userId);
+    } catch (error: unknown) {
+      console.error('Kayıt hatırlatması tercihi uygulanamadı', error);
+    }
   });
 }
 
