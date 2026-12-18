@@ -65,7 +65,7 @@ Arka plan ışıkları (camın kırılması görünsün diye): sağ üstte `#FFE
 |---|---|---|
 | Talep · Açık | `#E7EEFB` | `#2F57A8` |
 | Talep · Üstlenildi | `#FDEBCB` | `#8A5300` |
-| Talep · Çözüldü | `#E3F6F0` | `#1F7A5E` |
+| Talep · Kapandı | `#E3F6F0` | `#1F7A5E` |
 | Kayıt · Gönderilmeyi bekliyor | `#FFF1DC` | `#8A5300` |
 | Kayıt · Gönderiliyor | `#E7EEFB` | `#2F57A8` |
 | Kayıt · Gönderilemedi | `#FBE4E6` | `#A3323B` |
@@ -179,7 +179,7 @@ color: #1F1300;
 - 48 px yuvarlak berrak cam. Menü düğmenin altında, sağa hizalı açılır.
 - Filtre seçiliyse düğmede renkli nokta, listenin üstünde kaldırılabilir etiket çıkar.
 - Akış: tür (çizgi ikon) + kimin kayıtları (kişiler ikonu: Herkes, Ekibim, Benim).
-- Taleplerim: tür (çizgi ikon) + durum (üç nokta: Tümü, Açık, Üstlenildi, Çözüldü).
+- Taleplerim: tür (çizgi ikon) + durum (üç nokta: Tümü, Açık, Üstlenildi, Yanıtlandı, Kapandı).
 
 ### Arama çubuğu
 - 48 px berrak cam hap, solda büyüteç, sağda yazınca beliren temizle düğmesi.
