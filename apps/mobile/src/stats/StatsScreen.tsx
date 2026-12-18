@@ -157,10 +157,10 @@ export default function StatsScreen() {
                   ))}
                 </View>
               ) : null}
-
-              {weekly.data && weekly.data.length > 0 ? <WeeklyCard weeks={weekly.data} /> : null}
             </>
           )}
+          {/* Son 4 hafta seçili dönemden bağımsız: seçili dönemde kayıt olmasa da görünür. */}
+          {current !== null && weekly.data && weekly.data.length > 0 ? <WeeklyCard weeks={weekly.data} /> : null}
         </ScrollView>
       )}
     </StackScene>
