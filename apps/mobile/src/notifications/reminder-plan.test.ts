@@ -6,8 +6,11 @@ import { test } from 'node:test';
 import {
   DEFAULT_REMINDER_HOUR,
   entryRemindersEnabled,
+  firedTodayReminder,
   isMissingColumnError,
   isReminderHour,
+  nextPlannedReminders,
+  parsePlannedReminders,
   planReminderDays,
   REMINDER_HOURS,
   reminderHourLabel,
@@ -206,4 +209,63 @@ test('kolon yok hatası tanınır, başka hatalar tanınmaz', () => {
   assert.equal(isMissingColumnError({ code: 'PGRST204' }), true);
   assert.equal(isMissingColumnError({ code: 'PGRST205' }), false);
   assert.equal(isMissingColumnError(null), false);
+});
+
+test('saklanan kayıt: yeni biçim, eski biçim ({ day, at }) ve bozuk kayıt', () => {
+  assert.deepEqual(parsePlannedReminders('{"2026-12-17":1,"2026-12-18":2}'), { '2026-12-17': 1, '2026-12-18': 2 });
+  assert.deepEqual(parsePlannedReminders('{"day":"2026-12-17","at":5}'), { '2026-12-17': 5 });
+  assert.deepEqual(parsePlannedReminders('{"2026-12-17":"x","bozuk":3}'), {});
+  assert.deepEqual(parsePlannedReminders('bozuk'), {});
+  assert.deepEqual(parsePlannedReminders(null), {});
+});
+
+test('QA 17 Ara: hatırlatma önceki gün kurulduysa, 18:00 gittikten sonra saat 20:00 yapılınca ikincisi kurulmaz', () => {
+  // 17 Aralık'ta (uygulama açıkken) 18 Aralık için 18:00 kuruldu ve kaydedildi.
+  const at18 = reminderTime('2026-12-18', 18).getTime();
+  const planned = nextPlannedReminders({
+    planned: {},
+    today: '2026-12-17',
+    now: new Date('2026-12-17T09:00:00Z'),
+    scheduled: { '2026-12-18': at18 },
+  });
+  // 18 Aralık'ta uygulama ilk kez 18:05'te açılıp saat 20:00 yapılıyor.
+  const now = new Date('2026-12-18T15:05:00Z');
+  const previousTodayAt = planned['2026-12-18'] ?? null;
+  assert.equal(todayReminderAt({ today: '2026-12-18', now, hour: 20, previousTodayAt }), null);
+  const days = planReminderDays({
+    programDays: ['2026-12-18', '2026-12-21'],
+    today: '2026-12-18',
+    now,
+    hasEntryToday: false,
+    hour: 20,
+    previousTodayAt,
+  });
+  assert.deepEqual(days, ['2026-12-21']);
+  // Gitmiş hatırlatma kayıtta kalır: gün içinde yeniden kurulumda da ikincisi kurulmaz.
+  assert.deepEqual(nextPlannedReminders({ planned, today: '2026-12-18', now, scheduled: {} }), { '2026-12-18': at18 });
+});
+
+test('QA 17 Ara: 18:00 öncesi kapatılıp 18:00 sonrası açılınca ve 20:00 seçilince o gün hatırlatma gelir', () => {
+  const planned = { '2026-12-18': reminderTime('2026-12-18', 18).getTime() };
+  // 17:00'de kapatıldı: zamanı gelmeden silinen hatırlatma gitmiş sayılmaz.
+  const kept = firedTodayReminder(planned, '2026-12-18', new Date('2026-12-18T14:00:00Z'));
+  assert.deepEqual(kept, {});
+  // 18:30'da açılıp 20:00 seçildi.
+  const at = todayReminderAt({
+    today: '2026-12-18',
+    now: new Date('2026-12-18T15:30:00Z'),
+    hour: 20,
+    previousTodayAt: kept['2026-12-18'] ?? null,
+  });
+  assert.equal(at, reminderTime('2026-12-18', 20).getTime());
+});
+
+test('kapatılırken yalnız bugün gitmiş hatırlatma kalır; geçmiş günler ve gelecek kayıtlar düşer', () => {
+  const now = new Date('2026-12-18T15:30:00Z');
+  const planned = {
+    '2026-12-17': reminderTime('2026-12-17', 18).getTime(),
+    '2026-12-18': reminderTime('2026-12-18', 18).getTime(),
+    '2026-12-21': reminderTime('2026-12-21', 18).getTime(),
+  };
+  assert.deepEqual(firedTodayReminder(planned, '2026-12-18', now), { '2026-12-18': planned['2026-12-18'] });
 });

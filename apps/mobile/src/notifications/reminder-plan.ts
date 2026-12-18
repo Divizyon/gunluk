@@ -30,6 +30,50 @@ export function reminderHourOf(row: { reminder_hour?: unknown } | null | undefin
   return isReminderHour(hour) ? hour : DEFAULT_REMINDER_HOUR;
 }
 
+/**
+ * Kurulan hatırlatmaların zamanı, güne göre (ms). Telefonda saklanır: o gün uygulama hiç açılmasa da
+ * hatırlatmanın gidip gitmediği buradan anlaşılır; saat değişince aynı gün ikincisi kurulmaz.
+ */
+export type PlannedReminders = Readonly<Record<string, number>>;
+
+/** Saklanan kaydı okur. Eski biçim ({ day, at }) de okunur; bozuksa boş sayılır. */
+export function parsePlannedReminders(raw: string | null): PlannedReminders {
+  if (raw === null) return {};
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return {};
+  }
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
+  const record = value as Record<string, unknown>;
+  if (typeof record.day === 'string' && typeof record.at === 'number') return { [record.day]: record.at };
+  const planned: Record<string, number> = {};
+  for (const [day, at] of Object.entries(record)) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(day) && typeof at === 'number') planned[day] = at;
+  }
+  return planned;
+}
+
+/**
+ * Hatırlatmalar silinirken kayıtta kalacak olan: yalnız bugünün, zamanı gelmiş (gitmiş) hatırlatması.
+ * Zamanı gelmeden silinen hatırlatma gitmiş sayılmaz; yeniden açılınca o gün yine kurulabilir.
+ */
+export function firedTodayReminder(planned: PlannedReminders, today: string, now: Date): PlannedReminders {
+  const at = planned[today];
+  return at !== undefined && at <= now.getTime() ? { [today]: at } : {};
+}
+
+/** Yeni kurulum sonrası saklanacak kayıt: bugün gitmiş hatırlatma ve yeni kurulan bütün günler. */
+export function nextPlannedReminders(input: {
+  planned: PlannedReminders;
+  today: string;
+  now: Date;
+  scheduled: PlannedReminders;
+}): PlannedReminders {
+  return { ...firedTodayReminder(input.planned, input.today, input.now), ...input.scheduled };
+}
+
 // Saat kolonu (divizyon-veri #288) veritabanına henüz uygulanmadıysa Postgres 42703, PostgREST PGRST204 döner.
 const MISSING_COLUMN_CODES: ReadonlySet<string> = new Set(['42703', 'PGRST204']);
 
