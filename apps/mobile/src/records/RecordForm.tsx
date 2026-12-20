@@ -13,6 +13,7 @@ import Icon from '../ui/Icon';
 import ScreenTopBar from '../ui/ScreenTopBar';
 import EntryKindBadge from './EntryKindBadge';
 import KindStep from './KindStep';
+import SaveCelebration from './SaveCelebration';
 import TagField from './TagField';
 import { formatToday } from './record-date';
 import { KIND_QUESTIONS } from './record-prompts';
@@ -45,6 +46,11 @@ type RecordFormProps = {
    */
   onSave: (record: NewEntry, tags: string[]) => Promise<SaveResult>;
   /**
+   * Yeni kayıtta (12 · GNL-1.1-T2): kayıt başarılı olunca kutlama gösterilir, yaklaşık 1 sn sonra `onSaved` çağrılır
+   * ve editörü kapatmak ona kalır. Verilmezse (düzenleme) kutlama yok; kapatmayı `onSave` yapar.
+   */
+  onSaved?: () => void;
+  /**
    * Düzenleme (31 · GNL-1.12-T2, AC2): form kaydın kimliği, türü, metni ve görselleriyle dolu açılır; doğrulamalar
    * oluşturmadakiyle aynıdır (AC3). Tarih değişmez, kaydın kendi tarihi gösterilir. Verilmezse yeni kayıt.
    */
@@ -71,7 +77,7 @@ type SaveState =
   | { phase: 'saved' }
   | { phase: 'failed'; failure: SaveFailure };
 
-export default function RecordForm({ title, onSave, initial }: RecordFormProps) {
+export default function RecordForm({ title, onSave, onSaved, initial }: RecordFormProps) {
   // Tür ve metin ayrı durumlardır: tür değişince yazılan metin korunur (GNL-1.3-T2 · AC4).
   const [kind, setKind] = useState<RecordKind | null>(initial?.kind ?? null);
   // 12 · GNL-1.3-T2: yeni kayıt tür adımıyla açılır; düzenleme kaydın türüyle editörde açılır. "Değiştir" adıma döner.
@@ -135,6 +141,8 @@ export default function RecordForm({ title, onSave, initial }: RecordFormProps) 
         : save.phase === 'failed'
           ? 'Tekrar dene'
           : 'Kaydet';
+
+  if (save.phase === 'saved' && onSaved) return <SaveCelebration onDone={onSaved} />;
 
   // Tür seçilmeden editöre geçilemez; seçilince editör açılır, metin ve görseller yerinde durur.
   if (choosing || kind === null) {

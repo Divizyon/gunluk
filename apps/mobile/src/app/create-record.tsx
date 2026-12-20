@@ -26,7 +26,7 @@ const TAGS_FAILED_MESSAGE = 'Kayıt kaydedildi, etiketler eklenemedi. Düzenleye
 
 type PermissionState = 'checking' | 'allowed' | 'denied' | 'passive' | 'error';
 
-// Kaydet: kaydı yazar; başarıda "Kaydedildi" der ve Akış'a döner, yeni kayıt listenin en üstünde görünür (AC5).
+// Kaydet: kaydı yazar; başarıda kutlama gösterilir (12 · GNL-1.1-T2), ~1 sn sonra Akış'a dönülür, yeni kayıt listenin en üstünde görünür (AC5).
 // Hatada form açık kalır, metin korunur (AC6).
 // 01 · GNL-7.2-T1: başarıda bildirim izni penceresi tetiklenir (gerekirse kökteki pencere açılır).
 // 41 · GNL-1.14-T2: etiketler kayıttan sonra yazılır; yazılamazsa kayıt yine başarılıdır, kullanıcı uyarılır.
@@ -57,15 +57,20 @@ export default function CreateRecordScreen() {
       const result = await saveEntry(record);
       if (result.ok) {
         const tagsResult = tags.length > 0 ? await saveEntryTags(record.id, tags) : { ok: true };
-        showToast(tagsResult.ok ? 'Kaydedildi' : TAGS_FAILED_MESSAGE, tagsResult.ok ? undefined : 5000);
-        router.dismissTo('/');
+        // Başarıyı kutlama ekranı söyler; toast yalnız etiketler yazılamadıysa gerekir.
+        if (!tagsResult.ok) showToast(TAGS_FAILED_MESSAGE, 5000);
         void cancelTodayReminder();
-        requestNotificationPrompt();
       }
       return result;
     },
-    [requestNotificationPrompt],
+    [],
   );
+
+  // Kutlama bitince (yaklaşık 1 sn) editör kapanır ve Akış'a dönülür; bildirim izni penceresi ondan sonra gelir.
+  const handleSaved = useCallback(() => {
+    router.dismissTo('/');
+    requestNotificationPrompt();
+  }, [requestNotificationPrompt]);
 
   useEffect(() => {
     let cancelled = false;
@@ -134,7 +139,7 @@ export default function CreateRecordScreen() {
   // Form kendi üst çubuğunu çizer (Kaydet sağ üstte).
   return (
     <StackScene>
-      <RecordForm title="Yeni kayıt" onSave={handleSave} />
+      <RecordForm title="Yeni kayıt" onSave={handleSave} onSaved={handleSaved} />
     </StackScene>
   );
 }
