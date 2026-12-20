@@ -11,10 +11,11 @@ import GlassField from '../ui/glass/GlassField';
 import GlassView from '../ui/glass/GlassView';
 import Icon from '../ui/Icon';
 import ScreenTopBar from '../ui/ScreenTopBar';
-import EntryKindSelector from './EntryKindSelector';
+import EntryKindBadge from './EntryKindBadge';
+import KindStep from './KindStep';
 import TagField from './TagField';
 import { formatToday } from './record-date';
-import { kindHint } from './record-hints';
+import { KIND_QUESTIONS } from './record-prompts';
 import type { RecordKind } from './record-types';
 import type { NewEntry } from './save-entry';
 import {
@@ -58,8 +59,6 @@ type RecordFormProps = {
   };
 };
 
-const HINT = 'Ne üzerinde çalıştın, nereye kadar geldin?';
-
 // Hata metni (tasarım sistemi §8): ne oldu + ne yapmalı; teknik terim ve kod yok.
 const FAILURE_MESSAGES: Record<SaveFailure, string> = {
   offline: 'Bağlantı yok. Yazdığın metin silinmedi; bağlantın gelince tekrar dene.',
@@ -75,6 +74,8 @@ type SaveState =
 export default function RecordForm({ title, onSave, initial }: RecordFormProps) {
   // Tür ve metin ayrı durumlardır: tür değişince yazılan metin korunur (GNL-1.3-T2 · AC4).
   const [kind, setKind] = useState<RecordKind | null>(initial?.kind ?? null);
+  // 12 · GNL-1.3-T2: yeni kayıt tür adımıyla açılır; düzenleme kaydın türüyle editörde açılır. "Değiştir" adıma döner.
+  const [choosing, setChoosing] = useState(initial === undefined);
   const [body, setBody] = useState(initial?.body ?? '');
   const [tags, setTags] = useState<string[]>(() => [...(initial?.tags ?? [])]);
   // Girdideki eklenmemiş etiket metni ve sınır uyarısı burada durur: Kaydet bekleyen metni etikete çevirir.
@@ -86,25 +87,16 @@ export default function RecordForm({ title, onSave, initial }: RecordFormProps) 
   // Düzenlemede kimlik kaydın kendisidir: yeni görseller aynı klasöre yüklenir.
   const [entryId] = useState(() => initial?.id ?? uuid.v4());
   const uploads = useEntryImageUploads(entryId, initial?.images);
-  // Metin boşken, sınırı aşarken ve yükleme sürerken "Kaydet" bekler; görsel isteğe bağlıdır. Tür seçilmemişse düğme
-  // açıktır: dokununca alanın altında "Tür seçin" uyarısı çıkar ve kayıt gitmez (canSave kuralı submit'te korunur).
+  // Metin boşken, sınırı aşarken ve yükleme sürerken "Kaydet" bekler; görsel isteğe bağlıdır. Tür seçilmeden editör
+  // açılmadığı için Kaydet'e ulaşılamaz; submit yine de türü denetler (canSave kuralı korunur).
   const saveDisabled = !hasContent(body) || body.length > BODY_MAX_LENGTH || uploads.pending;
   const busy = save.phase === 'saving' || save.phase === 'saved';
   const todayLabel = formatToday(useToday());
   const dateLabel = initial?.dateLabel ?? todayLabel;
-  // 33 · GNL-1.4-T2: seçili türün ipucu cümlesi metin alanında soluk ipucu (placeholder) olarak görünür (AC1).
-  // Değer değil placeholder olduğu için yazmaya başlayınca kaybolur (AC2) ve kayda girmez (AC3); tür değişince
-  // cümle de değişir (AC4). Cümleler PO onaylı, record-hints.ts'te (39 · GNL-1.4-T1). Tür seçilmemişse ipucu yok.
-  const placeholder = kind === null ? '' : kindHint(kind);
-  const [kindWarning, setKindWarning] = useState(false);
-
   // Kaydet ve Tekrar dene aynı işi yapar: o anki tür ve metni gönderir. İş sürerken ikinci dokunuş yok sayılır.
   const submit = async () => {
     if (busy) return;
-    if (kind === null) {
-      setKindWarning(true);
-      return;
-    }
+    if (kind === null) return;
     if (!hasContent(body) || body.length > BODY_MAX_LENGTH) return;
     // Enter'a basılmadan bırakılan etiket metni sessizce kaybolmaz: geçerliyse eklenir, geçersizse kayıt durur ve
     // alandaki uyarı görünür kalır (çok uzunsa uzunluk uyarısı zaten girdiden türer, sınır doluysa limit uyarısı açılır).
@@ -144,6 +136,20 @@ export default function RecordForm({ title, onSave, initial }: RecordFormProps) 
           ? 'Tekrar dene'
           : 'Kaydet';
 
+  // Tür seçilmeden editöre geçilemez; seçilince editör açılır, metin ve görseller yerinde durur.
+  if (choosing || kind === null) {
+    return (
+      <KindStep
+        title={title}
+        value={kind}
+        onSelect={(next) => {
+          setKind(next);
+          setChoosing(false);
+        }}
+      />
+    );
+  }
+
   return (
     <View style={styles.root}>
       <ScreenTopBar
@@ -176,19 +182,21 @@ export default function RecordForm({ title, onSave, initial }: RecordFormProps) 
           </View>
         ) : null}
 
-        <EntryKindSelector
-          value={kind}
-          showWarning={kindWarning}
-          onChange={(next) => {
-            setKind(next);
-            setKindWarning(false);
-          }}
-        />
+        <View style={styles.kindRow}>
+          <EntryKindBadge kind={kind} />
+          <GlassButton
+            testID="record-change-kind"
+            variant="clear"
+            height={44}
+            label="Değiştir"
+            accessibilityLabel="Kayıt türünü değiştir"
+            onPress={() => setChoosing(true)}
+          />
+        </View>
 
         <GlassField
           testID="record-body"
-          label="Metin"
-          accessibilityHint={HINT}
+          label={KIND_QUESTIONS[kind]}
           hint={
             <Text testID="char-counter" style={isNearLimit(body.length) ? styles.counterNearLimit : undefined}>
               {formatCount(body.length)} / {formatCount(BODY_MAX_LENGTH)}
@@ -196,7 +204,6 @@ export default function RecordForm({ title, onSave, initial }: RecordFormProps) 
           }
           value={body}
           onChangeText={setBody}
-          placeholder={placeholder || HINT}
           multiline
           minHeight={140}
           maxLength={BODY_MAX_LENGTH}
@@ -228,6 +235,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { paddingHorizontal: 16, paddingBottom: 32, gap: 24 },
   label: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, color: RENK.metin },
+  kindRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   notice: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12 },
   noticeText: { flex: 1, fontFamily: FONT.medium, fontSize: 14, lineHeight: 20, color: RENK.metin },
   counterNearLimit: { color: RENK.hata },
