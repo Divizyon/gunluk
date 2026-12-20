@@ -13,11 +13,11 @@ import Text from '../ui/AppText';
 
 type NavItemData = { label: string; icon: IconName; routeName: string };
 
-// Sıra tasarımdan (docs/tasarim/design-rules.md §7): Günlük · Akış · Taleplerim · Profil. Ortada + yok;
+// Sıra tasarımdan (docs/tasarim/design-rules.md §7): Günlük · Topluluk · Taleplerim · Profil. Ortada + yok;
 // kayıt ve talep ekleme her ekranın sağ üstündeki turuncu düğmeyle yapılır.
 const ITEMS: NavItemData[] = [
   { label: 'Günlük', icon: 'book', routeName: 'index' },
-  { label: 'Akış', icon: 'feed', routeName: 'feed' },
+  { label: 'Topluluk', icon: 'feed', routeName: 'feed' },
   { label: 'Talepler', icon: 'requests', routeName: 'my-requests' },
   { label: 'Profil', icon: 'profile', routeName: 'profile' },
 ];
