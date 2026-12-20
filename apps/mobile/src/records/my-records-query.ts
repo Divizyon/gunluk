@@ -10,6 +10,7 @@
 
 import { supabase } from '../lib/supabase';
 import { ENTRY_TAGS_SELECT, tagNames, type EntryTagsEmbed } from './entry-tags';
+import { normalizeKind, storedKinds } from './record-kind';
 import { RECORD_KINDS, type RecordKind, type RecordPage, type RecordSummary } from './record-types';
 import { createCursor, cursorFilter } from './my-records-cursor';
 
@@ -23,7 +24,8 @@ export const PAGE_SIZE = 50;
 export type RecordRow = {
   id: string;
   created_at: string;
-  kind: RecordKind;
+  /** Veritabanı değeri: eski memory ve learning de gelebilir; toSummary üç türe eşler (record-kind.ts). */
+  kind: string;
   body: string;
   /** Son düzenlenme zamanı; düzenlenmemiş kayıtta null (divizyon-veri #91, GNL-1.12-T1). */
   edited_at: string | null;
@@ -67,9 +69,10 @@ export function istanbulDate(timestamp: string): string {
 }
 
 export function toSummary(row: RecordRow): RecordSummary {
-  // Veritabanına yeni bir tür eklenip RECORD_KINDS güncellenmezse bütün liste düşmesin: hata kaydedilir,
-  // kart yine gösterilir, etiket yerine türün kendisi yazar (kindLabel). Web panelindeki davranışla aynı.
-  if (!RECORD_KINDS.includes(row.kind)) {
+  // Eski Anı ve Öğrenme kayıtları yeni gruplarına eşlenir. Tanınmayan bir tür gelirse bütün liste düşmesin: hata
+  // kaydedilir, kart yine gösterilir, etiket yerine türün kendisi yazar (kindLabel).
+  const kind = normalizeKind(row.kind);
+  if (kind === null) {
     console.error('Kayıtlarım: bilinmeyen kayıt türü', row.kind);
   }
   return {
@@ -82,7 +85,7 @@ export function toSummary(row: RecordRow): RecordSummary {
     programDayId: row.program_day_id ?? null,
     sprintId: row.sprint_id ?? null,
     isOffProgram: row.is_off_program === true,
-    kind: row.kind,
+    kind: kind ?? (row.kind as RecordKind),
     body: row.body,
     editedAt: row.edited_at,
     // Gerekçe kaldırmada zorunlu (DB kısıtı); yine de boş gelirse kayıt "kaldırıldı" görünür, gerekçe satırı çıkmaz.
@@ -143,7 +146,7 @@ export async function fetchMyRecords({
 
   // Tür filtresi (GNL-1.11, AC2). Sıralama ve imleç aynı kalır; filtre yalnız hangi satırların sayılacağını daraltır.
   if (kind !== null) {
-    query = query.eq('kind', kind);
+    query = query.in('kind', storedKinds(kind));
   }
 
   if (cursor !== null) {

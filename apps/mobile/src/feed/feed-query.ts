@@ -10,7 +10,8 @@ import { supabase } from '../lib/supabase';
 import { EMPTY_REACTIONS, type ReactionState } from '../reactions/reaction-state';
 import { fetchReactions } from '../reactions/reactions-api';
 import { ENTRY_TAGS_SELECT, tagNames, type EntryTagsEmbed } from '../records/entry-tags';
-import { RECORD_KINDS, type RecordKind } from '../records/record-types';
+import { normalizeKind, storedKinds } from '../records/record-kind';
+import type { RecordKind } from '../records/record-types';
 import { fetchFeedImages, NO_IMAGES, type FeedImages } from './feed-images';
 
 /** Oturumdaki kişinin sürmekte olan ekiplerinden biri (ortak.squads). */
@@ -81,7 +82,6 @@ type MembershipRow = {
   squads: { name: string } | null;
 };
 
-const KNOWN_KINDS: readonly string[] = RECORD_KINDS;
 
 async function currentUserId(): Promise<string> {
   const { data, error } = await supabase.auth.getSession();
@@ -159,7 +159,7 @@ export async function fetchFeed(
       : fromTable();
   // 34 · GNL-1.11-T1: tür süzgeci sunucuda; sayfalama ve sıralama süzgeçle birlikte aynen çalışır.
   if (kind !== null) {
-    query = query.eq('kind', kind);
+    query = query.in('kind', storedKinds(kind));
   }
   if (scope === 'mine') {
     query = query.eq('user_id', me);
@@ -219,7 +219,9 @@ export async function fetchFeed(
   const entries: FeedEntry[] = [];
   for (const row of rows) {
     // Bilinmeyen bir tür gelirse kart boş görünmesin; satır atlanır, durum kaydedilir.
-    if (!KNOWN_KINDS.includes(row.kind)) {
+    // Eski Anı ve Öğrenme kayıtları yeni türlerine eşlenir (record-kind.ts).
+    const kind = normalizeKind(row.kind);
+    if (kind === null) {
       console.error(`Akış: bilinmeyen kayıt türü atlandı (${row.kind})`);
       continue;
     }
@@ -227,7 +229,7 @@ export async function fetchFeed(
     entries.push({
       id: row.id,
       createdAt: row.created_at,
-      kind: row.kind as RecordKind,
+      kind,
       body: row.body,
       authorName: author ? fullNameOf(author.name, author.surname) : null,
       authorAvatarUri: author?.avatar_url ? (avatarUrls.get(author.avatar_url) ?? null) : null,

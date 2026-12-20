@@ -8,6 +8,7 @@
 import { istanbulDateOf } from '../lib/istanbul-time';
 import { supabase } from '../lib/supabase';
 import { RECORD_COLUMNS, toSummary, type RecordRow } from '../records/my-records-query';
+import { normalizeKind } from '../records/record-kind';
 import { RECORD_KINDS, type RecordKind, type RecordSummary } from '../records/record-types';
 import type { Period, Sprint } from './period-options';
 
@@ -61,7 +62,13 @@ async function fetchCounter(period: Period): Promise<CounterRow | null> {
 async function fetchKindCounts(period: Period): Promise<Map<string, number>> {
   const { data, error } = await supabase.schema('gunluk').rpc('my_period_summary', rangeParams(period));
   if (error) throw error;
-  return new Map(((data ?? []) as SummaryRow[]).map((row) => [row.kind, row.entry_count]));
+  // Eski Anı ve Öğrenme sayıları yeni gruplarına eklenir (record-kind.ts); tanınmayan tür olduğu gibi kalır.
+  const counts = new Map<string, number>();
+  for (const row of (data ?? []) as SummaryRow[]) {
+    const kind = normalizeKind(row.kind) ?? row.kind;
+    counts.set(kind, (counts.get(kind) ?? 0) + row.entry_count);
+  }
+  return counts;
 }
 
 async function fetchPeriodRecords(period: Period, today: string): Promise<RecordSummary[]> {

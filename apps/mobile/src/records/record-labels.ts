@@ -1,15 +1,13 @@
 import type { RecordKind } from './record-types';
 
-// Etiket metinleri GNL-1.3'teki beş tür adıyla aynı: kayıt formundaki tür seçimi de bu adları kullanıyor
+// Etiket metinleri GNL-1.3'teki üç tür adıyla aynı (PO revizesi, 20 Aralık): kayıt formundaki tür seçimi de bu adları kullanıyor
 // (EntryKindSelector.tsx, GNL-1.3-T2). Etiketin görsel bileşenini 24 · GNL-1.3-T3 yapacak; bu harita o task'a kadar
 // kartın düz metin göstermesi içindir. Görünürlük etiketi yok: PO revizyonu (6 Aralık, GNL-1.8 AC3) kartta
 // kapsam etiketi istemiyor.
 export const KIND_LABELS: Record<RecordKind, string> = {
-  work_done: 'Yapılan iş',
-  experience: 'Deneyim',
-  interaction: 'Etkileşim',
-  memory: 'Anı',
-  learning: 'Öğrenme',
+  interaction: 'Etkileşim ve anı',
+  experience: 'Deneyim ve öğrenme',
+  work_done: 'Yapılan iş veya faaliyet',
 };
 
 /** Türün ekrandaki adı. Haritada olmayan (yeni eklenmiş) bir türde değerin kendisi döner, ekran boş kalmaz. */

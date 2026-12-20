@@ -6,11 +6,9 @@ import type { RecordKind } from './record-types';
 // Cümleler PO onaylı: üç tarz arasından "C · yarım cümle" seçildi (Şükran Akkaya, 7 Aralık). Metin değişecekse
 // yalnız bu dosya değişir; yeni değer PO onayından geçer.
 export const KIND_HINTS: Record<RecordKind, string> = {
-  work_done: 'Bugün üzerinde çalıştığım iş…',
-  experience: 'Bugün ilk kez…',
   interaction: 'Bugün … ile konuştum ve…',
-  memory: 'Bugünden aklımda kalan an…',
-  learning: 'Bugün öğrendiğim şey…',
+  experience: 'Bugün ilk kez…',
+  work_done: 'Bugün üzerinde çalıştığım iş…',
 };
 
 /** Türün ipucu cümlesi. Haritada olmayan (yeni eklenmiş) bir türde boş metin döner: ipucu yoksa alan boş görünür. */

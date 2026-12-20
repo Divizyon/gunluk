@@ -10,10 +10,8 @@ import { FONT } from '../theme/fonts';
 // renk tek başına anlam taşımaz: her tür ikon + metinle gösterilir.
 export const KIND_STYLES: Record<RecordKind, { background: string; color: string; icon: IconName }> = {
   work_done: { background: '#EFEAFE', color: '#5B3FB8', icon: 'check' },
-  learning: { background: '#E0F4F1', color: '#11695E', icon: 'book' },
   interaction: { background: '#FDE8F0', color: '#A1305E', icon: 'chat' },
   experience: { background: '#E7EEFB', color: '#2F57A8', icon: 'star' },
-  memory: { background: '#F7EAE3', color: '#8A4A2B', icon: 'flag' },
 };
 
 type EntryKindBadgeProps = {

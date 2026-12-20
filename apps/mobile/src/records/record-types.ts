@@ -8,10 +8,11 @@
 
 
 import type { ReactionState } from '../reactions/reaction-state';
+import { RECORD_KINDS, type RecordKind } from './record-kind';
 
-/** Yapılan iş, Deneyim, Etkileşim, Anı, Öğrenme. Sıra veritabanındaki gibi (GNL-1.3). */
-export const RECORD_KINDS = ['work_done', 'experience', 'interaction', 'memory', 'learning'] as const;
-export type RecordKind = (typeof RECORD_KINDS)[number];
+// Tür tanımı record-kind.ts'te (üç tür; eski memory ve learning okunurken eşlenir).
+export { RECORD_KINDS };
+export type { RecordKind };
 
 /** Kayıtlarım listesinde bir kartın ihtiyaç duyduğu alanlar. */
 export type RecordSummary = {
