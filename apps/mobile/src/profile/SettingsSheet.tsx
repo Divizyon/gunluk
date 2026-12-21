@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
@@ -17,7 +18,7 @@ type Props = {
 /**
  * 10 · GNL-4.7-T1 (revize 20 Aralık): Ayarlar alttan açılan panel. E-posta ve "Çıkış yap"; "Çıkış yap" aynı panelde onay
  * adımına geçer (40 · GNL-1.1-T3: başlık, tek cümle, kırmızı onay, beyaz Vazgeç). İki ayrı Modal üst üste açılmasın
- * diye onay da bu panelin içindedir. Hatırlatma ayarları satırı Bildirimler ekranı (#166) merge olunca eklenir.
+ * diye onay da bu panelin içindedir. "Bildirimler" satırı bildirim tercihleri ekranını (/notification-settings, #166) açar.
  */
 export default function SettingsSheet({ visible, email, onClose, onSignOut }: Props) {
   const [confirming, setConfirming] = useState(false);
@@ -68,6 +69,21 @@ export default function SettingsSheet({ visible, email, onClose, onSignOut }: Pr
                   </Text>
                 </View>
                 <Pressable
+                  testID="settings-notifications"
+                  onPress={() => {
+                    close();
+                    router.push('/notification-settings');
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Bildirimler"
+                  style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+                >
+                  <Icon name="bell" color={RENK.metin} size={20} />
+                  <Text style={styles.rowLabel}>Bildirimler</Text>
+                  <View style={styles.rowSpacer} />
+                  <Icon name="chevron-right" color={RENK.ikincil} size={18} />
+                </Pressable>
+                <Pressable
                   testID="sign-out-button"
                   onPress={() => setConfirming(true)}
                   accessibilityRole="button"
@@ -103,6 +119,7 @@ const styles = StyleSheet.create({
   row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, borderRadius: 16, backgroundColor: '#FFFFFF' },
   rowLabel: { fontFamily: FONT.bold, fontSize: 15, color: RENK.metin },
   rowValue: { flex: 1, textAlign: 'right', fontFamily: FONT.regular, fontSize: 15, color: RENK.ikincil },
+  rowSpacer: { flex: 1 },
   signOutText: { fontFamily: FONT.bold, fontSize: 16, color: RENK.hata },
   danger: { minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: RENK.hata },
   dangerText: { fontFamily: FONT.bold, fontSize: 16, color: '#FFFFFF' },

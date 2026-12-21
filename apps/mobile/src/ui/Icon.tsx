@@ -32,6 +32,7 @@ export type IconName =
   | 'chevron-down'
   | 'camera'
   | 'globe'
+  | 'bell'
   | 'group'
   | 'settings';
 
@@ -162,6 +163,7 @@ export default function Icon({ name, color, size = 20, bold = false }: IconProps
       ) : null}
       {name === 'heart' ? <Path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z" /> : null}
       {name === 'comment' ? <Path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-8l-5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5Z" /> : null}
+      {name === 'bell' ? <Path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15L6 17ZM10 21h4" /> : null}
       {name === 'filter' ? <Path d="M4 6h16M7 12h10M10 18h4" /> : null}
     </Svg>
   );
