@@ -537,7 +537,7 @@ export default function GunlukScreen() {
               kazanımları (R · T-09). T-06, T-07 ve T-09 kendi PR'larında bu yere eklenir. */}
 
           {/* 08 · Bugünün sayfası (R · T-07): bugün kayıt varsa yer kaplamaz; program dışı günde yalnız metin değişir. */}
-          <RecordTodaySection canRecord={membership === 'active'} />
+          <RecordTodaySection today={today} canRecord={membership === 'active'} />
 
           {/* 09 · Durum: sprint kartı (R · T-04); görev kartı R · T-04b ile gelir. Seri kartı yok (seri Profil'de). */}
           <StatusSection />

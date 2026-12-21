@@ -49,14 +49,15 @@ function useWiggle(enabled: boolean) {
 /**
  * Bugün · "Bugünün sayfası" (R · T-07, revizyon R-08). Bugün henüz kayıt yoksa günlük tutmaya davet eden kart ve tam genişlikte
  * "Günlüğe yaz" düğmesi; dokununca yeni kayıt açılır. Kayıt bırakılınca kart kalkar (ekrana dönünce tazelenir).
+ * `today` ekrandaki İstanbul günüdür: gece yarısı geçince ya da uygulama ertesi gün öne gelince durum yeniden okunur.
  * Program dışı günde de aynı kart görünür, yalnız metni değişir (Sueda'nın 20 Aralık isteği: günlük tutmaya yönlendir).
  */
-export default function RecordTodaySection({ canRecord }: { canRecord: boolean }) {
-  const load = useCallback(() => fetchTodayRecordState(), []);
+export default function RecordTodaySection({ today, canRecord }: { today: string; canRecord: boolean }) {
+  const load = useCallback(() => fetchTodayRecordState(today), [today]);
   const { data, failed, reload } = useSectionData(load);
   useReloadOnFocus(reload);
   const reducedMotion = useReducedMotion();
-  const visible = canRecord && !failed && !!data && !data.hasRecordToday;
+  const visible = canRecord && !failed && !!data && data.today === today && !data.hasRecordToday;
   const rotate = useWiggle(visible && !reducedMotion);
 
   // Kayıt bırakamayan (pasif) kişiye, bugün kaydı olana ya da durum okunamayana gösterilmez: yanlışlıkla
