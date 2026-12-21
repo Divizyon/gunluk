@@ -7,11 +7,13 @@ import {
   DEFAULT_REMINDER_HOUR,
   entryRemindersEnabled,
   firedTodayReminder,
+  foregroundSyncKind,
   isMissingColumnError,
   isReminderHour,
   nextPlannedReminders,
   parsePlannedReminders,
   planReminderDays,
+  preferenceAction,
   REMINDER_HOURS,
   reminderHourLabel,
   reminderHourOf,
@@ -269,3 +271,22 @@ test('kapatılırken yalnız bugün gitmiş hatırlatma kalır; geçmiş günler
   };
   assert.deepEqual(firedTodayReminder(planned, '2026-12-18', now), { '2026-12-18': planned['2026-12-18'] });
 });
+
+// GNL-7.5-T1 · QA bulgusu: tercih her öne gelişte okunur
+test('5 dakika dolmadan öne gelince yalnız tercih okunur, dolunca tam kurulum', () => {
+  const dakika = 60 * 1000;
+  assert.equal(foregroundSyncKind(10 * dakika, 9 * dakika, 5 * dakika), 'preference');
+  assert.equal(foregroundSyncKind(14 * dakika, 9 * dakika, 5 * dakika), 'full');
+  assert.equal(foregroundSyncKind(20 * dakika, 9 * dakika, 5 * dakika), 'full');
+});
+
+test('tercih kapalıysa kurulu hatırlatma silinir', () => {
+  assert.equal(preferenceAction(false, true), 'clear');
+  assert.equal(preferenceAction(false, false), 'none');
+});
+
+test('tercih açık ve kurulu hatırlatma yoksa (yeniden açılmış) tam kurulum yapılır', () => {
+  assert.equal(preferenceAction(true, false), 'full');
+  assert.equal(preferenceAction(true, true), 'none');
+});
+
