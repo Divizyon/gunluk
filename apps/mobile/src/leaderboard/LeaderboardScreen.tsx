@@ -29,6 +29,9 @@ const BLOCK_HEIGHT = [118, 88, 66];
 
 const SCOPE_LABEL: Record<LeaderboardScope, string> = { sprint: 'Bu sprint', program: 'Programın tamamı' };
 
+/** Bir dönemin yükleme sonucu. Seçili dönemle eşleşmiyorsa (dönem yeni değişti) ekran "yükleniyor" sayar. */
+type LoadResult = { scope: LeaderboardScope; people: LeaderboardPerson[] | null; failed: boolean };
+
 /**
  * LİDER TABLOSU (R · T-21). Profil'den ve seri rozetinden açılır.
  * Üstte iki ölçüt: "En çok kayıt" ve "En uzun seri"; altında dönem: "Bu sprint" (varsayılan) ve "Programın tamamı".
@@ -39,25 +42,26 @@ export default function LeaderboardScreen() {
   const params = useLocalSearchParams<{ metric?: string }>();
   const [metric, setMetric] = useState<LeaderboardMetric>(params.metric === 'streak' ? 'streak' : 'entries');
   const [scope, setScope] = useState<LeaderboardScope>('sprint');
-  const [people, setPeople] = useState<LeaderboardPerson[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [result, setResult] = useState<LoadResult | null>(null);
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
     let alive = true;
-    setPeople(null);
-    setFailed(false);
     fetchLeaderboard(scope)
       .then((rows) => {
-        if (alive) setPeople(rows);
+        if (alive) setResult({ scope, people: rows, failed: false });
       })
       .catch(() => {
-        if (alive) setFailed(true);
+        if (alive) setResult({ scope, people: null, failed: true });
       });
     return () => {
       alive = false;
     };
   }, [scope]);
+
+  const current = result?.scope === scope ? result : null;
+  const people = current?.people ?? null;
+  const failed = current?.failed ?? false;
 
   const ranked: RankedPerson[] = people ? rankPeople(people, metric) : [];
   const podium = ranked.slice(0, 3);
