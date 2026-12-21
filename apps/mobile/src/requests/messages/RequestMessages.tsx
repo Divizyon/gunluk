@@ -18,15 +18,12 @@ import { updateMessageBody, type UpdateMessageResult } from './update-message';
 
 type Props = {
   requestId: string;
-  // Değişince mesajlar yeniden okunur; yüklenen liste ekrana gelince onLoaded bu değerle çağrılır (GNL-7.3-T2).
-  scrollKey?: string;
-  onLoaded?: (scrollKey: string | undefined) => void;
 };
 
 type LoadState =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'ready'; messages: RequestMessage[]; imageUrls: Map<string, string>; scrollKey: string | undefined };
+  | { status: 'ready'; messages: RequestMessage[]; imageUrls: Map<string, string> };
 
 const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 
@@ -60,7 +57,7 @@ function timeLabel(iso: string): string {
  * kendi mesajların sağda amber, diğerleri solda beyaz ("ad · rol"). Bölüm kendi hatasını gösterir;
  * mesajlar okunamazsa detayın geri kalanı açık kalır.
  */
-export default function RequestMessages({ requestId, scrollKey, onLoaded }: Props) {
+export default function RequestMessages({ requestId }: Props) {
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
   // Her artışta mesajlar yeniden istenir ("Tekrar dene").
   const [attempt, setAttempt] = useState(0);
@@ -93,7 +90,7 @@ export default function RequestMessages({ requestId, scrollKey, onLoaded }: Prop
     fetchRequestMessages(requestId).then(
       ({ messages, imageUrls }) => {
         if (stale) return;
-        setLoadState({ status: 'ready', messages, imageUrls, scrollKey });
+        setLoadState({ status: 'ready', messages, imageUrls });
       },
       (error: unknown) => {
         // Kullanıcıya iç ayrıntı gösterilmez; hata yutulmaz, kaydedilir.
@@ -105,12 +102,7 @@ export default function RequestMessages({ requestId, scrollKey, onLoaded }: Prop
     return () => {
       stale = true;
     };
-  }, [requestId, attempt, scrollKey]);
-
-  // Liste çizildikten sonra haber verilir; hangi istekten geldiği scrollKey ile bellidir (eski liste kaydırmaz).
-  useEffect(() => {
-    if (loadState.status === 'ready') onLoaded?.(loadState.scrollKey);
-  }, [loadState, onLoaded]);
+  }, [requestId, attempt]);
 
   function retry() {
     setLoadState({ status: 'loading' });

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RENK } from '../giris/tema';
@@ -21,7 +21,6 @@ import ProjectProposalDetails from './ProjectProposalDetails';
 import RequestAssignment from './RequestAssignment';
 import { requestStatusName } from './request-badge-colors';
 import { RequestStatusBadge } from './RequestBadges';
-import type { RequestTab } from './request-target';
 import RequestStatusBox from './RequestStatusBox';
 import { useRequestAssignment } from './use-request-assignment';
 
@@ -29,11 +28,6 @@ type Props = {
   // null: talep yok ya da görme yetkisi yok. Asıl korumayı veritabanı (RLS, can_see_request) yapar;
   // yetkisi olmayana talep hiç gelmez, ekran yalnızca bunu kullanıcıya söyler.
   request: RequestDetails | null;
-  // Açık sekme; dışarıdan verilir ki bildirim gibi yönlendirmeler seçebilsin (GNL-7.3-T2).
-  tab: RequestTab;
-  onTabChange: (tab: RequestTab) => void;
-  // Yeni bir değer gelince mesajlar yeniden okunur ve Sohbet bir kez en alta kayar (bkz. request-target.ts).
-  scrollKey?: string;
   onBack: () => void;
   // Düzenle ve İptal et sağ üstteki ⋯ menüsünde (35 · GNL-2.R3). Hangi seçeneğin görüneceğine çağıran karar verir;
   // menü yalnız talep sahibine ve en az bir seçenek varken görünür. Kapat ve Yeniden aç durum kutusunda.
@@ -56,7 +50,9 @@ type Props = {
   onRequestChanged?: () => void;
 };
 
-const TABS: { key: RequestTab; label: string }[] = [
+type Tab = 'detail' | 'chat';
+
+const TABS: { key: Tab; label: string }[] = [
   { key: 'detail', label: 'Detay' },
   { key: 'chat', label: 'Sohbet' },
 ];
@@ -65,9 +61,6 @@ type Action = 'edit' | 'cancel';
 
 export default function RequestDetail({
   request,
-  tab,
-  onTabChange,
-  scrollKey,
   onBack,
   onEdit,
   onCancel,
@@ -82,21 +75,11 @@ export default function RequestDetail({
   const insets = useSafeAreaInsets();
   // Her artışta mesaj bölümü yeniden kurulur ve mesajları yeniden okur (gönderimden sonra).
   const [messagesVersion, setMessagesVersion] = useState(0);
+  const [tab, setTab] = useState<Tab>('detail');
   const [cancelOpen, setCancelOpen] = useState(false);
   // Atama bir kez okunur: bilgi kutusundaki hücreler ve durum kutusundaki üstlenen adı aynı veriyi kullanır.
   // request her yeniden okumada yeni nesnedir; talep yenilenince atama da yeniden okunur.
   const assignment = useRequestAssignment(request?.id ?? null, request);
-
-  // Yönlendirmeyle gelindiyse (scrollKey) mesajlar yüklenince bir kez en alta kayılır. Elle sekme değiştirme,
-  // mesaj gönderme ve anlık güncelleme kaydırmaz.
-  const chatScroll = useRef<ScrollViewInstance>(null);
-  const scrolledFor = useRef<string | undefined>(undefined);
-  const onMessagesLoaded = useCallback((key: string | undefined) => {
-    if (key === undefined || key === scrolledFor.current) return;
-    scrolledFor.current = key;
-    // Yeni mesajlar yerleştikten sonra kaydırılır.
-    requestAnimationFrame(() => chatScroll.current?.scrollToEnd({ animated: false }));
-  }, []);
 
   if (request === null) {
     return (
@@ -193,7 +176,7 @@ export default function RequestDetail({
           ) : null}
         </View>
       </View>
-      <DetailTabs tab={tab} onChange={onTabChange} />
+      <DetailTabs tab={tab} onChange={setTab} />
 
       {/* Detay ve Sohbet sekmelerinin altı #EDEFF4 (tasarım §2). İkisi de bağlı kalır: sekme değişince içerik yeniden okunmaz. */}
       <View style={styles.content}>
@@ -252,14 +235,9 @@ export default function RequestDetail({
           style={[styles.pane, tab !== 'chat' && styles.hidden]}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <ScrollView ref={chatScroll} contentContainerStyle={styles.chatContent} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={styles.chatContent} keyboardShouldPersistTaps="handled">
             {/* Yazışma (25 · GNL-2.10-T3): kendi yükleme ve hata durumu var; okunamazsa detay açık kalır. */}
-            <RequestMessages
-              key={messagesVersion}
-              requestId={request.id}
-              scrollKey={scrollKey}
-              onLoaded={onMessagesLoaded}
-            />
+            <RequestMessages key={messagesVersion} requestId={request.id} />
           </ScrollView>
           {/* Mesaj yazma (CU-z8r3fe9h4v): kapalı ve iptal edilmiş talepte pasif, nedeni yazar. */}
           <View style={[styles.composer, { paddingBottom: insets.bottom + 12 }]}>
@@ -292,12 +270,11 @@ export default function RequestDetail({
 
 // Detay / Sohbet sekmeleri: seçili sekmenin altındaki turuncu çizgi yaylanarak kayar (tasarım §6, 550 ms);
 // "Hareketi azalt" açıksa anında.
-function DetailTabs({ tab, onChange }: { tab: RequestTab; onChange: (tab: RequestTab) => void }) {
+function DetailTabs({ tab, onChange }: { tab: Tab; onChange: (tab: Tab) => void }) {
   const reduced = useReducedMotion();
-  const target = tab === 'detail' ? 0 : 1;
-  // Çizgi açılan sekmede başlar; Sohbet'le açılışta Detay'dan kaymaz.
-  const [position] = useState(() => new Animated.Value(target));
+  const [position] = useState(() => new Animated.Value(0));
   const [width, setWidth] = useState(0);
+  const target = tab === 'detail' ? 0 : 1;
 
   useEffect(() => {
     if (reduced) {

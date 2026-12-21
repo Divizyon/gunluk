@@ -5,7 +5,6 @@ import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
-import { installForegroundNotificationHandler } from '../notifications/foreground-handler';
 import { useNotificationNavigation } from '../notifications/notification-response';
 import { NotificationPromptProvider } from '../notifications/NotificationPromptProvider';
 import { OturumSaglayici, useOturum } from '../oturum/OturumSaglayici';
@@ -15,8 +14,6 @@ import ToastHost from '../ui/ToastHost';
 
 // Tema açığa kilitli (koyu tema yok; Android'de arka plandan dönünce koyuya geçmesin). Bkz. theme/lock-light-theme.ts.
 lockLightTheme();
-// Bildirim uygulama açıkken gelirse gösterilsin mi (GNL-7.3-T2); ilk bildirimden önce kurulmalı.
-installForegroundNotificationHandler();
 
 // Uygulamanın kökü. Oturum varsa uygulama ekranları, yoksa giriş ekranları açılır (Stack.Protected).
 // Yeni ekran ekleyen: oturum gerektiren route'u ilk Protected grubuna, girişten önce açılanı ikinciye yaz.

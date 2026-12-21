@@ -17,13 +17,13 @@ export function useNotificationNavigation(ready: boolean): void {
 
   useEffect(() => {
     if (!response) return;
-    const { identifier, content } = response.notification.request;
+    const { content } = response.notification.request;
     const target =
       response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER ? parseRequestTarget(content.data) : null;
     if (target !== null) {
       if (!ready) return;
-      // navigate: aynı talep zaten üstteyse ikinci kez açılmaz, yalnız sekmesi değişir.
-      router.navigate(requestTargetHref(target, identifier));
+      // navigate: aynı talep zaten üstteyse ikinci kez açılmaz.
+      router.navigate(requestTargetHref(target));
     }
     // Aynı dokunuş bir daha işlenmesin. Hedefi olmayan bildirimde (ör. hatırlatma) uygulama normal açılır.
     Notifications.clearLastNotificationResponse();
