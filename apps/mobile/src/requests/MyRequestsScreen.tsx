@@ -24,6 +24,7 @@ export default function MyRequestsScreen() {
           <ScreenHeader
             title="Talepler"
             subtitle={summary ?? undefined}
+            profile
             right={
               <GlassButton
                 testID="create-request-button"

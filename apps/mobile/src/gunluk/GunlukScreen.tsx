@@ -129,6 +129,7 @@ export default function GunlukScreen() {
             title="Divizyon Günlüğü"
             subtitle={formatMonthTitle(month)}
             subtitleTestID="calendar-month"
+            profile
             right={
               membership === 'active' ? (
                 <GlassButton

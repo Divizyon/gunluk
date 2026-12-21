@@ -154,7 +154,7 @@ export default function FeedScreen() {
     <TabScene>
       <SafeAreaView style={styles.screen} edges={['top']}>
         <View style={styles.header}>
-          <ScreenHeader title="Topluluk" subtitle={formatLongDate(today)} subtitleTestID="feed-date" />
+          <ScreenHeader title="Topluluk" subtitle={formatLongDate(today)} subtitleTestID="feed-date" profile />
           <GlassSearchBar testID="feed-search" value={query} onChangeText={setQuery} placeholder="Toplulukta ara" />
           <View testID="feed-kind-chips" accessibilityRole="radiogroup" style={styles.chips}>
             {KIND_CHIPS.map((chip) => {

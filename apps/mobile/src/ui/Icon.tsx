@@ -32,7 +32,8 @@ export type IconName =
   | 'chevron-down'
   | 'camera'
   | 'globe'
-  | 'group';
+  | 'group'
+  | 'settings';
 
 type IconProps = {
   name: IconName;
@@ -102,6 +103,13 @@ export default function Icon({ name, color, size = 20, bold = false }: IconProps
       {name === 'chevron-left' ? <Path d="m15 6-6 6 6 6" /> : null}
       {name === 'chevron-right' ? <Path d="m9 6 6 6-6 6" /> : null}
       {name === 'logout' ? <Path d="M15 4h4v16h-4M10 17l5-5-5-5M15 12H4" /> : null}
+      {name === 'settings' ? (
+        <>
+          <Path d="M4 7h8M18 7h2M4 17h2M12 17h8" />
+          <Circle cx="15" cy="7" r="2.5" />
+          <Circle cx="9" cy="17" r="2.5" />
+        </>
+      ) : null}
       {name === 'chevron-down' ? <Path d="m6 9 6 6 6-6" /> : null}
       {name === 'globe' ? (
         <>

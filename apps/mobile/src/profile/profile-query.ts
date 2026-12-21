@@ -3,7 +3,7 @@
 
 import { fetchAvatarUrls } from '../avatar/avatar-urls';
 import { fetchAttendanceSummary, type AttendanceSummary } from '../gunluk/event-attendance-query';
-import { fullNameOf, shortNameOf } from '../lib/person-name';
+import { fullNameOf, initialsOf, shortNameOf } from '../lib/person-name';
 import { istanbulDateOf } from '../lib/istanbul-time';
 import { supabase } from '../lib/supabase';
 import { parseDayCounter, type DayCounter, type DayCounterRow } from './day-counter-parse';
@@ -22,6 +22,8 @@ export type ProfileInfo = {
   /** Günlük uygulamasındaki rol adı, örn. "Katılımcı". */
   roleName: string | null;
   squadName: string | null;
+  /** Squad key'i ("squad-03"); kapak rengi buradan seçilir (squad-colors.ts). */
+  squadKey: string | null;
   /** Program (ortak.iterations adı); bugünü kapsayan, yoksa en son başlayan. Okunamazsa null. */
   programName: string | null;
   /** "Ömer F." biçiminde squad'ın mentoru. */
@@ -84,7 +86,7 @@ async function fetchProgramName(): Promise<string | null> {
 
 type UserRow = { name: string; surname: string; avatar_url: string | null };
 type RoleRow = { roles: { app_id: string; name: string } | null };
-type SquadRow = { squad_id: number; member_role: 'uye' | 'mentor'; squads: { name: string } | null };
+type SquadRow = { squad_id: number; member_role: 'uye' | 'mentor'; squads: { name: string; key: string } | null };
 type MentorRow = { users: { name: string; surname: string } | null };
 
 export async function fetchProfile(): Promise<ProfileInfo> {
@@ -120,7 +122,7 @@ export async function fetchProfile(): Promise<ProfileInfo> {
       .overrideTypes<RoleRow[], { merge: false }>(),
     ortak()
       .from('squad_members')
-      .select('squad_id, member_role, squads(name)')
+      .select('squad_id, member_role, squads(name, key)')
       .eq('user_id', me)
       .is('left_on', null)
       .overrideTypes<SquadRow[], { merge: false }>(),
@@ -162,6 +164,7 @@ export async function fetchProfile(): Promise<ProfileInfo> {
     fullName: user ? fullNameOf(user.name, user.surname) : null,
     roleName,
     squadName: squad?.squads?.name ?? null,
+    squadKey: squad?.squads?.key ?? null,
     programName,
     mentorName,
     entryCount,
@@ -170,4 +173,24 @@ export async function fetchProfile(): Promise<ProfileInfo> {
     requestCount,
     attendance,
   };
+}
+
+export type OwnAvatar = { initials: string; uri: string | null };
+
+/** Üst çubuktaki küçük profil düğmesi için: yalnız kendi adı ve resmi (Profil'in tüm sayıları okunmaz). */
+export async function fetchOwnAvatar(): Promise<OwnAvatar> {
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw sessionError;
+  const me = sessionData.session?.user.id;
+  if (!me) throw new Error('Profil resmi için oturum gerekli.');
+  const { data, error } = await supabase
+    .schema('ortak')
+    .from('users')
+    .select('name, surname, avatar_url')
+    .eq('id', me)
+    .maybeSingle<UserRow>();
+  if (error) throw error;
+  const path = data?.avatar_url ?? null;
+  const uri = path ? ((await fetchAvatarUrls([path])).get(path) ?? null) : null;
+  return { initials: initialsOf(data?.name ?? '', data?.surname ?? ''), uri };
 }

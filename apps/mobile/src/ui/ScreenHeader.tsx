@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
+import ProfileButton from '../profile/ProfileButton';
 import Text from './AppText';
 
 type ScreenHeaderProps = {
@@ -11,10 +12,12 @@ type ScreenHeaderProps = {
   /** Sağ üstteki eylemler (örn. önceki/sonraki ay). */
   right?: ReactNode;
   subtitleTestID?: string;
+  /** Sağ üstte profil resmi düğmesi (10 · GNL-4.7-T1): Günlük, Topluluk ve Talepler başlıklarında. */
+  profile?: boolean;
 };
 
 /** Ana ekran başlığı: 32/36, -0.03em (tasarım sistemi display), altında 13/16 yardımcı metin. */
-export default function ScreenHeader({ title, subtitle, right, subtitleTestID }: ScreenHeaderProps) {
+export default function ScreenHeader({ title, subtitle, right, subtitleTestID, profile = false }: ScreenHeaderProps) {
   return (
     <View style={styles.row}>
       <View style={styles.text}>
@@ -28,6 +31,7 @@ export default function ScreenHeader({ title, subtitle, right, subtitleTestID }:
         ) : null}
       </View>
       {right}
+      {profile ? <ProfileButton /> : null}
     </View>
   );
 }

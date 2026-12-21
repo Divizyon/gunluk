@@ -3,7 +3,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import BottomNav from '../../feed/BottomNav';
 import { GlassProvider } from '../../ui/glass/GlassTarget';
 
-// Giriş yapmış kullanıcının ana ekranları (docs/tasarim/design-rules.md): Günlük (açılış), Topluluk, Taleplerim, Profil.
+// Giriş yapmış kullanıcının ana ekranları (docs/tasarim/design-rules.md): Günlük (açılış), Topluluk, Talepler. Profil sağ üstteki profil resminden açılır (app/profile.tsx).
 // Alt bar BottomNav'dır; ortada + yoktur: kayıt ve talep ekleme ekranların sağ üstündeki turuncu düğmeyle yapılır.
 export default function SekmeDuzeni() {
   return (
@@ -15,7 +15,6 @@ export default function SekmeDuzeni() {
         <Tabs.Screen name="index" options={{ title: 'Günlük' }} />
         <Tabs.Screen name="feed" options={{ title: 'Topluluk' }} />
         <Tabs.Screen name="my-requests" options={{ title: 'Talepler' }} />
-        <Tabs.Screen name="profile" options={{ title: 'Profil' }} />
       </Tabs>
     </GlassProvider>
   );

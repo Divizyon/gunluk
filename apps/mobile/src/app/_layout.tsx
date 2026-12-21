@@ -60,6 +60,8 @@ function Gezinti() {
         <Stack.Screen name="my-records/[id]" />
         <Stack.Screen name="my-records/edit/[id]" />
         <Stack.Screen name="period-summary" />
+        {/* Profil sekmelerin üstünde açılır; girişi ana ekranların sağ üstündeki profil resmidir. */}
+        <Stack.Screen name="profile" />
         {/* Talep formu ve talep detayı, sekme çubuğunun üstünde açılır. */}
         <Stack.Screen name="requests/new" />
         <Stack.Screen name="requests/[id]" />
