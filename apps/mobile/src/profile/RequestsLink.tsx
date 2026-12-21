@@ -29,7 +29,7 @@ async function fetchOpenCount(): Promise<number> {
 export default function RequestsLink({ accent }: { accent: Accent }) {
   const { data: open, reload } = useAsyncData(fetchOpenCount);
   useReloadOnFocus(reload);
-  const subtitle = open === null ? 'Taleplerin ve sohbetlerin' : open > 0 ? `${open} talep sonuç bekliyor` : 'Bekleyen talep yok';
+  const subtitle = open === null ? 'Taleplerin' : open > 0 ? `${open} talep sonuç bekliyor` : 'Bekleyen talep yok';
 
   return (
     <Pressable

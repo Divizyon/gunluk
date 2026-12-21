@@ -1,4 +1,4 @@
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../../lib/supabase';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../lib/supabase';
 
 // 15 dakikalık düzenleme süresi telefonun değil sistemin saatine göre hesaplanır (GNL-2.11-T1). Sunucunun saati,
 // Supabase'e giden herhangi bir yanıtın `Date` başlığından okunur; telefon saatiyle farkı (ofset) saklanır ve

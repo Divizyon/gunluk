@@ -12,7 +12,7 @@ import { FONT } from '../theme/fonts';
 import Text from '../ui/AppText';
 import GlassButton from '../ui/glass/GlassButton';
 import GlassField from '../ui/glass/GlassField';
-import { fetchServerOffsetMs, getCachedServerOffsetMs } from './messages/server-clock';
+import { fetchServerOffsetMs, getCachedServerOffsetMs } from './server-clock';
 import type { RequestDetails } from './my-requests';
 import { isValidReason } from './request-outcome';
 import { autoCloseText, statusBoxText } from './request-status-text';

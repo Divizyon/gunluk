@@ -29,17 +29,21 @@ import { DESCRIPTION_MAX_LENGTH, TITLE_MAX_LENGTH, type RequestType } from './re
 import type { SubmitFailure, SubmitResult } from './submit/submit-request';
 
 /**
- * Revizyon task 21 (yerel tasarım çalışması): yeni talep formunda yalnız başlık, açıklama ve ek var; tür, alt tür ve
- * "Kim görebilir" kalktı. Tür ve alıcıyı program ekibi panelden seçecek. Veritabanı türsüz talebi henüz kabul etmiyor
- * (gunluk.requests.type_id zorunlu); divizyon-veri'de karar verilene kadar sade formdan gelen talep gönderilemez.
- * false yapılırsa eski iki adımlı form (önce tür) geri gelir.
+ * Revizyon task 21 (yerel tasarım çalışması): yeni talep formunda "Kim görebilir" ve ek alanı yok; alıcıyı program
+ * ekibi panelden seçer. false yapılırsa ikisi geri gelir.
  */
 export const SIMPLE_REQUEST_FORM = true;
+
+/**
+ * Yerel tasarım, 21 Aralık: yeni talepte tür seçimi geri geldi. Önce "Ne hakkında?" listesinden tür seçilir, sonra
+ * başlık ve açıklama yazılır. false yapılırsa form türsüz açılır (veritabanı türsüz talebi kabul etmez).
+ */
+export const REQUEST_TYPE_STEP = true;
 
 export type NewRequest = {
   // Form açılınca bir kez üretilir, her denemede aynı gider: aynı talep iki kez oluşmaz (GNL-2.1-T6 · AC5).
   clientRequestId: string;
-  /** Sade formda null: tür panelde seçilir (task 21). */
+  /** Tür adımı kapalıysa null (REQUEST_TYPE_STEP). */
   typeId: string | null;
   subtypeId: string | null;
   title: string;
@@ -130,7 +134,7 @@ export default function RequestForm(props: Props) {
   const selectedType = types.find((type) => type.id === typeId);
   const subtypes = selectedType?.subtypes ?? [];
 
-  const typeMissing = !SIMPLE_REQUEST_FORM && typeId === null;
+  const typeMissing = REQUEST_TYPE_STEP && typeId === null;
   const titleMissing = title.trim().length === 0;
   const descriptionMissing = description.trim().length === 0;
   const sending = send.phase === 'sending';
@@ -232,7 +236,7 @@ export default function RequestForm(props: Props) {
   const descriptionError = descriptionMissing && (touched.has('description') || attempted);
   // Yeni talepte iki adım (yerel tasarım çalışması): önce "Ne hakkında?" listesinden tür seçilir, sonra form açılır.
   // Tür değiştirilince yazılanlar silinmez.
-  const choosingType = !SIMPLE_REQUEST_FORM && !editing && typeId === null;
+  const choosingType = REQUEST_TYPE_STEP && !editing && typeId === null;
 
   return (
     <View style={styles.screen}>
@@ -272,7 +276,7 @@ export default function RequestForm(props: Props) {
       {send.phase === 'failed' && (
         <View style={styles.notice} testID="submit-error" accessibilityRole="alert">
           <Text style={styles.failureText}>
-            {SIMPLE_REQUEST_FORM && send.failure === 'rejected'
+            {!REQUEST_TYPE_STEP && send.failure === 'rejected'
               ? 'Talep şimdilik gönderilemiyor: yönlendirme panele taşınınca açılacak. Yazdıkların ve eklerin silinmedi.'
               : FAILURE_MESSAGES[send.failure]}
           </Text>
@@ -327,8 +331,8 @@ export default function RequestForm(props: Props) {
           automaticallyAdjustKeyboardInsets
         >
           {/* Seçilen tür: renkli başlık şeridi; "Değiştir" ilk adıma döner. */}
-          {/* Sade formda tür yok (task 21): kısa bir açıklama, talebin nereye gideceğini söyler. */}
-          {SIMPLE_REQUEST_FORM && !editing ? (
+          {/* Tür adımı kapalıysa: kısa bir açıklama, talebin nereye gideceğini söyler. */}
+          {!REQUEST_TYPE_STEP && !editing ? (
             <View style={styles.intro}>
               <Text style={styles.introTitle}>Neye ihtiyacın var?</Text>
               <Text style={styles.introText}>Kısaca anlat; program ekibi talebini doğru kişiye yönlendirir.</Text>

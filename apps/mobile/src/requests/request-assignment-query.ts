@@ -9,7 +9,7 @@
 // Üretilen DB tipleri henüz yok; satır tipleri elle yazıldı, tipler gelince onlarla değiştirilir.
 
 import { supabase } from '../lib/supabase';
-import { knownRoleLabel } from './messages/sender-role';
+import { knownRoleLabel } from './sender-role';
 import { UNKNOWN_CLAIMER } from './request-detail-query';
 import { mockRequestAssignment } from './mock-request-details';
 import { isMockRequestId } from './mock-requests';
@@ -31,7 +31,7 @@ export type AssignedUser = {
   /**
    * Rolün ekranda görünen adı. ortak.user_roles RLS'i başkasının rolünü açmadığından rol anahtarı
    * gunluk.request_assignee_role security definer fonksiyonundan okunur (divizyon-veri #160); etiket
-   * eşlemesi messages/sender-role.ts ile (CU-z8r3fe9h4u). Fonksiyon null döner, yoksa ya da hata verirse
+   * eşlemesi sender-role.ts ile (CU-z8r3fe9h4u). Fonksiyon null döner, yoksa ya da hata verirse
    * boş kalır. Rolün etiketi yoksa (ör. katilimci, direktor) da boş kalır, ekran yalnız adı yazar.
    */
   role?: string;

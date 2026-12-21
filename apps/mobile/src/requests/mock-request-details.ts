@@ -1,10 +1,9 @@
-// Örnek taleplerin detayı, ataması ve sohbeti (yerel tasarım çalışması, 20 Aralık): listedeki örnek talepler
-// açılabilsin, detay ve sohbet dolu hâliyle görülebilsin diye. Adlar uydurmadır; veritabanına yazılmaz.
-// Gönderilen mesajlar ve durum değişiklikleri yalnız uygulama açıkken bellekte durur. Dev'e gitmeden
+// Örnek taleplerin detayı, ataması ve çözümü (yerel tasarım çalışması, 20 Aralık): listedeki örnek talepler
+// açılabilsin, detay dolu hâliyle görülebilsin diye. Adlar uydurmadır; veritabanına yazılmaz.
+// Durum değişiklikleri yalnız uygulama açıkken bellekte durur. Dev'e gitmeden
 // MOCK_REQUESTS ile birlikte kapatılır.
 import type { RequestDetails } from './my-requests';
 import type { RequestAssignment } from './request-assignment-query';
-import type { RequestMessage, RequestMessages } from './messages/request-messages-query';
 import type { Resolution } from './resolutions-query';
 import { MOCK_STATUS_LABELS, mockRequestSeed, mockRequestStatusOverride, setMockRequestStatus } from './mock-requests';
 
@@ -85,18 +84,6 @@ const ROLE_LABELS: Record<string, string> = {
   mentor: 'Mentor',
 };
 
-/** Gönderilen örnek mesajlar (talep kimliği → mesajlar); yalnız bellekte. */
-const sentMessages = new Map<string, RequestMessage[]>();
-
-function initialsOf(name: string): string {
-  return name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toLocaleUpperCase('tr-TR') ?? '')
-    .join('');
-}
-
 function createdAtOf(minutesAgo: number, now: number): number {
   return now - minutesAgo * 60000;
 }
@@ -145,32 +132,6 @@ export function mockRequestAssignment(id: string): RequestAssignment | null {
   };
 }
 
-export function mockRequestMessages(id: string, userId: string | null, now = Date.now()): RequestMessages {
-  const seed = mockRequestSeed(id);
-  const extra = seed ? EXTRAS[seed.index] : undefined;
-  if (!seed || !extra) return { messages: [], imageUrls: new Map() };
-  const start = createdAtOf(seed.minutesAgo, now);
-  const base: RequestMessage[] = extra.chat.map((line, index) => {
-    const mine = line.from === 'me';
-    const name = mine ? 'Sen' : line.from;
-    return {
-      id: `${id}-m${index + 1}`,
-      senderId: mine ? (userId ?? 'me') : `mock-user-${line.from}`,
-      senderRole: line.role,
-      senderName: name,
-      senderInitials: mine ? 'S' : initialsOf(line.from),
-      senderAvatarUri: null,
-      roleLabel: ROLE_LABELS[line.role] ?? '',
-      // Sohbet en fazla şu ana kadar uzanır.
-      createdAt: new Date(Math.min(start + line.minutesAfter * 60000, now - 60000)).toISOString(),
-      editedAt: null,
-      body: line.body,
-      attachments: [],
-    };
-  });
-  return { messages: [...base, ...(sentMessages.get(id) ?? [])], imageUrls: new Map() };
-}
-
 export function mockRequestResolutions(id: string, now = Date.now()): Resolution[] {
   const seed = mockRequestSeed(id);
   const extra = seed ? EXTRAS[seed.index] : undefined;
@@ -186,28 +147,6 @@ export function mockRequestResolutions(id: string, now = Date.now()): Resolution
       senderRole: ROLE_LABELS[line.role] ?? '',
       createdAt: new Date(Math.min(start + line.minutesAfter * 60000, now - 60000)).toISOString(),
     }));
-}
-
-/** Örnek talebe mesaj ekler (bellekte); kapalı ya da iptal edilmiş talepte reddeder. */
-export function sendMockRequestMessage(id: string, body: string, userId: string | null): 'ok' | 'closed' {
-  const detail = mockRequestDetail(id);
-  if (!detail || detail.status === 'closed' || detail.status === 'cancelled') return 'closed';
-  const list = sentMessages.get(id) ?? [];
-  list.push({
-    id: `${id}-sent-${list.length + 1}`,
-    senderId: userId ?? 'me',
-    senderRole: 'owner',
-    senderName: 'Sen',
-    senderInitials: 'S',
-    senderAvatarUri: null,
-    roleLabel: ROLE_LABELS.owner,
-    createdAt: new Date().toISOString(),
-    editedAt: null,
-    body: body.trim(),
-    attachments: [],
-  });
-  sentMessages.set(id, list);
-  return 'ok';
 }
 
 export function closeMockRequest(id: string): void {

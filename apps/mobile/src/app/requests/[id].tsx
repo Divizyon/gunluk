@@ -196,8 +196,6 @@ export default function RequestDetailScreen() {
         }
         onCancel={request?.canEdit ? () => void cancel() : undefined}
         cancelling={cancelling}
-        // Mesaj gönderirken talep kapanmış çıktıysa sessizce yeniden okunur; mesaj alanı pasifleşir.
-        onRequestChanged={() => setAttempt((n) => n + 1)}
         canClose={outcome.canClose}
         canReopen={outcome.canReopen}
         deciding={deciding}

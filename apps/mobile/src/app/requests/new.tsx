@@ -95,9 +95,9 @@ export default function NewRequestScreen() {
       <RequestForm
         types={loadState.types}
         onSubmit={(request) => {
-          // Sade form (task 21): veritabanı türsüz talebi henüz kabul etmiyor; istek gönderilmez, form "gönderilemedi" der.
+          // Tür adımı kapatılırsa (REQUEST_TYPE_STEP): veritabanı türsüz talebi kabul etmez; istek gönderilmez.
           if (request.typeId === null) {
-            console.warn('Türsüz talep henüz gönderilemiyor (divizyon-veri kararı bekleniyor).');
+            console.warn('Türsüz talep gönderilemez.');
             return Promise.resolve({ ok: false as const, failure: 'rejected' as const });
           }
           return submitter({ ...request, typeId: request.typeId });

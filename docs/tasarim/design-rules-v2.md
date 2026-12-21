@@ -72,12 +72,12 @@ Amaç tek: yeni bir ekran ya da bileşen yapan kişi, mevcut ekranlardan **ayır
 | `rgba(255,255,255,0.7)` | Cam alt sayfanın ek zemini (`GlassSheet`), yarı saydam satır/kutu zemini (Bugün hata satırı, kazanım alanı, editör tür satırı, Kazanımlar ve Özet çipleri) |
 | `rgba(255,255,255,0.75)` | Seçili olmayan çip zemini (Topluluk filtresi, gün seçici, stüdyo günleri, ek seçici) |
 | `rgba(255,255,255,0.78)` | Ekle seçici ve gün seçici alt sayfası, selamlama çipi, yorum balonu, Profil yapışkan bar |
-| `rgba(255,255,255,0.85)` | Başlık avatar halkası, lider tablosu satırı, talep mesaj çubuğu |
+| `rgba(255,255,255,0.85)` | Başlık avatar halkası, lider tablosu satırı |
 | `rgba(255,255,255,0.92)` | Form alanı zemini (`GlassField`) |
 | `rgba(17,24,39,0.08)` | Seçili olmayan çip kenarı (Topluluk filtresi, gün seçici, stüdyo günleri), kazanım alanı kenarı |
 | `rgba(33,33,33,0.08)` | Kazanımlar/Özet çip kenarı, yorum çubuğu üst çizgisi, Profil sayı ayracı, lider tablosu satır ayracı |
 | `rgba(33,33,33,0.12)` | Liste ayracı (hairline: Kazanımlar, Taleplerim, talep formu), görsel düzenleyici ayracı. Bugün Kazanımlar ayracı `rgba(17,24,39,0.12)` |
-| `rgba(33,33,33,0.06)` | Segment kabı (talep detayı sekmeleri, görsel düzenleyici) |
+| `rgba(33,33,33,0.06)` | Segment kabı (görsel düzenleyici) |
 | `rgba(118,118,128,0.12)` | Fotoğraf yer tutucusu (Akış, anlık paylaşım), tepki balonunda basılı öğe. Stüdyo "Dolu" saati ve kapat düğmesi `0.14` |
 | `rgba(237,239,244,0.9)` | Taleplerim segment kabı |
 
@@ -168,7 +168,7 @@ Kalınlık sütunundaki 700, `bold` ya da `semibold`; 400, `regular` ya da `medi
 | `screenTitle` | 32/36 | 700 | −0.96 | ink | Sekme ekranı başlığı (`ScreenHeader`): Bugün, Akış, Topluluk, Stüdyo |
 | `screenSubtitle` | 13/16 | 700 | 0 | soft | `ScreenHeader` alt başlığı |
 | `pageTitle` | 34/40 | 700 | −0.6 | ink | "Talepler" başlığı. Giriş ekranı başlığı 34/40, −0.68 |
-| `hero` | 28/34 | 700 | −0.5 (tür adımı), −0.4 (talep formu), 0 (editör başlık girdisi) | ink | "Ne kaydetmek istiyorsun?", "Neye ihtiyacın var?", editör başlık girdisi |
+| `hero` | 28/34 | 700 | −0.5 (tür adımı), −0.4 (talep formu), 0 (editör başlık girdisi) | ink | "Ne kaydetmek istiyorsun?", "Ne hakkında?" (yeni talep), editör başlık girdisi |
 | `display` | 26/32 | 700 | −0.4 (Profil adı), 0 (diğerleri) | ink | Profil adı, rezervasyon saati (`tabular-nums`), izin ekranı başlıkları |
 | `headline` | 24/30 | 700 | −0.3 (talep başlığı), 0 (ay adı) | ink | Talep başlığı (detay), ay adı (takvim) |
 | `headlineBlack` | 24/30 | 900 | −0.3 | ink | Yalnız "Bugünün sayfası" başlığı |
@@ -243,7 +243,7 @@ En sık kullanılan değerler: **8 · 12 · 16 · 10 · 14 · 6 · 4 · 2 · 20 
 | 14 | Form alanı (`GlassField`), uyarı kutusu (flat cam), kart içi görsel (Topluluk), "Bugünün sayfası" içi düğme kutusu |
 | 16 | İkon kutusu 52 pt (link kartları), çok satırlı alan, menü seçeneği, stüdyo saat kartı, Akış ızgara görseli, editör görseli, Taleplerim segment kabı |
 | 18 | Kâğıt kart (Topluluk, katmanlı kayıt, etkinlik), ayar grubu, menü alanı, `GlassMenu` alanı, flat uyarı kartı (giriş, Topluluk), lider tablosu kürsü bloğu |
-| 20 | Ekle seçici seçeneği, talep mesaj balonu, seçim listesi alt sayfası, kazanım alanı, yorum alanı, lider tablosu satırı, anlık paylaşım görseli (sayfa) |
+| 20 | Ekle seçici seçeneği, seçim listesi alt sayfası, kazanım alanı, yorum alanı, lider tablosu satırı, anlık paylaşım görseli (sayfa) |
 | 22 | Bugün cam bölüm kartları (Durum, Kazanımlar), takvim kartı ve yapışkan hafta şeridi, açılır menü, Profil sayı kutuları, Taslak "Devam et" düğmesi |
 | 24 | Cam bilgi kartları (Taslak, QR, bildirimler, etkinlik, seçili saat, talep durum kutusu), toast, arama çubuğu, anlık paylaşım fotoğraf kutusu, ek kutuları, tür seçim kartı |
 | 28 | Profil kartı, Profil link kartları (Kazanımlar, Talepler, Özet, aylık etkinlik), `GlassSheet`, "Bugünün sayfası" |
@@ -267,7 +267,7 @@ En sık kullanılan değerler: **8 · 12 · 16 · 10 · 14 · 6 · 4 · 2 · 20 
 
 **İkon boyları:** 7–9 (takvim ✓ rozeti), 12–14 (rozet/çip içi), 16–18 (satır içi, küçük düğme), 20 (üst çubuk, alan, düğme içi), 22 (sekme, ikon kutusu 52), 24 (+ düğmesi, giriş geri), 26–28 (izin ekranı, boş durum), 40 (kutlama). Çizgi kalınlığı 2; `bold` ve `plus` ikonunda 2,4.
 
-**Avatar boyları:** 20 (Akış ızgara meta), 24 (talep mesajı), 32 (yorum yazma), 34 (yorum), 36 (anlık paylaşım sayfası), 38 (Profil yapışkan bar), 40 (Topluluk kartı, lider tablosu satırı, başlıkta 44 halka içinde), 44 (kayıt detayı yazarı), 58 / 72 (lider tablosu kürsü; 1. 72), 104 (Profil, 122 halka). Kendisi: zemin `accent`; diğerleri `yumusak`; baş harfler 700 `soft`.
+**Avatar boyları:** 20 (Akış ızgara meta), 32 (yorum yazma), 34 (yorum), 36 (anlık paylaşım sayfası), 38 (Profil yapışkan bar), 40 (Topluluk kartı, lider tablosu satırı, başlıkta 44 halka içinde), 44 (kayıt detayı yazarı), 58 / 72 (lider tablosu kürsü; 1. 72), 104 (Profil, 122 halka). Kendisi: zemin `accent`; diğerleri `yumusak`; baş harfler 700 `soft`.
 
 ### 4.5 Güvenli alan
 
@@ -336,7 +336,6 @@ Animasyonların çoğu `useReducedMotion()`'a bakar; açıksa değer anında aya
 | **Basma (büyük kart)** | "Bugünün sayfası" ölçek 0,985 + opaklık 0,94; tür seçim kartı ölçek 0,985; Akış karosu ölçek 0,985 + opaklık 0,85 |
 | **Pasif** | Opaklık 0,45 |
 | Alt bar seçim zemini | `spring` speed 9 · bounciness 9; kayarken `scaleX` 1,12 |
-| Segment kayan zemin | `spring` stiffness 220 · damping 22 (talep detayı) |
 | Menü açılış | `spring` speed 12 · bounciness 10; ölçek 0,92 → 1, (yuvarlak düğmede) y −8 → 0; kapanış `timing` 160 ms |
 | Arama açılış (Topluluk) | `spring` speed 12 · bounciness 6; `scaleX` 0,12 → 1; yerleşim `LayoutAnimation` 380 ms, damping 0,82; kapanış 160 ms |
 | Arama açılış (Taleplerim) | `spring` stiffness 220 · damping 18; kapanış 160 ms |
@@ -407,7 +406,7 @@ Yığın ekranlarında alt bar yoktur; ekran `StackScene` içindedir. Üst çubu
 
 - Satır: row, `alignItems: center`, `paddingHorizontal` 16, `paddingTop` 12, `paddingBottom` 12, `minHeight` 68.
 - Sol: `GlassButton variant="clear" height={44}`, `chevron-left` 20 ink, a11y "Talepler". Sağ: işlem menüsü (`GlassMenu variant="round"`, 48).
-- Başlık ekranın tam ortasında (mutlak konum, iki yandan `paddingHorizontal` 76): 18/24 700 −0.2 ink + alt satır 13/18 400 soft. Detay sekmesinde "Talep" + "#takip no"; Sohbet sekmesinde talep başlığı + "tür · durum".
+- Başlık ekranın tam ortasında (mutlak konum, iki yandan `paddingHorizontal` 76): 18/24 700 −0.2 ink "Talep" + alt satır 13/18 400 soft "#takip no". Talepte sohbet yoktur (21 Aralık).
 
 **Kayıt detayı** · `app/my-records/[id].tsx`:
 
@@ -483,13 +482,7 @@ Yığın ekranlarında alt bar yoktur; ekran `StackScene` içindedir. Üst çubu
 
 ### 7.8 Segment kontrol
 
-Üç ayrı uygulama vardır. İki seçenekli kayan segment için `requests/RequestDetail.tsx` içindeki `DetailTabs` örnek alınır.
-
-**Talep detayı, Detay / Sohbet** (`DetailTabs`):
-
-- Sarmalayıcı `paddingHorizontal` 16, `paddingBottom` 6. Kap: row, `padding` 4, köşe 22, zemin `rgba(33,33,33,0.06)`, `accessibilityRole="tablist"`.
-- Kayan zemin: köşe 18, `#FFFFFF`, gölgesiz; `spring` (stiffness 220, damping 22) ile kayar.
-- Sekme: `flex` 1, yükseklik 36, ortalı. Yazı 14/18 700 soft, seçili ink.
+İki ayrı uygulama vardır. Talep detayındaki Detay / Sohbet sekmeleri 21 Aralık'ta kalktı (talepte sohbet yok).
 
 **Talep listesi, Tümü / Açık / Süreçte / Çözüldü** (`requests/MyRequestsFilterBar.tsx`):
 
@@ -671,7 +664,7 @@ Giriş (e-posta → kod) ──► Bugün (açılış)
                            ├─ sağ üst: Bildirimler · Profil
                            │                          ├─ Ayarlar · Çıkış
                            │                          ├─ seri ─► Lider tablosu
-                           │                          ├─ Talep ve Geri Bildirimler ─► Talep detayı (Detay | Sohbet) · Yeni talep · Talebi düzenle
+                           │                          ├─ Talep ve Geri Bildirimler ─► Talep detayı · Yeni talep (tür ► yaz) · Talebi düzenle
                            │                          ├─ Kazanımlar ─► Kazanım özeti
                            │                          └─ Kazanım özeti
                            ├─ QR okut (etkinlik kartından)
@@ -898,9 +891,10 @@ PDF 11–13: üç tür, tür ilk adım, 30 saniyede biten kısa form, isteğe ba
   1. Seçili tür (`gap` 8): tür rozeti (hap, `paddingVertical` 6, sol 10, sağ 12, `gap` 5; tür ikonu 13 bold + tür adının tamamı 13 700, tür rengi + tür zemini) + sağda "Değiştir" bağlantısı (14 600 `accent`, `hitSlop` 10); altında tür sorusu 22/28 700 (harf aralığı −0.3) ink: "Bugün kiminle ne paylaştın?" / "Bugün ne denedin, ne öğrendin?" / "Bugün neyi ilerlettin?"
   2. Başlık girdisi: 28/34 700 ink, kutusuz, placeholder "Başlık" (`#B8BDC9`).
   3. Yazı ve görsel blokları: yazı 18/28 400 `#3A3F47` (`minHeight` 28), placeholder `#B8BDC9`; ilk blokta türün ipucu ("Bugün … ile konuştum ve…", "Bugün ilk kez…", "Bugün üzerinde çalıştığım iş…"), sonrakilerde "Yazmaya devam et…". Görsel imlecin olduğu yere girer (8.9.4).
-  4. "Fotoğraf çek" satırı: `minHeight` 52, `marginTop` 6, köşe 16, 1,5 kesik `#D3D7DF` kenar, `paddingHorizontal` 12, `gap` 10; 32'lik `disabled` kutu (köşe 10) + `camera` 18 ink; "Fotoğraf çek" 15/20 600 ink (sınırda "Fotoğraf sınırına ulaştın", satır opaklığı .45); sağda "{n}/{en çok}" 13/18 500 soft. En çok 10 görsel.
-  5. Kazanım alanı (8.9.3).
-  6. İçerik boşken ortada "Örnek içerikle dene" bağlantısı (14/18 600 `aink`, `padding` 8/12).
+  4. Karakter sayacı: "{n} / 2.000" (Türkçe binlik) 12/16 500 soft. Yazı odakta değilken son yazı bloğunun altında, sağa yaslı, `marginTop` −6; yazarken klavyenin altında kalmasın diye biçim çubuğunun (8.9.4) 8 üstünde, sağa yaslı `clear` cam hapta (köşe 12, `padding` 4/10); sınırda hapta " · sınıra ulaştın" da yazılır. Sınırın %90'ından (1.800) sonra `accent`, 2.000'de 700 `err`. Kaydedilen metin sayılır: yazı blokları kırpılıp aralarına boş satır konarak birleştirilir. Sınır serttir: her yazı bloğunun `maxLength`'i kendi uzunluğu + kalan hak (boş blokta araya girecek boş satırın 2 karakteri düşülür), 2.001. karakter yazılamaz, yapıştırılan metin sığdığı kadar girer. Sınırda fotoğraf satırının altında "Metin en çok 2.000 karakter olabilir; sınıra ulaştın." 13/18 500 `err`. Blok bölünüp boş satır girince sınır aşılırsa uyarı "… {fazla} karakter fazla; kaydetmek için kısalt." olur, hapta " · {fazla} fazla" yazılır ve Kaydet kapanır.
+  5. "Fotoğraf çek" satırı: `minHeight` 52, `marginTop` 6, köşe 16, 1,5 kesik `#D3D7DF` kenar, `paddingHorizontal` 12, `gap` 10; 32'lik `disabled` kutu (köşe 10) + `camera` 18 ink; "Fotoğraf çek" 15/20 600 ink (sınırda "Fotoğraf sınırına ulaştın", satır opaklığı .45); sağda "{n}/{en çok}" 13/18 500 soft. En çok 10 görsel.
+  6. Kazanım alanı (8.9.3).
+  7. İçerik boşken ortada "Örnek içerikle dene" bağlantısı (14/18 600 `aink`, `padding` 8/12).
 - Kaydet → taslak silinir → kutlama (8.9.6). Kaydetmeden çıkınca içerik varsa toast "Yazdıklarını sakladık; kaldığın yerden devam edersin." (kişi başına tek taslak).
 
 **8.9.3 Kazanım alanı** (en çok 280 karakter; sayaç 240'tan sonra "{n}/280", 12 500 soft, sağa yaslı)
@@ -937,7 +931,7 @@ PDF 11–13: üç tür, tür ilk adım, 30 saniyede biten kısa form, isteğe ba
 
 ### 8.10 Kaydı düzenle (`/my-records/edit/[id]`)
 
-- Yeni kayıtla aynı editör; farkları: tür adımı yok, üst çubuk saati "14:30 · Düzenleniyor", başlık girdisi ve kazanım alanı yok, örnek içerik bağlantısı yok, görsel filtresi yok, sınır 2000 karakter ("Metin en çok 2000 karakter olabilir ({n})." 13/18 500 `err`; görsel sınırına uymayan görselin uyarısı da aynı biçimde).
+- Yeni kayıtla aynı editör; farkları: tür adımı yok, üst çubuk saati "14:30 · Düzenleniyor", başlık girdisi ve kazanım alanı yok, örnek içerik bağlantısı yok, görsel filtresi yok, karakter sayacı ve 2.000 sınırı uyarısı yeni kayıttakiyle aynı (8.9.2 madde 4); görsel sınırına uymayan görselin uyarısı da aynı biçimde (13/18 500 `err`).
 - Tür rozeti yerine yatay kaydırılan tür çipleri (`marginHorizontal` −20, `paddingHorizontal` 20, `gap` 8): 36 yükseklik, sol 5 / sağ 13, köşe 18, 1 px `rgba(33,33,33,0.08)` kenar, `rgba(255,255,255,0.7)` zemin, `gap` 7; 26'lık ikon dairesi (tür zemini; seçilide `#FFFFFF`) + tür ikonu 12 bold; tür adı 14 600 ink. Seçili: tür zemini + tür rengi kenar, ad 700 tür rengi. Seçili çipe yeniden basınca seçim kalkar; türsüz kaydette "Tür seç" (13/18 600 `err`).
 - Kaydet pasif: metin boş, 2000'i aşıyor ya da görsel yükleniyor. Başarı toast "Kaydedildi" → geri.
 - Hata (kutusuz, içeriğin başında, 14/20 500 `err`): "İnternet gitti ama yazdıkların duruyor. Bağlantı gelince tekrar dene." / "Kayıt kaydedilemedi. Yazdığın metin silinmedi; biraz sonra tekrar dene." — sağ üstte `check` yerine turuncu "Tekrar dene" düğmesi.
@@ -956,7 +950,7 @@ PDF 11–13: üç tür, tür ilk adım, 30 saniyede biten kısa form, isteğe ba
   2. Etkinlik katılımı (etkinlik varsa; `gap` 10): iki düz cam kutu (köşe 22, `paddingVertical` 14, `paddingHorizontal` 16, `gap` 4), etiket 12/16 500 soft üstte, değer 20/25 700 ink: "Etkinliğe katıldın" x/y · "Bu sprint" x/y (sprintte etkinlik yoksa ikinci kutu yok).
   3. **Katılım grafiği** — düz cam köşe 28, `padding` 18, `gap` 14: "Katılım" 17/22 700 ink + "Kayıt bıraktığın her gün bir nokta" 13/18 400 soft; sağda lejant (`gap` 5; 7'lik nokta squad rengi "Kayıt" · `rgba(33,33,33,0.13)` "Boş", 11 500 soft). Son 6 ay; her ay 5 × 7 nokta ızgarası (nokta 6, adım 8; gün 1 sol altta; boş gün `rgba(33,33,33,0.13)`, bu ayın gelecek günleri `rgba(33,33,33,0.05)`), ızgara `padding` 5, köşe 12, içinde bulunulan ay squad açık tonu zeminde; ay kısaltması ("Oca"…"Ara") 11/14 500 soft (içinde bulunulan 600 ink).
   4. Link kartları — düz cam köşe 28, `padding` 18, `gap` 14; 52'lik ikon kutusu (köşe 16); başlık 17/22 700 ink, alt satır 13/18 400 soft; sağda `chevron-right` 20 soft:
-     - "Talep ve Geri Bildirimler" → `/requests`: kutu squad açık tonu + `chat` 22 bold squad rengi; alt satır "{n} talep sonuç bekliyor" / "Bekleyen talep yok" (okunamazsa "Taleplerin ve sohbetlerin"); açık talep varsa sayı hapı (`minWidth` 26, 26 yükseklik, köşe 13, `accent`, 13 700 ink).
+     - "Talep ve Geri Bildirimler" → `/requests`: kutu squad açık tonu + `chat` 22 bold squad rengi; alt satır "{n} talep sonuç bekliyor" / "Bekleyen talep yok" (okunamazsa "Taleplerin"); açık talep varsa sayı hapı (`minWidth` 26, 26 yükseklik, köşe 13, `accent`, 13 700 ink).
      - "Kazanımlar" (+ "  {n}" 15 600 soft) → `/gains`: kutu deneyim zemini + `star` 22 bold deneyim rengi; alt satır son kazanım “…” (yoksa "Henüz kazanım yok"; yüklenirken "Kayıtlarından öğrendiklerin").
      - "Kazanım özeti" → `/period-summary`: kutu squad açık tonu + `star` 24 bold squad rengi; üstte dönem adı büyük harfle 11 600 (harf aralığı 0.6) soft (okunamazsa "BU DÖNEM"); alt satır "{n} kayıttan öğrendiklerin ve öne çıkanların" (okunamazsa "Bu dönem neler kazandığına bak"), en çok 2 satır.
 - Kaydırınca üstte 56'lık `clear` cam bar belirir (köşe 28, `left`/`right` 16, `paddingLeft` 9, `paddingRight` 8, `gap` 10): Avatar 38, ad 15/19 700 ink, squad adı 12/16 600 squad rengi, seri rozeti, Ayarlar dairesi 40 (`settings` 18).
@@ -1013,16 +1007,24 @@ PDF 11–13: üç tür, tür ilk adım, 30 saniyede biten kısa form, isteğe ba
 
 ### 8.15 Yeni talep (`/requests/new`)
 
-- PDF 21: yalnız **başlık ve açıklama**. Tür, alt tür, alıcı ve ek yok; yönlendirme panelden.
-- Üst çubuk (`paddingHorizontal` 16, `paddingTop` 12, `paddingBottom` 8, `gap` 12): 44'lük cam `close` 20 "Kapat" · ortada "Yeni talep" 17/22 700 · birincil 44 "Gönder" (`send` 18 bold ink; gönderirken spinner; hatadan sonra "Tekrar dene").
-- İçerik `paddingHorizontal` 16, `paddingTop` 8, `gap` 22, alt `insets.bottom + 32`:
-  - Giriş (`gap` 4, yan 4, `marginTop` 4): "Neye ihtiyacın var?" 28/34 700, `letterSpacing` -0.4 + "Kısaca anlat; program ekibi talebini doğru kişiye yönlendirir." 15/21 soft.
+- 21 Aralık: **iki adım**, önce tür, sonra başlık ve açıklama (`REQUEST_TYPE_STEP`). "Kim görebilir" ve ek alanı yok (`SIMPLE_REQUEST_FORM`); alıcı panelden seçilir. Tür ve alt tür listesi tablodan okunur.
+- Üst çubuk (`paddingHorizontal` 16, `paddingTop` 12, `paddingBottom` 8, `gap` 12): 44'lük cam `close` 20 "Kapat" · ortada "Yeni talep" 17/22 700 · birincil 44 "Gönder" (`send` 18 bold ink; gönderirken spinner; hatadan sonra "Tekrar dene"). Tür adımında "Gönder" yoktur, yerinde 44'lük boş `View`.
+- İçerik `paddingHorizontal` 16, `paddingTop` 8, `gap` 22, alt `insets.bottom + 32`.
+- **1. adım, tür:**
+  - Giriş (`gap` 4, yan 4, `marginTop` 4): "Ne hakkında?" 28/34 700, `letterSpacing` -0.4 + "Türü seç; talebin doğru ekibe gider." 15/21 soft.
+  - Liste (`radiogroup`): `card`, köşe 20, `overflow: hidden`. Satır row, `gap` 12, sol 14; basınca zemin `#F6F7FA`. 42'lik daire (tür zemini) içinde `requests` 19 bold tür rengi. Gövde `paddingVertical` 14, sağ 14, `gap` 8, son satır dışında altta hairline `rgba(33,33,33,0.12)`. Ad 16/21 700 ink + açıklama 13/18 soft (en çok 2 satır) · sağda `chevron-right` 18 `#B4B9C3`.
+  - Açıklamalar: Teknik destek "Bilgisayar, hesap, bağlantı ya da yazılım sorunu" · Ekipman desteği "Ekran, kablo, cihaz gibi bir ekipman ihtiyacı" · Proje önerisi "Programa yeni bir fikir ya da proje öner" · Program ve mentorluk "Mentor görüşmesi, program akışı, eğitimler" · Mekân ve operasyon "Ofis, oda, mutfak ve günlük işleyiş" · Diğer "Başka bir konuda yardım ya da öneri". Eşleşmeyen türde açıklama yok.
+  - Satıra basınca form açılır.
+- **2. adım, form:**
+  - Tür bandı: yükseklik 48, köşe 24, sol 8, sağ 14, `gap` 10, zemin tür zemini. 32'lik `card` daire içinde `requests` 16 bold tür rengi · tür adı 15 700 tür rengi · "Değiştir" 14 600 altı çizili tür rengi (a11y "Türü değiştir"; 1. adıma döner, yazılanlar silinmez).
+  - Alt tür (türün alt türü varsa): "ALT TÜR · İSTEĞE BAĞLI" bölüm etiketi + çipler (`gap` 8, sarar): yükseklik 36, `paddingHorizontal` 14, köşe 18, 1 px `rgba(33,33,33,0.1)`, `card`; yazı 14 600 ink. Seçili: zemin ve kenar tür rengi, yazı `card` 700. Tekrar basınca seçim kalkar.
   - "TALEBİN" (13/18 700, `letterSpacing` 0.4, soft, sol 4) + gruplu alan: `card`, köşe 20, 1 px şeffaf kenar (hatada `err`).
     - "Başlık" satırı (`minHeight` 54, `paddingHorizontal` 16, altında hairline `rgba(33,33,33,0.12)`): 17 700 ink, en çok 120; sağda kalan karakter 12 500 `#A9AFBA`.
     - Açıklama: "Ne oldu, ne denedin? Ayrıntı ne kadar çoksa o kadar hızlı çözülür." 16/23, `padding` 16/14, `minHeight` 150, en çok 3000.
     - Placeholder rengi `#A9AFBA`.
   - Alan hatası 13/18 600 `err` (sol 4): "Başlık ve açıklama zorunlu" / "Başlık zorunlu" / "Açıklama zorunlu".
-- Üstte hata kutusu (köşe 14, `padding` 12, zemin `hataZemin`, yazı 14/20 600 `err`): "Başlık boş. Talebi göndermek için bir başlık yaz." · "Talep gönderilmedi. Doldurman gerekenler: Başlık, Açıklama." · "Bağlantı yok, bağlantı gelince gönderebilirsin." · "Talep şimdilik gönderilemiyor: yönlendirme panele taşınınca açılacak. Yazdıkların ve eklerin silinmedi."
+  - Proje önerisinde dört alan daha (`GlassField`, çok satırlı, `minHeight` 96, en çok 500, ipucu "N / 500"; boşsa "Zorunlu alan").
+- Üstte hata kutusu (köşe 14, `padding` 12, zemin `hataZemin`, yazı 14/20 600 `err`): "Başlık boş. Talebi göndermek için bir başlık yaz." · "Talep gönderilmedi. Doldurman gerekenler: Başlık, Açıklama." · "Bağlantı yok, bağlantı gelince gönderebilirsin." · "Talep gönderilemedi. Yazdıkların ve eklerin silinmedi; biraz sonra tekrar dene."
 - Başarı: toast "Talebin gönderildi · {takip no}" (4 sn) → talep detayı → bildirim izni.
 - Tür listesi okunamazsa: "Talep türleri yüklenemedi" / "Bağlantını kontrol edip tekrar dene." / cam 48 "Tekrar dene".
 - **Düzenleme** (`/requests/edit/[id]`): aynı form; solda `close` ("Vazgeç"), başlık "Talebi düzenle", sağda "Kaydet" (`check`; değişiklik yoksa pasif). Giriş metni yok. Mevcut ekler listelenir, "Kaldır" ile çıkarılabilir.
@@ -1031,9 +1033,9 @@ PDF 11–13: üç tür, tür ilk adım, 30 saniyede biten kısa form, isteğe ba
 
 ### 8.16 Talep detayı (`/requests/[id]`)
 
-- Üst çubuk (`paddingHorizontal` 16, `paddingTop` 12, `paddingBottom` 12, `minHeight` 68): 44'lük cam `chevron-left` "Talepler" · ortada (iki yandan 76 boşluk) başlık 18/24 700 + alt satır 13/18 soft: Detay sekmesinde "Talep" + "#TLP-00101", Sohbet sekmesinde talep başlığı + "{tür} · {durum}" · sahibiyse ve en az bir işlem varsa 48'lik cam menü (`dots` 22; "Düzenle" `pencil`, "İptal et" `close` `err`; işlem sürerken spinner).
-- Sekmeler "Detay" / "Sohbet" (`paddingHorizontal` 16, `paddingBottom` 6): kutu `padding` 4, köşe 22, zemin `rgba(33,33,33,0.06)`; sekme yüksekliği 36; seçili parça `#FFFFFF`, köşe 18, yaylanarak kayar ("Hareketi azalt"ta anında). Yazı 14/18 600 soft, seçili 700 ink.
-- **Detay** (`padding` 16, `gap` 12, alt `insets.bottom + 32`):
+- Üst çubuk (`paddingHorizontal` 16, `paddingTop` 12, `paddingBottom` 12, `minHeight` 68): 44'lük cam `chevron-left` "Talepler" · ortada (iki yandan 76 boşluk) "Talep" 18/24 700 + alt satır "#TLP-00101" 13/18 soft · sahibiyse ve en az bir işlem varsa 48'lik cam menü (`dots` 22; "Düzenle" `pencil`, "İptal et" `close` `err`; işlem sürerken spinner).
+- 21 Aralık: talepte **sohbet yok**; Detay / Sohbet sekmeleri ve mesaj yazma çubuğu kalktı. Ekran yalnız detaydır.
+- **İçerik** (`padding` 16, `gap` 12, alt `insets.bottom + 32`):
   1. Talep kartı — düz cam köşe 28, `padding` 18, `gap` 10: 32'lik tür dairesi (`requests` 17 bold) + tür adı 14/18 600 soft + durum hapı (hap, `padding` 6/14, 13/16 700); başlık 24/30 700, `letterSpacing` -0.3; açıklama 16/24 ink.
   2. Durum adımları — düz cam köşe 22, `padding` 14/8: "Açıldı" · "Süreçte" (mevcutsa durum adı) · "Çözüldü". Çizgi 3 (tamamlanan durum rengi, kalan `rgba(33,33,33,0.1)`). Nokta 16, 2 px `rgba(33,33,33,0.15)` kenar, `#FFFFFF` zemin; tamamlanmış durum renginde dolu + `check` 9 bold `#FFFFFF`; mevcut 20, 4 px durum zemini halka. Yazı 13/17 600 ink; mevcut 700 durum renginde; gelecek 500 soft.
      - İptalse yerine düz cam köşe 22, `padding` 14: `close` 16 + "Bu talep iptal edildi." 14/18 600 soft.
@@ -1045,17 +1047,13 @@ PDF 11–13: üç tür, tür ilk adım, 30 saniyede biten kısa form, isteğe ba
   6. **Durum kutusu** — köşe 22, 1,5 **kesik** `rule` kenar, zemin `rgba(255,255,255,0.6)`, `padding` 16, `gap` 12. Yanıtlandıysa kenar `accent`, zemin `#FFF8EC`. Satır başlığı 15/22 700 ink, ikinci satır 14/20 soft.
      - Çözüm (yanıtlandı/kapandı/iptal): `check` 20 bold + "Çözüm" 17/24 700; her çözüm "**Ad** · rol · tarih" 13/18 soft (ad 600 ink) + gövde 15/22. Hata: "Çözüm yüklenemedi." + "Tekrar dene".
      - Açık: "Talebin alındı." / "Sorumlu ekip en kısa sürede ilgilenecek."
-     - Üstlenildi: "{Ad} talebinle ilgileniyor." / "Eklemek istediğin bir şey varsa Sohbet'e yaz." (ad yoksa "Sorumlu ekip").
+     - Üstlenildi: "{Ad} talebinle ilgileniyor." (ad yoksa "Sorumlu ekip"); ikinci satır yok.
      - Yanıtlandı: "Sorunun çözüldü mü?" + birincil 48 "Evet, çözüldü" (onaysız kapatır) + beyaz düğme "Hayır" (`#FFFFFF`, 1,5 `faint` kenar, köşe 24, `minHeight` 48, 15/20 700). "Hayır" gerekçe açar: "Ne eksik kaldı?", çok satırlı alan (`minHeight` 72) "Kısaca yaz, sorumluya iletilsin", "Gönder" / "Vazgeç"; sürerken "Kaydediliyor…". Altında "{n} gün içinde kendiliğinden kapanacak." (son gün "Bugün kendiliğinden kapanacak." 600 `aink`). 5 gün, İstanbul günüyle.
      - Kapandı: "Talep 13 Aralık'ta kapandı." + 30 gün içinde "Sorun tekrar ederse yeniden açabilirsin." ve "↻ Yeniden aç" (15/20 600 ink, altı çizili); sonra "Sorun devam ediyorsa yeni talep oluşturabilirsin."
      - İptal: "Talep iptal edildi."
      - Sahibi olmayan yalnız tarafsız satırı görür ("Talep alındı.", "{Ad} bu talepte çalışıyor.").
 - İptal onayı: "Talep iptal edilsin mi?" / "Sorumlular bu talebe artık bakmaz. Bu işlem geri alınamaz." / "İptal et" / "Vazgeç". Toast "Talebin kapandı." · "Talebin yeniden açıldı, sorumluya iletildi." (üstlenen yoksa "Talebin yeniden açıldı.").
 - Talep yoksa ya da yetki yoksa: başlık "Talep detayı"; "Talep açılamadı" / "Bu talep bulunamadı ya da görme yetkin yok."
-- **Sohbet:** `padding` 16, `gap` 12. Gün çipi (ortalı, `padding` 5/14, hap, `card`, 13/18 600 soft): "Bugün" / "Dün" / "11 Aralık". Mesaj `maxWidth` %84, `gap` 4; başkasının mesajında üstte Avatar 24 + "**Ad** · rol" 13/18 soft (ad 700 ink). Balon `padding` 12/16, köşe 20: kendi `accent` + yazı ink (sağ alt köşe 6), diğer `card` (sol alt köşe 6). Gövde 16/22 ink. Altında 13/18 soft "Sen · 14:30 · Düzenlendi {tarih, saat}". Kendi mesajında ilk 15 dk "Düzenle" (14/20 700); düzenlerken alan + "Kaydet" / "Vazgeç" (44).
-  - Boş: "Henüz mesaj yok". Hata: "Mesajlar yüklenemedi." + cam 48 "Tekrar dene".
-  - Yazma çubuğu: üstte hairline `rule`, zemin `rgba(255,255,255,0.85)`, `paddingHorizontal` 12, `paddingTop` 10, alt `insets.bottom + 12` (klavyede klavye + 12). Satır `gap` 8: 48'lik cam `paperclip` 20 "Dosya ekle" · alan (köşe 24, 1,5 `rule`, `card`, `minHeight` 48, en çok 140, 16/22, `padding` 12/18) placeholder "Mesaj yaz..." (soft) · amber 48 `send` 20 "Gönder".
-  - Kilitli (14/20 soft): "Bu talep kapandığı için mesaj yazılamıyor." / "Bu talep iptal edildiği için mesaj yazılamıyor."
 
 ### 8.17 Stüdyo (`/(tabs)/studio`)
 

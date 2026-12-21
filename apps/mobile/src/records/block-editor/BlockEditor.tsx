@@ -33,13 +33,14 @@ import { RENK } from '../../giris/tema';
 import { FONT } from '../../theme/fonts';
 import Text from '../../ui/AppText';
 import GlassButton from '../../ui/glass/GlassButton';
+import GlassView from '../../ui/glass/GlassView';
 import Icon from '../../ui/Icon';
 import { showToast } from '../../ui/toast';
 import { KIND_STYLES } from '../EntryKindBadge';
 import { MONTHS, WEEKDAYS } from '../record-date';
 import { kindHint } from '../record-hints';
 import { kindLabel } from '../record-labels';
-import { BODY_MAX_LENGTH, hasContent, type SaveFailure, type SaveResult } from '../record-rules';
+import { BODY_MAX_LENGTH, formatCount, hasContent, isNearLimit, type SaveFailure, type SaveResult } from '../record-rules';
 import { kindGroupOf, PICKABLE_KINDS, type PickableKind, type RecordKind } from '../record-types';
 import EditorImage from './EditorImage';
 import FormatToolbar from './FormatToolbar';
@@ -411,13 +412,24 @@ export default function BlockEditor({ edit, draft }: { edit?: BlockEditorEdit; d
     .filter(Boolean)
     .join('\n\n');
   const busy = save.phase === 'saving' || save.phase === 'saved';
-  const saveDisabled = edit ? !hasContent(body) || body.length > BODY_MAX_LENGTH || uploads.pending : false;
+  // Karakter sınırı (2.000) yeni kayıtta da düzenlemede de geçerli: sayaç yazdıkça güncellenir, sınırda uyarı çıkar.
+  const overLimit = body.length > BODY_MAX_LENGTH;
+  const saveDisabled = edit ? !hasContent(body) || overLimit || uploads.pending : overLimit;
+  // Sert sınır: 2.001. karakter yazılamaz. Her yazı bloğunun maxLength'i kendi uzunluğu + kalan hak; boş bir blok yazılınca
+  // kayıtta araya boş satır (2 karakter) gireceği için onun payı da düşülür. Yapıştırılan metin sığdığı kadar girer.
+  const remaining = Math.max(0, BODY_MAX_LENGTH - body.length);
+  const blockMaxLength = (text: string) => text.length + (hasContent(text) || body.length === 0 ? remaining : Math.max(0, remaining - 2));
+  const atLimit = body.length >= BODY_MAX_LENGTH;
+  const counterStyle = [styles.counter, atLimit ? styles.counterOver : isNearLimit(body.length) ? styles.counterNear : null];
+  const counterLabel = `${formatCount(body.length)} / ${formatCount(BODY_MAX_LENGTH)}`;
+  const counterA11y = `${body.length} karakter, en çok ${BODY_MAX_LENGTH}`;
   const submit = async () => {
     if (!edit) {
       if (kind === null) {
         setStep('kind');
         return;
       }
+      if (overLimit) return;
       // Prototip kaydetmez; yine de "kaydedildi" sayılır: taslak silinir, kutlama görünür, editör kapanır.
       settled.current = true;
       Keyboard.dismiss();
@@ -637,6 +649,7 @@ export default function BlockEditor({ edit, draft }: { edit?: BlockEditorEdit; d
               }}
               multiline
               scrollEnabled={false}
+              maxLength={blockMaxLength(block.value.text)}
               placeholder={isFirst ? (kind ? kindHint(kind) : 'Bugün neler oldu?') : 'Yazmaya devam et…'}
               placeholderTextColor="#B8BDC9"
               style={[styles.body, !fontsLoaded && styles.bodyFallback]}
@@ -658,6 +671,13 @@ export default function BlockEditor({ edit, draft }: { edit?: BlockEditorEdit; d
             </TextInput>
           );
         })}
+
+        {/* Yazarken sayaç klavyenin altında kalmasın diye biçim çubuğunun üstüne taşınır; burada yalnız yazı odakta değilken. */}
+        {focused ? null : (
+          <Text testID="editor-char-counter" accessibilityLabel={counterA11y} style={[counterStyle, styles.counterInline]}>
+            {counterLabel}
+          </Text>
+        )}
 
         {/* Fotoğraf çekme yazının akışında: içeriğin sonunda; yazarken araç çubuğundan imlecin olduğu yere. */}
         <Pressable
@@ -687,9 +707,15 @@ export default function BlockEditor({ edit, draft }: { edit?: BlockEditorEdit; d
           />
         ) : null}
         {edit && uploads.notice ? <Text style={styles.notice}>{uploads.notice}</Text> : null}
-        {edit && body.length > BODY_MAX_LENGTH ? (
-          <Text style={styles.notice}>
-            Metin en çok {BODY_MAX_LENGTH} karakter olabilir ({body.length}).
+        {/* Yazarken sınır aşılamaz; aşım yalnız blok bölünüp araya boş satır girince olabilir, o zaman Kaydet kapanır. */}
+        {overLimit ? (
+          <Text testID="editor-limit-warning" accessibilityLiveRegion="polite" style={styles.notice}>
+            Metin en çok {formatCount(BODY_MAX_LENGTH)} karakter olabilir. {formatCount(body.length - BODY_MAX_LENGTH)} karakter
+            fazla; kaydetmek için kısalt.
+          </Text>
+        ) : atLimit ? (
+          <Text testID="editor-limit-warning" accessibilityLiveRegion="polite" style={styles.notice}>
+            Metin en çok {formatCount(BODY_MAX_LENGTH)} karakter olabilir; sınıra ulaştın.
           </Text>
         ) : null}
 
@@ -713,6 +739,13 @@ export default function BlockEditor({ edit, draft }: { edit?: BlockEditorEdit; d
 
       {focused ? (
         <View style={[styles.toolbar, { bottom: keyboard > 0 ? keyboard + 8 : insets.bottom + 12 }]} pointerEvents="box-none">
+          {/* Yazarken görünen sayaç: çubuğun üstünde sağda küçük cam hap; sınır aşılınca fazlası da yazılır. */}
+          <GlassView variant="clear" radius={12} style={styles.counterChip}>
+            <Text testID="editor-char-counter" accessibilityLabel={counterA11y} accessibilityLiveRegion="polite" style={counterStyle}>
+              {counterLabel}
+              {overLimit ? ` · ${formatCount(body.length - BODY_MAX_LENGTH)} fazla` : atLimit ? ' · sınıra ulaştın' : ''}
+            </Text>
+          </GlassView>
           <FormatToolbar
             marks={activeMarks}
             onToggle={toggle}
@@ -817,6 +850,11 @@ const styles = StyleSheet.create({
   pickedLabel: { fontFamily: FONT.bold, fontSize: 13 },
   changeKind: { fontFamily: FONT.semibold, fontSize: 14, color: RENK.turuncuKoyu },
   question: { fontFamily: FONT.bold, fontSize: 22, lineHeight: 28, letterSpacing: -0.3, color: RENK.metin },
+  counter: { fontFamily: FONT.medium, fontSize: 12, lineHeight: 16, color: RENK.ikincil },
+  counterInline: { alignSelf: 'flex-end', marginTop: -6 },
+  counterChip: { alignSelf: 'flex-end', marginBottom: 8, paddingHorizontal: 10, paddingVertical: 4 },
+  counterNear: { color: RENK.turuncuKoyu },
+  counterOver: { fontFamily: FONT.bold, color: RENK.hata },
   notice: { fontFamily: FONT.medium, fontSize: 13, lineHeight: 18, color: RENK.hata },
   sample: { alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12 },
   sampleText: { fontFamily: FONT.semibold, fontSize: 14, lineHeight: 18, color: RENK.baglanti },
