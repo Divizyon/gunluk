@@ -1,22 +1,22 @@
 // Bugün · "Bugünün sayfası" (R · T-07): bugün kayıt bırakıldı mı, bugün program günü mü? Gün İstanbul saatine göre.
 // Yeni tablo yok: gunluk.entries (kişinin kendi kaydı; silinen kayıt RLS'te gizli) ve ortak.events (program günleri).
 
-import { istanbulDateOf, istanbulDayRangeUtc } from '../lib/istanbul-time';
+import { istanbulDayRangeUtc } from '../lib/istanbul-time';
 import { supabase } from '../lib/supabase';
 
 export type TodayRecordState = {
   hasRecordToday: boolean;
   /** Program günleri okunamadıysa null: kart program günü diliyle gösterilir. */
   isProgramDay: boolean | null;
+  /** Durumun okunduğu İstanbul günü. */
   today: string;
 };
 
-export async function fetchTodayRecordState(): Promise<TodayRecordState> {
+export async function fetchTodayRecordState(today: string): Promise<TodayRecordState> {
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) throw sessionError;
   const me = sessionData.session?.user.id;
   if (!me) throw new Error('Bugünün kaydı için oturum gerekli.');
-  const today = istanbulDateOf(new Date().toISOString());
   const { from, to } = istanbulDayRangeUtc(today);
 
   const [entries, programDay] = await Promise.all([
