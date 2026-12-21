@@ -14,6 +14,7 @@ import { RENK } from '../giris/tema';
 import { FONT } from '../theme/fonts';
 import GlassButton from '../ui/glass/GlassButton';
 import Text from '../ui/AppText';
+import GainNote from './GainNote';
 import RecordImageViewer from './RecordImageViewer';
 import { fromStoredBlocks } from './block-editor/blocks-json';
 import RecordBlocks from './block-editor/RecordBlocks';
@@ -159,6 +160,8 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
           {record.body}
         </Text>
       )}
+
+      {record.gain ? <GainNote gain={record.gain} /> : null}
 
       <TagList tags={record.tags} />
 
