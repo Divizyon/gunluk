@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import { supabase } from '../lib/supabase';
+import { MOCK_REQUEST_PREFIX } from './mock-requests';
 
 // Arka arkaya gelen olaylar (ör. üstlenme + durum geçişi) tek yeniden okumaya toplanır.
 const COALESCE_MS = 300;
@@ -39,6 +40,8 @@ export function useRequestChanges(
 
   useEffect(() => {
     if (filter === null) return;
+    // Örnek talep (yerel tasarım, 20 Aralık): veritabanına gitmez.
+    if (filter?.includes(MOCK_REQUEST_PREFIX)) return;
 
     let timer: ReturnType<typeof setTimeout> | null = null;
     const notify = () => {

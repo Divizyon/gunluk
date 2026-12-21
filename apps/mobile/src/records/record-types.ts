@@ -13,6 +13,32 @@ import type { ReactionState } from '../reactions/reaction-state';
 export const RECORD_KINDS = ['work_done', 'experience', 'interaction', 'memory', 'learning'] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
+/**
+ * Revizyon task 11 (yerel prototip): ekranda üç tür. Veritabanında beş değer duruyor (tür göçü divizyon-veri'de, karar
+ * bekliyor); eski değerler gruplarına eşlenir: Anı → Etkileşim ve anı, Öğrenme → Deneyim ve öğrenme.
+ * Her grup, yeni kayıtta yazılacak değeriyle anılır (interaction, experience, work_done).
+ */
+export const PICKABLE_KINDS = ['interaction', 'experience', 'work_done'] as const satisfies readonly RecordKind[];
+export type PickableKind = (typeof PICKABLE_KINDS)[number];
+
+const KIND_GROUP: Record<RecordKind, PickableKind> = {
+  interaction: 'interaction',
+  memory: 'interaction',
+  experience: 'experience',
+  learning: 'experience',
+  work_done: 'work_done',
+};
+
+/** Eski ya da yeni değerin ekrandaki grubu. */
+export function kindGroupOf(kind: RecordKind): PickableKind {
+  return KIND_GROUP[kind];
+}
+
+/** Bir grubun veritabanındaki bütün değerleri (süzgeç ve sayım için). */
+export function kindsInGroup(group: PickableKind): RecordKind[] {
+  return RECORD_KINDS.filter((kind) => KIND_GROUP[kind] === group);
+}
+
 /** Kayıtlarım listesinde bir kartın ihtiyaç duyduğu alanlar. */
 export type RecordSummary = {
   id: string;
@@ -71,6 +97,8 @@ export type RecordDetail = RecordSummary & {
   viewerId: string;
   /** Kaydın tepkileri; okunamazsa boş (detay yine açılır). */
   reactions: ReactionState;
+  /** Kazanım (revizyon task 13, yerel prototip): veritabanında alanı yok, yalnız örnek gönderilerde dolu. */
+  gain?: string | null;
 };
 
 /** İmleç tabanlı sayfalamanın bir sayfası. `nextCursor` null ise başka sayfa yoktur. */

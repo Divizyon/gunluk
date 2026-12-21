@@ -10,7 +10,7 @@ import { supabase } from '../lib/supabase';
 import { EMPTY_REACTIONS, type ReactionState } from '../reactions/reaction-state';
 import { fetchReactions } from '../reactions/reactions-api';
 import { ENTRY_TAGS_SELECT, tagNames, type EntryTagsEmbed } from '../records/entry-tags';
-import { RECORD_KINDS, type RecordKind } from '../records/record-types';
+import { kindsInGroup, RECORD_KINDS, type PickableKind, type RecordKind } from '../records/record-types';
 import { fetchFeedImages, NO_IMAGES, type FeedImages } from './feed-images';
 
 /** Oturumdaki kişinin sürmekte olan ekiplerinden biri (ortak.squads). */
@@ -49,6 +49,11 @@ export type FeedEntry = {
   images: FeedImages;
   /** Kaydın etiketleri, ada göre sıralı (42 · GNL-1.14-T3); kayıtla birlikte gömülü gelir, kart başına sorgu yok. */
   tags: string[];
+  /**
+   * Anlık Akış paylaşımı (revizyon task 19, yerel prototip): Topluluk'ta da görünür, kartta "Anlık Akış'tan" yazar.
+   * Kayıtlarda yok (undefined).
+   */
+  live?: { uri: string; width: number; height: number };
 };
 
 /** Akışın bir sayfasındaki kayıt sayısı (05 · GNL-5.1-T1: 20'şerli, imleçli yükleme). */
@@ -141,7 +146,7 @@ export async function fetchFeed(
   scope: FeedScope,
   cursor: FeedCursor | null = null,
   search = '',
-  kind: RecordKind | null = null,
+  kind: PickableKind | null = null,
 ): Promise<FeedPage> {
   const me = await currentUserId();
 
@@ -158,8 +163,9 @@ export async function fetchFeed(
           .select(FEED_COLUMNS) as unknown as ReturnType<typeof fromTable>)
       : fromTable();
   // 34 · GNL-1.11-T1: tür süzgeci sunucuda; sayfalama ve sıralama süzgeçle birlikte aynen çalışır.
+  // Revizyon task 11 (yerel prototip): üç türden biri seçilir; grubun eski değerleri de gelir (Anı → Etkileşim ve anı).
   if (kind !== null) {
-    query = query.eq('kind', kind);
+    query = query.in('kind', kindsInGroup(kind));
   }
   if (scope === 'mine') {
     query = query.eq('user_id', me);

@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 
+import { RENK } from '../giris/tema';
 import { OFF_PROGRAM_LABEL } from './record-labels';
 import Text from '../ui/AppText';
 import { FONT } from '../theme/fonts';
@@ -17,7 +18,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingVertical: 4,
     paddingHorizontal: 10,
-    backgroundColor: '#FFF1DC',
+    backgroundColor: RENK.yumusak,
     color: '#8A5300',
     fontSize: 12,
     lineHeight: 16,

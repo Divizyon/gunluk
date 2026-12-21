@@ -9,8 +9,10 @@
 // Üretilen DB tipleri henüz yok; satır tipleri elle yazıldı, tipler gelince onlarla değiştirilir.
 
 import { supabase } from '../lib/supabase';
-import { knownRoleLabel } from './messages/sender-role';
+import { knownRoleLabel } from './sender-role';
 import { UNKNOWN_CLAIMER } from './request-detail-query';
+import { mockRequestAssignment } from './mock-request-details';
+import { isMockRequestId } from './mock-requests';
 
 /** gunluk.requests'ten bu bölümün okuduğu sütunlar. requests → groups tek FK, ilişki adı gerekmez. */
 const ASSIGNMENT_COLUMNS = 'assigned_group_id, assigned_user_id, group:groups(name)';
@@ -29,7 +31,7 @@ export type AssignedUser = {
   /**
    * Rolün ekranda görünen adı. ortak.user_roles RLS'i başkasının rolünü açmadığından rol anahtarı
    * gunluk.request_assignee_role security definer fonksiyonundan okunur (divizyon-veri #160); etiket
-   * eşlemesi messages/sender-role.ts ile (CU-z8r3fe9h4u). Fonksiyon null döner, yoksa ya da hata verirse
+   * eşlemesi sender-role.ts ile (CU-z8r3fe9h4u). Fonksiyon null döner, yoksa ya da hata verirse
    * boş kalır. Rolün etiketi yoksa (ör. katilimci, direktor) da boş kalır, ekran yalnız adı yazar.
    */
   role?: string;
@@ -87,6 +89,8 @@ export function toAssignment(
  * Ağ ya da veritabanı hatasında fırlatır; bölüm kendi hata durumunu ve "Tekrar dene"yi gösterir.
  */
 export async function fetchRequestAssignment(id: string): Promise<RequestAssignment | null> {
+  // Örnek talep (yerel tasarım, 20 Aralık): veritabanına gitmez.
+  if (isMockRequestId(id)) return mockRequestAssignment(id);
   const { data: row, error } = await supabase
     .schema('gunluk')
     .from('requests')

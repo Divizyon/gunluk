@@ -24,7 +24,13 @@ type Result = {
  * `initial` akıştan ya da detay sorgusundan gelir; yeniden yüklenince (ör. aşağı çekip yenileme) durum ona eşitlenir.
  * Dokunuşta sayılar hemen değişir; kayıt başarısız olursa önceki duruma dönülür ve mesaj gösterilir.
  */
-export function useEntryReactions(entryId: string, viewerId: string, initial: ReactionState): Result {
+export function useEntryReactions(
+  entryId: string,
+  viewerId: string,
+  initial: ReactionState,
+  /** true: tepki yalnız ekranda tutulur, kaydedilmez (örnek ekip kayıtları ve Anlık Akış paylaşımları veritabanında yok). */
+  localOnly = false,
+): Result {
   const [state, setState] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,6 +68,7 @@ export function useEntryReactions(entryId: string, viewerId: string, initial: Re
       const optimistic = withMyReaction(previous, next);
       setState(optimistic);
       setError(null);
+      if (localOnly) return;
       savingRef.current = true;
       setSaving(true);
       saveMyReaction(entryId, viewerId, previous.mine, next)
@@ -76,7 +83,7 @@ export function useEntryReactions(entryId: string, viewerId: string, initial: Re
           if (mounted.current) setSaving(false);
         });
     },
-    [entryId, viewerId, state, showError],
+    [entryId, viewerId, state, showError, localOnly],
   );
 
   const toggle = useCallback((emoji: string) => apply(nextReaction(state.mine, emoji)), [apply, state.mine]);

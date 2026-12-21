@@ -144,11 +144,11 @@ export default function RequestDetailScreen() {
   }
 
   function goBack() {
-    // Bağlantıyla doğrudan açıldıysa geri gidilecek ekran yoktur; listeye gidilir.
+    // Bağlantıyla doğrudan açıldıysa geri gidilecek ekran yoktur; Profil'e dönülür (talepler Profil altında).
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace('/my-requests');
+      router.replace('/profile');
     }
   }
 
@@ -196,8 +196,6 @@ export default function RequestDetailScreen() {
         }
         onCancel={request?.canEdit ? () => void cancel() : undefined}
         cancelling={cancelling}
-        // Mesaj gönderirken talep kapanmış çıktıysa sessizce yeniden okunur; mesaj alanı pasifleşir.
-        onRequestChanged={() => setAttempt((n) => n + 1)}
         canClose={outcome.canClose}
         canReopen={outcome.canReopen}
         deciding={deciding}

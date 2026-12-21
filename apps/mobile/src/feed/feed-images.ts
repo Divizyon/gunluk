@@ -1,4 +1,4 @@
-// Akış kartının görsel özeti: ilk iki görselin küçük hali ve görsel sayısı (tasarım: "Akış" kartı).
+// Akış kartının görsel özeti: ilk üç görselin küçük hali ve görsel sayısı (tasarım: "Akış" kartı).
 // Akıştaki bütün kayıtların görselleri tek sorguyla okunur (kart başına ayrı sorgu yok) ve görseller tek istekle
 // imzalanır. Dosyalar yalnızca imzalı URL ile alınır (AGENTS.md); bucket özeldir.
 // Görseller ek bilgidir: sorgu ya da imza başarısız olursa kartlar yine gösterilir, yalnız görsel alanı boş kalır
@@ -12,7 +12,7 @@ const IMAGE_BUCKET = 'entry-images';
 const SIGNED_URL_SECONDS = 60 * 60;
 
 /** Kartta en çok bu kadar görsel gösterilir; fazlası "+N" ile belirtilir. */
-export const PREVIEW_LIMIT = 2;
+export const PREVIEW_LIMIT = 3;
 
 export type ImageRow = { entry_id: string; storage_path: string; position: number };
 

@@ -9,6 +9,8 @@
 // Üretilen DB tipleri henüz yok; satır tipleri elle yazıldı, tipler gelince onlarla değiştirilir.
 
 import { supabase } from '../lib/supabase';
+import { mockRequestResolutions } from './mock-request-details';
+import { isMockRequestId } from './mock-requests';
 
 /** Bir çözüm: yazanın adı, rolü ve yazıldığı an (AC2). */
 export type Resolution = {
@@ -43,6 +45,8 @@ const OWNER_ROLE_LABEL = 'Talep sahibi';
  * Ağ ya da veritabanı hatasında fırlatır; bölüm hata durumunu ve "Tekrar dene"yi gösterir.
  */
 export async function fetchResolutions(requestId: string): Promise<Resolution[]> {
+  // Örnek talep (yerel tasarım, 20 Aralık): veritabanına gitmez.
+  if (isMockRequestId(requestId)) return mockRequestResolutions(requestId);
   const { data: rows, error } = await supabase
     .schema('gunluk')
     .from('request_messages')
