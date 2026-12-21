@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { dateKey } from '../calendar/calendar-grid';
@@ -93,6 +93,13 @@ export default function StudioScreen() {
   useReloadOnFocus(reload);
   useEffect(() => onBookingsChange(reload), [reload]);
   useStudioBookingChanges(reload);
+  // Uygulama arka plandan dönünce: o arada başlayan ya da dolan dilimler boş görünmesin.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') reload();
+    });
+    return () => subscription.remove();
+  }, [reload]);
 
   // Ekran gece yarısını geçtiyse gün şeridi yeni günden başlar; geçmişte kalan seçim bugüne taşınır.
   // (Çizim sırasında ayarlanır: React'in "props/veri değişince state'i ayarla" kalıbı; effect'te ek çizim olmaz.)
