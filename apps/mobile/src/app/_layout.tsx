@@ -60,7 +60,7 @@ function Gezinti() {
         <Stack.Screen name="my-records/[id]" />
         <Stack.Screen name="my-records/edit/[id]" />
         <Stack.Screen name="period-summary" />
-        <Stack.Screen name="notifications" />
+        <Stack.Screen name="notification-settings" />
         {/* Talep formu ve talep detayı, sekme çubuğunun üstünde açılır. */}
         <Stack.Screen name="requests/new" />
         <Stack.Screen name="requests/[id]" />

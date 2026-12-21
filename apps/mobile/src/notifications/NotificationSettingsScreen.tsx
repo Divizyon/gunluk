@@ -61,7 +61,7 @@ function usePermissionGranted(): boolean | null {
  * kaydedilir, Kaydet düğmesi yoktur. Bağlantı yoksa anahtar değişmez ve "Bağlantı gelince tekrar dene." çıkar.
  * Telefon izni kapalıysa üstte uyarı kutusu ve "Telefon ayarlarını aç" düğmesi görünür.
  */
-export default function NotificationsScreen() {
+export default function NotificationSettingsScreen() {
   const { kullanici } = useOturum();
   const userId = kullanici?.id ?? null;
   const { data, failed, reload } = useAsyncData(useCallback(() => fetchNotificationPreferences(), []));

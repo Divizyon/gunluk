@@ -8,11 +8,11 @@ import { CARD_SHADOW } from '../ui/card-shadow';
 import Icon from '../ui/Icon';
 
 /** 07 · GNL-7.5-T2: Profil'deki "Bildirimler" satırı; dokununca Bildirimler ekranı açılır. */
-export default function NotificationsLink() {
+export default function NotificationSettingsLink() {
   return (
     <Pressable
       testID="profile-notifications"
-      onPress={() => router.push('/notifications')}
+      onPress={() => router.push('/notification-settings')}
       accessibilityRole="button"
       accessibilityLabel="Bildirimler"
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
