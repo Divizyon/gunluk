@@ -15,6 +15,8 @@ import { FONT } from '../theme/fonts';
 import GlassButton from '../ui/glass/GlassButton';
 import Text from '../ui/AppText';
 import RecordImageViewer from './RecordImageViewer';
+import { fromStoredBlocks } from './block-editor/blocks-json';
+import RecordBlocks from './block-editor/RecordBlocks';
 
 type Props = {
   recordId: string;
@@ -102,6 +104,9 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
   }
 
   const { record } = state;
+  // Bloklar okunup görsel sıraları kayıttaki görsellerle uyuşuyorsa blok görünümü; değilse null (düz metin).
+  const blocks = fromStoredBlocks(record.blocks, record.images.length);
+  const placed = new Set((blocks ?? []).flatMap((block) => (block.type === 'image' ? [block.position] : [])));
   const programDay = formatProgramDay(record.programDay);
   // Tasarımdaki tek bilgi satırı: "Perşembe, 3 Aralık 14:30 · 12. gün · Sprint 1". Boş olan parça atlanır.
   const metaParts = [formatCreatedAt(record.createdAt), programDay, record.sprintName];
@@ -128,15 +133,39 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
         {record.isOffProgram ? <OffProgramTag /> : null}
       </View>
 
-      <Text style={styles.body} selectable>
-        {record.body}
-      </Text>
+      {/* 10 · GNL-1.1-T2: başlık ve biçimli bloklar (görsel metnin içinde, yerinde). Bloklar yoksa ya da okunamıyorsa
+          düz metin ve görseller eski biçimde gösterilir. */}
+      {record.title ? (
+        <Text style={styles.title} accessibilityRole="header" selectable>
+          {record.title}
+        </Text>
+      ) : null}
+      {blocks ? (
+        <RecordBlocks
+          blocks={blocks}
+          renderImage={(position) => {
+            const image = record.images[position - 1];
+            return image ? (
+              <RecordImageView
+                uri={image.source.uri}
+                label={`Görsel ${position} / ${record.images.length}`}
+                onOpen={() => setOpenIndex(position - 1)}
+              />
+            ) : null;
+          }}
+        />
+      ) : (
+        <Text style={styles.body} selectable>
+          {record.body}
+        </Text>
+      )}
 
       <TagList tags={record.tags} />
 
-      {record.images.length > 0 ? (
+      {/* Blok görünümünde yerleştirilmemiş görsel kalırsa sonda gösterilir; görsel kaybolmaz. */}
+      {record.images.length > 0 && record.images.some((_, i) => !placed.has(i + 1)) ? (
         <View style={styles.images}>
-          {record.images.map((image, i) => (
+          {record.images.map((image, i) => placed.has(i + 1) ? null : (
             <RecordImageView
               key={image.id}
               uri={image.source.uri}
@@ -180,6 +209,7 @@ const styles = StyleSheet.create({
   },
   secondary: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  title: { fontFamily: FONT.bold, fontSize: 22, lineHeight: 28, color: RENK.metin },
   body: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 24, color: RENK.metin },
   images: { gap: 10 },
   imageFrame: { borderRadius: 18, overflow: 'hidden', backgroundColor: RENK.bgMuted },
