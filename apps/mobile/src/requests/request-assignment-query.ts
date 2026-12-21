@@ -11,6 +11,8 @@
 import { supabase } from '../lib/supabase';
 import { knownRoleLabel } from './messages/sender-role';
 import { UNKNOWN_CLAIMER } from './request-detail-query';
+import { mockRequestAssignment } from './mock-request-details';
+import { isMockRequestId } from './mock-requests';
 
 /** gunluk.requests'ten bu bölümün okuduğu sütunlar. requests → groups tek FK, ilişki adı gerekmez. */
 const ASSIGNMENT_COLUMNS = 'assigned_group_id, assigned_user_id, group:groups(name)';
@@ -87,6 +89,8 @@ export function toAssignment(
  * Ağ ya da veritabanı hatasında fırlatır; bölüm kendi hata durumunu ve "Tekrar dene"yi gösterir.
  */
 export async function fetchRequestAssignment(id: string): Promise<RequestAssignment | null> {
+  // Örnek talep (yerel tasarım, 20 Aralık): veritabanına gitmez.
+  if (isMockRequestId(id)) return mockRequestAssignment(id);
   const { data: row, error } = await supabase
     .schema('gunluk')
     .from('requests')

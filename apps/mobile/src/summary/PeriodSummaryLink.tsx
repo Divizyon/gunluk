@@ -7,7 +7,7 @@ import { useReloadOnFocus } from '../lib/use-reload-on-focus';
 import { supabase } from '../lib/supabase';
 import { FONT } from '../theme/fonts';
 import Text from '../ui/AppText';
-import { CARD_SHADOW } from '../ui/card-shadow';
+import GlassView from '../ui/glass/GlassView';
 import Icon from '../ui/Icon';
 import { buildPeriods } from './period-options';
 import { fetchStartedSprints, rangeParams, todayIstanbul } from './period-summary-query';
@@ -28,7 +28,10 @@ async function fetchLinkInfo(): Promise<LinkInfo> {
  * 03 · GNL-9.1-T2: Profil'deki "Kazanım özeti" kartı (tasarım GNL-9/10-T0). Dokununca Kazanım özeti açılır.
  * Alt satır okunamazsa kart yine görünür, yalnız başlıkla (hata kaydedilir). "N öne çıkan" 05 · GNL-9.2-T2'de eklenecek.
  */
-export default function PeriodSummaryLink() {
+type Accent = { color: string; soft: string };
+const DEFAULT_ACCENT: Accent = { color: RENK.turuncuKoyu, soft: RENK.yumusak };
+
+export default function PeriodSummaryLink({ accent = DEFAULT_ACCENT }: { accent?: Accent }) {
   const { data, reload } = useAsyncData(fetchLinkInfo);
   useReloadOnFocus(reload);
   const subtitle = data ? `${data.periodName} · ${data.entryCount} kayıt` : null;
@@ -39,39 +42,32 @@ export default function PeriodSummaryLink() {
       onPress={() => router.push('/period-summary')}
       accessibilityRole="button"
       accessibilityLabel={subtitle ? `Kazanım özeti, ${subtitle}` : 'Kazanım özeti'}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      style={({ pressed }) => pressed && styles.pressed}
     >
-      <View style={styles.iconBox}>
-        <Icon name="star" color={RENK.gunlukVurgu} size={20} />
-      </View>
-      <View style={styles.text}>
-        <Text style={styles.title}>Kazanım özeti</Text>
-        {subtitle ? (
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {subtitle}
+      <GlassView variant="flat" radius={28} style={styles.card}>
+        {/* Sol: ekranın vurgu renginde (Profil'de squad rengi) yumuşak ikon kutusu. */}
+        <View style={[styles.iconBox, { backgroundColor: accent.soft }]}>
+          <Icon name="star" color={accent.color} size={24} bold />
+        </View>
+        <View style={styles.text}>
+          <Text style={styles.eyebrow}>{data ? data.periodName.toLocaleUpperCase('tr-TR') : 'BU DÖNEM'}</Text>
+          <Text style={styles.title}>Kazanım özeti</Text>
+          <Text style={styles.subtitle} numberOfLines={2}>
+            {data ? `${data.entryCount} kayıttan öğrendiklerin ve öne çıkanların` : 'Bu dönem neler kazandığına bak'}
           </Text>
-        ) : null}
-      </View>
-      <Icon name="chevron-right" color={RENK.metin} size={20} />
+        </View>
+        <Icon name="chevron-right" color={RENK.ikincil} size={20} />
+      </GlassView>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    minHeight: 76,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    borderRadius: 18,
-    backgroundColor: '#FFF8EC',
-    ...CARD_SHADOW,
-  },
-  pressed: { opacity: 0.7 },
-  iconBox: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: RENK.yumusak },
+  pressed: { opacity: 0.8 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18 },
+  iconBox: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, minWidth: 0, gap: 2 },
+  eyebrow: { fontFamily: FONT.semibold, fontSize: 11, letterSpacing: 0.6, color: RENK.ikincil },
   title: { fontFamily: FONT.bold, fontSize: 17, lineHeight: 22, color: RENK.metin },
-  subtitle: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 19, color: RENK.ikincil },
+  subtitle: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
 });

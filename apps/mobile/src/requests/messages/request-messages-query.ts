@@ -16,6 +16,8 @@ import {
 } from '../attachments/request-attachments-query';
 import { UNKNOWN_CLAIMER } from '../request-detail-query';
 import { senderRoleLabel } from './sender-role';
+import { mockRequestMessages } from '../mock-request-details';
+import { isMockRequestId } from '../mock-requests';
 
 export type RequestMessageRow = {
   id: string;
@@ -58,6 +60,11 @@ export type RequestMessages = {
  * rolünü ve eklerini ekler. Ağ ya da veritabanı hatasında fırlatır; bölüm kendi hata durumunu gösterir.
  */
 export async function fetchRequestMessages(requestId: string): Promise<RequestMessages> {
+  // Örnek talep (yerel tasarım, 20 Aralık): veritabanına gitmez.
+  if (isMockRequestId(requestId)) {
+    const userId = (await supabase.auth.getSession()).data.session?.user.id ?? null;
+    return mockRequestMessages(requestId, userId);
+  }
   const { data: rows, error } = await supabase
     .schema('gunluk')
     .from('request_messages')

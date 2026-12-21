@@ -12,6 +12,7 @@
 import { REALTIME_SUBSCRIBE_STATES } from '@supabase/supabase-js';
 
 import { supabase } from '../lib/supabase';
+import { isMockRequestId } from './mock-requests';
 
 /**
  * Talebin satırı ya da üstlenenleri değişince `onChange` çağrılır. Olay içeriği kullanılmaz; çağıran
@@ -19,6 +20,8 @@ import { supabase } from '../lib/supabase';
  * bu yüzden kanal yeniden bağlanınca da `onChange` bir kez çağrılır. Dönen fonksiyon aboneliği kapatır.
  */
 export function subscribeToRequestAssignment(requestId: string, onChange: () => void): () => void {
+  // Örnek talep (yerel tasarım, 20 Aralık): veritabanına gitmez.
+  if (isMockRequestId(requestId)) return () => undefined;
   // İlk bağlanmada çağrılmaz (veriyi ekran zaten okur); yalnız sonraki bağlanmalarda.
   let subscribedOnce = false;
   const channel = supabase

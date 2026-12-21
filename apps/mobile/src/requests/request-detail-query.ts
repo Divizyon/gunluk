@@ -12,6 +12,8 @@ import type { Audience } from './audience';
 import type { RequestDetails } from './my-requests';
 import { toSummary, type RequestRow } from './my-requests-query';
 import { fetchProjectProposal, isProjectProposal, type ProjectProposal } from './project-proposal';
+import { mockRequestDetail } from './mock-request-details';
+import { isMockRequestId } from './mock-requests';
 
 /**
  * gunluk.requests'ten detay için okunan sütunlar; tür ve alt tür adları ilişkiden gelir.
@@ -97,6 +99,8 @@ export function toDetails(
  * Ağ ya da veritabanı hatasında fırlatır; ekran hata durumunu ve "Tekrar dene"yi gösterir.
  */
 export async function fetchRequestDetail(id: string): Promise<RequestDetails | null> {
+  // Örnek talep (yerel tasarım, 20 Aralık): veritabanına gitmez.
+  if (isMockRequestId(id)) return mockRequestDetail(id);
   if (!isRequestId(id)) {
     return null;
   }

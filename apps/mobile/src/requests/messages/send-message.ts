@@ -20,6 +20,8 @@ import { classifySaveFailure } from '../../records/record-rules';
 import type { PickedAttachment } from '../attachments/attachment-types';
 import { storagePath } from '../submit/submit-request';
 import { removeAttachmentFiles, uploadAttachment } from '../submit/upload-attachment';
+import { sendMockRequestMessage } from '../mock-request-details';
+import { isMockRequestId } from '../mock-requests';
 
 /**
  * offline = ağa ulaşılamadı (tekrar denenebilir); closed = talep kapanmış, iptal edilmiş ya da artık
@@ -50,6 +52,11 @@ export async function sendRequestMessageRpc(
   body: string,
   attachments: UploadedMessageAttachment[],
 ): Promise<SendResult> {
+  // Örnek talep (yerel tasarım, 20 Aralık): veritabanına gitmez.
+  if (isMockRequestId(requestId)) {
+    const userId = (await supabase.auth.getSession()).data.session?.user.id ?? null;
+    return sendMockRequestMessage(requestId, body, userId) === 'ok' ? { ok: true } : { ok: false, failure: 'closed' };
+  }
   try {
     const result = await supabase.schema('gunluk').rpc('send_request_message', {
       p_request_id: requestId,

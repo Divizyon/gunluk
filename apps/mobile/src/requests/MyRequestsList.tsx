@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { useMemo, useState, type ReactElement } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
@@ -9,7 +9,8 @@ import { BOTTOM_BAR_SPACE } from '../ui/glass/layout';
 import Icon from '../ui/Icon';
 import { formatDate } from '../utils/format-date';
 import type { RequestListItem } from './my-requests';
-import { RequestStatusBadge, RequestTypeIcon } from './RequestBadges';
+import { dayBucketOf } from './request-groups';
+import { requestStatusColors, requestStatusName, requestTypeColors } from './request-badge-colors';
 
 type Props = {
   requests: RequestListItem[];
@@ -57,12 +58,31 @@ export default function MyRequestsList({
   searching = false,
 }: Props) {
   // Sıra (en yeniden en eskiye) sorgudan gelir; sayfalar eklendikçe bozulmasın diye burada yeniden sıralanmaz.
-  const isEmpty = requests.length === 0;
+  const [now] = useState(() => Date.now());
+  // Satırlar gün başlıklarının altında tek bir beyaz grup kartında (Bugün, Dün, Bu hafta, Daha önce).
+  const items = useMemo(() => {
+    const out: ListItem[] = [];
+    let bucket: string | null = null;
+    requests.forEach((request, index) => {
+      const next = dayBucketOf(request.createdAt, now);
+      if (next !== bucket) {
+        out.push({ kind: 'header', key: `h-${next}`, label: next });
+        bucket = next;
+      }
+      const following = requests[index + 1];
+      const last = !following || dayBucketOf(following.createdAt, now) !== next;
+      const first = out[out.length - 1]?.kind === 'header';
+      out.push({ kind: 'row', key: request.id, request, first, last });
+    });
+    return out;
+  }, [requests, now]);
+  const shown = requests;
+  const isEmpty = shown.length === 0;
 
   return (
     <FlatList
-      data={requests}
-      keyExtractor={(request) => request.id}
+      data={items}
+      keyExtractor={(item) => item.key}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       contentContainerStyle={isEmpty ? [styles.list, styles.emptyContainer] : styles.list}
@@ -101,81 +121,155 @@ export default function MyRequestsList({
       }
       onEndReached={onEndReached}
       onEndReachedThreshold={0.5}
-      renderItem={({ item }) => (
-        <RequestRow request={item} onPress={onSelectRequest ? () => onSelectRequest(item) : undefined} />
-      )}
+      renderItem={({ item }) =>
+        item.kind === 'header' ? (
+          <Text style={styles.sectionTitle} accessibilityRole="header">
+            {item.label.toLocaleUpperCase('tr-TR')}
+          </Text>
+        ) : (
+          <RequestRow
+            request={item.request}
+            now={now}
+            first={item.first}
+            last={item.last}
+            onPress={onSelectRequest ? () => onSelectRequest(item.request) : undefined}
+          />
+        )
+      }
     />
   );
 }
 
-// Kart (34): tür ikonu, tür ve talep numarası, durum, başlık, talep sahibi ("Senin talebin" işareti), açılma zamanı,
-// üstlenen (yoksa "Sorumlu bekleniyor"). Mesaj sayısı yok.
-function RequestRow({ request, onPress }: { request: RequestListItem; onPress?: () => void }) {
+/** Kartta kısa zaman: "şimdi", "25 dk önce", "3 sa önce", "Dün", daha eskisi "14.12". */
+export function formatAgo(iso: string, now: number): string {
+  const time = new Date(iso).getTime();
+  if (Number.isNaN(time)) return '-';
+  const minutes = Math.floor((now - time) / 60000);
+  if (minutes < 1) return 'şimdi';
+  if (minutes < 60) return `${minutes} dk önce`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} sa önce`;
+  if (hours < 48) return 'Dün';
+  return formatDate(iso).slice(0, 5);
+}
+
+/** Satırdaki kısa zaman: bugün "25 dk" / "3 sa", dün saat ("14:20"), daha eskisi gün ("14.12"). Gün başlığı zaten var. */
+function formatRowTime(iso: string, now: number): string {
+  const time = new Date(iso).getTime();
+  if (Number.isNaN(time)) return '-';
+  const bucket = dayBucketOf(iso, now);
+  if (bucket === 'Bugün') {
+    const minutes = Math.max(0, Math.floor((now - time) / 60000));
+    if (minutes < 1) return 'şimdi';
+    return minutes < 60 ? `${minutes} dk` : `${Math.floor(minutes / 60)} sa`;
+  }
+  if (bucket === 'Dün') {
+    const date = new Date(iso);
+    return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  }
+  return formatDate(iso).slice(0, 5);
+}
+
+type ListItem =
+  | { kind: 'header'; key: string; label: string }
+  | { kind: 'row'; key: string; request: RequestListItem; first: boolean; last: boolean };
+
+// Satır (yerel tasarım çalışması, posta kutusu gibi hızlı taranır): solda türün renkli yuvarlak ikonu; ortada başlık
+// ve altında tek gri satır (tür · kim üstlendi); sağda zaman ve durumun renkli noktası. Kişinin kendi talebinde
+// ikonun köşesinde turuncu nokta, alt satırın başında "Sen".
+function RequestRow({
+  request,
+  now,
+  first,
+  last,
+  onPress,
+}: {
+  request: RequestListItem;
+  now: number;
+  first: boolean;
+  last: boolean;
+  onPress?: () => void;
+}) {
+  const type = requestTypeColors(request.typeName);
+  const status = requestStatusColors(request.status);
+  const statusName = requestStatusName(request.status, request.statusLabel);
+  const trackingNo = request.trackingNo.startsWith('#') ? request.trackingNo : `#${request.trackingNo}`;
+  const who = request.claimedBy.length > 0 ? claimedByText(request.claimedBy) : request.status === 'open' ? 'Sorumlu bekleniyor' : null;
   return (
     <Pressable
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, first && styles.rowFirst, last && styles.rowLast, pressed && styles.pressed]}
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={`${request.title}. ${request.typeName}, ${trackingNo}. Durum: ${statusName}. ${request.isMine ? 'Senin talebin' : request.ownerName}, ${formatOpenedAt(request.createdAt)}. ${claimedByText(request.claimedBy)}`}
     >
-      <View style={styles.head}>
-        <RequestTypeIcon typeName={request.typeName} />
-        <Text style={styles.typeText} numberOfLines={1}>
-          {request.typeName} · {request.trackingNo.startsWith('#') ? request.trackingNo : `#${request.trackingNo}`}
-        </Text>
-        <RequestStatusBadge status={request.status} label={request.statusLabel} />
+      <View style={[styles.typeCircle, { backgroundColor: type.background }]}>
+        <Icon name="requests" color={type.color} size={19} bold />
+        {request.isMine ? <View style={styles.mineDot} /> : null}
       </View>
-      <Text style={styles.rowTitle} numberOfLines={2}>
-        {request.title}
-      </Text>
-      <View style={styles.ownerRow}>
-        <Text style={styles.ownerText} numberOfLines={1}>
-          {request.ownerName}
-        </Text>
-        {request.isMine ? (
-          <View style={styles.mineTag} testID="request-mine-tag">
-            <Text style={styles.mineText}>Senin talebin</Text>
+      <View style={[styles.rowBody, !last && styles.rowDivider]}>
+        <View style={styles.rowTop}>
+          <Text style={styles.rowTitle} numberOfLines={1}>
+            {request.title}
+          </Text>
+          <Text style={styles.timeText}>{formatRowTime(request.createdAt, now)}</Text>
+        </View>
+        <View style={styles.rowBottom}>
+          <Text style={styles.metaText} numberOfLines={1}>
+            {request.isMine ? <Text style={styles.mineText}>Sen · </Text> : null}
+            {request.typeName}
+            {who ? ` · ${who}` : ''}
+          </Text>
+          <View style={[styles.statusPill, { backgroundColor: status.background }]}>
+            <View style={[styles.statusDot, { backgroundColor: status.color }]} />
+            <Text style={[styles.statusText, { color: status.color }]}>{statusName}</Text>
           </View>
-        ) : null}
+        </View>
       </View>
-      <Text style={styles.metaText} numberOfLines={1}>
-        {formatOpenedAt(request.createdAt)} · {claimedByText(request.claimedBy)}
-      </Text>
     </Pressable>
   );
 }
 
 // Ölçüler tasarımdan: yan boşluk 16, kart köşesi 22, kartlar arası 12.
 const styles = StyleSheet.create({
-  list: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: BOTTOM_BAR_SPACE, gap: 12 },
-  row: {
-    minHeight: 44,
-    gap: 10,
-    padding: 16,
-    borderRadius: 22,
-    backgroundColor: RENK.yuzey,
-    shadowColor: '#1E2228',
-    shadowOpacity: 0.06,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 1,
+  list: { paddingHorizontal: 16, paddingTop: 2, paddingBottom: BOTTOM_BAR_SPACE },
+  sectionTitle: {
+    fontFamily: FONT.bold,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.4,
+    color: RENK.ikincil,
+    marginTop: 14,
+    marginBottom: 8,
+    marginLeft: 4,
   },
-  pressed: { opacity: 0.85 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  typeText: { flex: 1, minWidth: 0, fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
-  rowTitle: { fontFamily: FONT.bold, fontSize: 17, lineHeight: 23, color: RENK.metin },
-  metaText: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
-  ownerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  ownerText: { flexShrink: 1, fontFamily: FONT.semibold, fontSize: 14, lineHeight: 20, color: RENK.metin },
-  mineTag: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
-    backgroundColor: RENK.yumusak,
-    borderWidth: 1,
-    borderColor: RENK.turuncuKoyu,
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 14, backgroundColor: RENK.yuzey },
+  rowFirst: { borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 4 },
+  rowLast: { borderBottomLeftRadius: 20, borderBottomRightRadius: 20, paddingBottom: 4 },
+  pressed: { backgroundColor: '#F6F7FA' },
+  typeCircle: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  mineDot: {
+    position: 'absolute',
+    right: -1,
+    top: -1,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: RENK.turuncuKoyu,
+    borderWidth: 2,
+    borderColor: RENK.yuzey,
   },
-  mineText: { fontFamily: FONT.semibold, fontSize: 12, lineHeight: 16, color: RENK.metin },
+  rowBody: { flex: 1, minWidth: 0, paddingVertical: 13, paddingRight: 14, gap: 5 },
+  rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(33,33,33,0.12)' },
+  rowTop: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  rowTitle: { flex: 1, minWidth: 0, fontFamily: FONT.bold, fontSize: 16, lineHeight: 21, color: RENK.metin },
+  timeText: { fontFamily: FONT.medium, fontSize: 12, color: RENK.ikincil },
+  rowBottom: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  metaText: { flex: 1, minWidth: 0, fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
+  mineText: { fontFamily: FONT.semibold, color: RENK.baglanti },
+  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, height: 22, borderRadius: 11 },
+  statusDot: { width: 6, height: 6, borderRadius: 3 },
+  statusText: { fontFamily: FONT.bold, fontSize: 11 },
   emptyContainer: { flexGrow: 1 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 10 },
   emptyTitle: { fontFamily: FONT.bold, fontSize: 18, lineHeight: 24, color: RENK.metin, textAlign: 'center' },

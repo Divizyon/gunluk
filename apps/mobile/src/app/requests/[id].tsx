@@ -144,11 +144,11 @@ export default function RequestDetailScreen() {
   }
 
   function goBack() {
-    // Bağlantıyla doğrudan açıldıysa geri gidilecek ekran yoktur; listeye gidilir.
+    // Bağlantıyla doğrudan açıldıysa geri gidilecek ekran yoktur; Profil'e dönülür (talepler Profil altında).
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace('/my-requests');
+      router.replace('/profile');
     }
   }
 

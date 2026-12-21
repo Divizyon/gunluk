@@ -23,6 +23,8 @@ import MyRequestsFilterBar from './MyRequestsFilterBar';
 import MyRequestsList from './MyRequestsList';
 import { useRequestChanges } from './use-request-changes';
 import { useOturum } from '../oturum/OturumSaglayici';
+import { MOCK_REQUESTS, mockRequestCounts, mockRequests } from './mock-requests';
+import { groupCounts, inGroup, type RequestGroup } from './request-groups';
 import Text from '../ui/AppText';
 
 type ListState =
@@ -39,6 +41,9 @@ type ListState =
 //   o kadarıyla tazelenir, listedeki yer kaybolmaz. Sayfa eklenirken aynı talep iki kez eklenmez.
 export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: string | null) => void }) {
   const [state, setState] = useState<ListState>({ status: 'loading' });
+  // Durum sekmesi (yerel tasarım çalışması): Tümü · Açık · Süreçte · Çözüldü; ekranda yüklü talepler süzülür.
+  const [group, setGroup] = useState<RequestGroup>('all');
+  const [mockNow] = useState(() => Date.now());
   // Arama kutusundaki metin hemen değişir; sorguya giden filters.query yazma bitince.
   const [searchText, setSearchText] = useState('');
 
@@ -131,15 +136,20 @@ export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: s
   // Başlığın altındaki özet ("12 talep · 5 açık"): görülebilen bütün talepler, filtreden bağımsız. Okunamazsa
   // özet gösterilmez, liste yine açılır.
   useEffect(() => {
-    if (!focused || !onSummary) return;
+    if (!focused) return;
     let stale = false;
     fetchRequestCounts().then(
       ({ total, open }) => {
-        if (!stale) onSummary(`${total} talep · ${open} açık`);
+        if (stale) return;
+        // Örnek talepler (yerel tasarım çalışması) özete de eklenir.
+        const extra = MOCK_REQUESTS ? mockRequestCounts(Date.now()) : { total: 0, open: 0 };
+        const text = `${total + extra.total} talep · ${open + extra.open} açık`;
+        onSummary?.(text);
       },
       (error: unknown) => {
         console.error('Talep sayıları okunamadı', error);
-        if (!stale) onSummary(null);
+        if (stale) return;
+        onSummary?.(null);
       },
     );
     return () => {
@@ -225,6 +235,15 @@ export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: s
     }
   }
 
+  // Örnek talepler (yerel tasarım çalışması): arama ve süzgeç yokken gerçek taleplerle zamana göre karışır.
+  const loaded = state.status === 'ready' ? state.requests : [];
+  const withMocks =
+    MOCK_REQUESTS && !isSearching(filters) && !isFiltered(filters)
+      ? [...loaded, ...mockRequests(mockNow)].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+      : loaded;
+  const counts = groupCounts(withMocks);
+  const visibleRequests = withMocks.filter((request) => inGroup(request, group));
+
   // Arama ve filtre düğmeleri liste dışında, sabit durur: liste yüklenirken ya da boşken de görünür.
   const toolbar = (
     <View style={styles.toolbar}>
@@ -234,6 +253,9 @@ export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: s
         onChange={changeFilters}
         query={searchText}
         onQueryChange={setSearchText}
+        group={group}
+        onGroupChange={setGroup}
+        counts={counts}
       />
     </View>
   );
@@ -286,7 +308,7 @@ export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: s
     <View style={styles.screen}>
       {toolbar}
       <MyRequestsList
-        requests={state.requests}
+        requests={visibleRequests}
         searching={isSearching(filters)}
         onCreateRequest={() => router.push('/requests/new')}
         onSelectRequest={(request) =>
@@ -295,7 +317,7 @@ export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: s
         refreshing={refreshing}
         onRefresh={refresh}
         onEndReached={() => void loadMore()}
-        filtered={isFiltered(filters)}
+        filtered={isFiltered(filters) || group !== 'all'}
         footer={
           loadingMore ? (
             <ActivityIndicator color={RENK.metin} style={styles.footer} />
@@ -319,7 +341,7 @@ export default function MyRequestsPanel({ onSummary }: { onSummary?: (summary: s
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  toolbar: { paddingHorizontal: 16, paddingTop: 16 },
+  toolbar: { paddingHorizontal: 16, paddingTop: 12 },
   centered: { flex: 1, justifyContent: 'center', padding: 24 },
   error: { gap: 12, alignItems: 'center' },
   errorTitle: { fontFamily: FONT.bold, fontSize: 18, lineHeight: 24, color: RENK.metin, textAlign: 'center' },

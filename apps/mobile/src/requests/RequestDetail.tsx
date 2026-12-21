@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RENK } from '../giris/tema';
@@ -9,6 +9,7 @@ import Text from '../ui/AppText';
 import GlassButton from '../ui/glass/GlassButton';
 import GlassMenu, { type GlassMenuOption } from '../ui/glass/GlassMenu';
 import GlassSheet from '../ui/glass/GlassSheet';
+import GlassView from '../ui/glass/GlassView';
 import Icon from '../ui/Icon';
 import ScreenTopBar from '../ui/ScreenTopBar';
 import { formatDate } from '../utils/format-date';
@@ -19,10 +20,12 @@ import RequestMessages from './messages/RequestMessages';
 import type { RequestDetails } from './my-requests';
 import ProjectProposalDetails from './ProjectProposalDetails';
 import RequestAssignment from './RequestAssignment';
-import { requestStatusName } from './request-badge-colors';
+import { requestStatusColors, requestStatusName, requestTypeColors } from './request-badge-colors';
+import { groupOf } from './request-groups';
 import { RequestStatusBadge } from './RequestBadges';
 import RequestStatusBox from './RequestStatusBox';
 import { useRequestAssignment } from './use-request-assignment';
+import { useKeyboardHeight } from '../ui/use-keyboard-height';
 
 type Props = {
   // null: talep yok ya da görme yetkisi yok. Asıl korumayı veritabanı (RLS, can_see_request) yapar;
@@ -73,6 +76,12 @@ export default function RequestDetail({
   onRequestChanged,
 }: Props) {
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useKeyboardHeight();
+  // Klavye açılınca son mesajlar görünür kalsın diye yazışma en sona kayar.
+  const chatScrollRef = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    if (keyboardHeight > 0) setTimeout(() => chatScrollRef.current?.scrollToEnd({ animated: true }), 250);
+  }, [keyboardHeight]);
   // Her artışta mesaj bölümü yeniden kurulur ve mesajları yeniden okur (gönderimden sonra).
   const [messagesVersion, setMessagesVersion] = useState(0);
   const [tab, setTab] = useState<Tab>('detail');
@@ -145,9 +154,14 @@ export default function RequestDetail({
               </Text>
             </>
           ) : (
-            <Text style={styles.headerText} accessibilityRole="header" numberOfLines={1}>
-              Talep detayı
-            </Text>
+            <>
+              <Text style={styles.headerChatTitle} accessibilityRole="header" numberOfLines={1}>
+                Talep
+              </Text>
+              <Text style={styles.headerSubtitle} numberOfLines={1}>
+                {request.trackingNo.startsWith('#') ? request.trackingNo : `#${request.trackingNo}`}
+              </Text>
+            </>
           )}
         </View>
         <View style={styles.headerRight}>
@@ -187,11 +201,14 @@ export default function RequestDetail({
             automaticallyAdjustKeyboardInsets
             keyboardShouldPersistTaps="handled"
           >
-            <View style={styles.card}>
+            {/* Talebin kendisi: tür (kendi renginde ikonla), durum, başlık ve açıklama. Talepler listesiyle aynı dil. */}
+            <GlassView variant="flat" radius={28} style={styles.card}>
               <View style={styles.cardHead}>
-                <Icon name="requests" color={RENK.ikincil} size={18} />
+                <View style={[styles.typeIcon, { backgroundColor: requestTypeColors(request.typeName).background }]}>
+                  <Icon name="requests" color={requestTypeColors(request.typeName).color} size={17} bold />
+                </View>
                 <Text style={styles.typeText} numberOfLines={1}>
-                  {request.typeName} · {request.trackingNo.startsWith('#') ? request.trackingNo : `#${request.trackingNo}`}
+                  {request.typeName}
                 </Text>
                 <RequestStatusBadge status={request.status} label={request.statusLabel} />
               </View>
@@ -199,10 +216,12 @@ export default function RequestDetail({
                 {request.title}
               </Text>
               <Text style={styles.description}>{request.description}</Text>
-            </View>
+            </GlassView>
+
+            <StatusSteps status={request.status} label={requestStatusName(request.status, request.statusLabel)} />
 
             {/* 2. bölüm: talep sahibi, açılma, kim görebilir ve atama/üstlenen bilgisi aynı kartta. */}
-            <View style={[styles.card, styles.infoGrid]}>
+            <GlassView variant="flat" radius={28} style={[styles.card, styles.infoGrid]}>
               {/* Talep sahibinin adı veride yok; yalnız kendi talebinde "Sen" yazılır. */}
               {request.isOwner ? <InfoCell label="Talep sahibi" value="Sen" /> : null}
               <InfoCell label="Açılma" value={formatDate(request.createdAt)} />
@@ -211,7 +230,7 @@ export default function RequestDetail({
               {request.subtypeName !== null ? <InfoCell label="Alt tür" value={request.subtypeName} /> : null}
               {/* 24 · GNL-2.5-T2: atanan grup/kişi ve üstlenenler; kendi verisini okur, ekran açıkken güncellenir. */}
               <RequestAssignment loadState={assignment.state} onRetry={assignment.retry} />
-            </View>
+            </GlassView>
 
             {/* 3. bölüm. Ekler (GNL-2.2-T4, AC5): talebi görebilen herkese görünür; yetkiyi veritabanı korur. Eki yoksa bölüm çizilmez. */}
             <RequestAttachments requestId={request.id} />
@@ -231,16 +250,14 @@ export default function RequestDetail({
           </ScrollView>
         </View>
 
-        <KeyboardAvoidingView
-          style={[styles.pane, tab !== 'chat' && styles.hidden]}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <ScrollView contentContainerStyle={styles.chatContent} keyboardShouldPersistTaps="handled">
+        <View style={[styles.pane, tab !== 'chat' && styles.hidden]}>
+          <ScrollView ref={chatScrollRef} contentContainerStyle={styles.chatContent} keyboardShouldPersistTaps="handled">
             {/* Yazışma (25 · GNL-2.10-T3): kendi yükleme ve hata durumu var; okunamazsa detay açık kalır. */}
             <RequestMessages key={messagesVersion} requestId={request.id} />
           </ScrollView>
           {/* Mesaj yazma (CU-z8r3fe9h4v): kapalı ve iptal edilmiş talepte pasif, nedeni yazar. */}
-          <View style={[styles.composer, { paddingBottom: insets.bottom + 12 }]}>
+          {/* Klavye açıkken mesaj alanı klavyenin hemen üstüne çıkar (KeyboardAvoidingView başlığı hesaba katmıyordu). */}
+          <View style={[styles.composer, { paddingBottom: keyboardHeight > 0 ? keyboardHeight + 12 : insets.bottom + 12 }]}>
             <MessageComposer
               requestId={request.id}
               status={request.status}
@@ -248,7 +265,7 @@ export default function RequestDetail({
               onClosed={onRequestChanged}
             />
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </View>
 
       {onCancel ? (
@@ -268,8 +285,8 @@ export default function RequestDetail({
   );
 }
 
-// Detay / Sohbet sekmeleri: seçili sekmenin altındaki turuncu çizgi yaylanarak kayar (tasarım §6, 550 ms);
-// "Hareketi azalt" açıksa anında.
+// Detay / Sohbet sekmeleri (yerel tasarım): ortada hap biçiminde iki parçalı seçim; seçili parça beyaz ve yaylanarak kayar
+// (görsel düzenleyici ve Profil ile aynı dil). "Hareketi azalt" açıksa anında.
 function DetailTabs({ tab, onChange }: { tab: Tab; onChange: (tab: Tab) => void }) {
   const reduced = useReducedMotion();
   const [position] = useState(() => new Animated.Value(0));
@@ -281,42 +298,94 @@ function DetailTabs({ tab, onChange }: { tab: Tab; onChange: (tab: Tab) => void 
       position.setValue(target);
       return;
     }
-    Animated.spring(position, {
-      toValue: target,
-      stiffness: 170,
-      damping: 15,
-      mass: 1,
-      useNativeDriver: true,
-    }).start();
+    Animated.spring(position, { toValue: target, stiffness: 220, damping: 22, mass: 1, useNativeDriver: true }).start();
   }, [target, reduced, position]);
 
-  const half = width / 2;
+  const half = Math.max(0, (width - 8) / 2);
 
   return (
-    <View style={styles.tabs} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
-      {TABS.map((item) => {
-        const selected = item.key === tab;
-        return (
-          <Pressable
-            key={item.key}
-            testID={`request-tab-${item.key}`}
-            onPress={() => onChange(item.key)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
-            style={styles.tab}
-          >
-            <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{item.label}</Text>
-          </Pressable>
-        );
-      })}
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.underline,
-          { width: Math.max(half - 32, 0), transform: [{ translateX: position.interpolate({ inputRange: [0, 1], outputRange: [0, half] }) }] },
-        ]}
-      />
+    <View style={styles.tabsWrap}>
+      <View style={styles.tabs} onLayout={(event) => setWidth(event.nativeEvent.layout.width)} accessibilityRole="tablist">
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.tabThumb,
+            { width: half, transform: [{ translateX: position.interpolate({ inputRange: [0, 1], outputRange: [0, half] }) }] },
+          ]}
+        />
+        {TABS.map((item) => {
+          const selected = item.key === tab;
+          return (
+            <Pressable
+              key={item.key}
+              testID={`request-tab-${item.key}`}
+              onPress={() => onChange(item.key)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              style={styles.tab}
+            >
+              <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{item.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
+  );
+}
+
+const STEPS = ['Açıldı', 'Süreçte', 'Çözüldü'];
+
+/**
+ * Talebin nerede olduğu (yerel tasarım): Açıldı → Süreçte → Çözüldü. Adım talebin durumundan (request-groups.ts ile aynı
+ * gruplama); iptal edilen talepte adımlar yerine tek satır. Durum rengi rozetle aynı.
+ */
+function StatusSteps({ status, label }: { status: string; label: string }) {
+  const group = groupOf(status);
+  const colors = requestStatusColors(status);
+  if (group === null) {
+    return (
+      <GlassView variant="flat" radius={22} style={styles.stepsCancelled}>
+        <Icon name="close" color={colors.color} size={16} />
+        <Text style={styles.stepsCancelledText}>Bu talep iptal edildi.</Text>
+      </GlassView>
+    );
+  }
+  const reached = group === 'open' ? 0 : group === 'progress' ? 1 : 2;
+  return (
+    <GlassView variant="flat" radius={22} style={styles.steps}>
+      <View style={styles.stepsRow} accessible accessibilityLabel={`Durum: ${label}, ${reached + 1}. adım / ${STEPS.length}`}>
+        {STEPS.map((step, index) => {
+          const done = index <= reached;
+          const current = index === reached;
+          return (
+            <View key={step} style={styles.step}>
+              <View style={styles.stepTrack}>
+                <View style={[styles.stepLine, index === 0 && styles.invisible, { backgroundColor: done ? colors.color : 'rgba(33,33,33,0.1)' }]} />
+                <View
+                  style={[
+                    styles.stepDot,
+                    done ? { backgroundColor: colors.color, borderColor: colors.color } : null,
+                    current ? { borderColor: colors.background, borderWidth: 4, width: 20, height: 20, borderRadius: 10 } : null,
+                  ]}
+                >
+                  {done && !current ? <Icon name="check" color="#FFFFFF" size={9} bold /> : null}
+                </View>
+                <View
+                  style={[
+                    styles.stepLine,
+                    index === STEPS.length - 1 && styles.invisible,
+                    { backgroundColor: index < reached ? colors.color : 'rgba(33,33,33,0.1)' },
+                  ]}
+                />
+              </View>
+              <Text style={[styles.stepText, current && { color: colors.color, fontFamily: FONT.bold }, !done && styles.stepTextTodo]}>
+                {current ? label : step}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+    </GlassView>
   );
 }
 
@@ -335,31 +404,52 @@ const styles = StyleSheet.create({
   back: { width: 44, zIndex: 1 },
   // Başlık ekranın tam ortasında; düğmeler üstüne binmesin diye iki yandan 60 boşluk.
   headerTitle: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 76 },
-  headerText: { fontFamily: FONT.bold, fontSize: 20, lineHeight: 26, letterSpacing: -0.2, color: RENK.metin },
   headerChatTitle: { fontFamily: FONT.bold, fontSize: 18, lineHeight: 24, letterSpacing: -0.2, color: RENK.metin },
   headerSubtitle: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
   headerRight: { marginLeft: 'auto', flexShrink: 0, zIndex: 1 },
-  tabs: { flexDirection: 'row', backgroundColor: RENK.yuzey },
-  tab: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  tabText: { fontFamily: FONT.semibold, fontSize: 16, lineHeight: 22, color: RENK.ikincil },
+  tabsWrap: { paddingHorizontal: 16, paddingBottom: 6 },
+  tabs: { flexDirection: 'row', padding: 4, borderRadius: 22, backgroundColor: 'rgba(33,33,33,0.06)' },
+  tabThumb: { position: 'absolute', top: 4, left: 4, bottom: 4, borderRadius: 18, backgroundColor: '#FFFFFF' },
+  tab: { flex: 1, height: 36, alignItems: 'center', justifyContent: 'center' },
+  tabText: { fontFamily: FONT.semibold, fontSize: 14, lineHeight: 18, color: RENK.ikincil },
   tabTextSelected: { fontFamily: FONT.bold, color: RENK.metin },
-  underline: { position: 'absolute', left: 16, bottom: 0, height: 3, borderRadius: 2, backgroundColor: RENK.turuncuKoyu },
-  content: { flex: 1, backgroundColor: RENK.bgMuted },
+  content: { flex: 1 },
   pane: { flex: 1 },
   hidden: { display: 'none' },
-  detailContent: { padding: 16, gap: 10 },
-  card: { padding: 16, gap: 10, borderRadius: 22, backgroundColor: RENK.yuzey },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  typeText: { flex: 1, minWidth: 0, fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
+  detailContent: { padding: 16, gap: 12 },
+  card: { padding: 18, gap: 10 },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  typeIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  typeText: { flex: 1, minWidth: 0, fontFamily: FONT.semibold, fontSize: 14, lineHeight: 18, color: RENK.ikincil },
   title: { fontFamily: FONT.bold, fontSize: 24, lineHeight: 30, letterSpacing: -0.3, color: RENK.metin },
   description: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 24, color: RENK.metin },
   infoGrid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 0, rowGap: 14 },
   infoCell: { width: '50%', gap: 2, paddingRight: 8 },
-  infoLabel: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 20, color: RENK.ikincil },
-  infoValue: { fontFamily: FONT.bold, fontSize: 16, lineHeight: 22, color: RENK.metin },
+  infoLabel: { fontFamily: FONT.medium, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
+  infoValue: { fontFamily: FONT.semibold, fontSize: 15, lineHeight: 21, color: RENK.metin },
+  steps: { paddingVertical: 14, paddingHorizontal: 8 },
+  stepsRow: { flexDirection: 'row' },
+  step: { flex: 1, alignItems: 'center', gap: 6 },
+  stepTrack: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', height: 20 },
+  stepLine: { flex: 1, height: 3, borderRadius: 2 },
+  invisible: { opacity: 0 },
+  stepDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: 'rgba(33,33,33,0.15)',
+    backgroundColor: '#FFFFFF',
+  },
+  stepText: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 17, color: RENK.metin },
+  stepTextTodo: { color: RENK.ikincil, fontFamily: FONT.medium },
+  stepsCancelled: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 14 },
+  stepsCancelledText: { fontFamily: FONT.semibold, fontSize: 14, lineHeight: 18, color: RENK.ikincil },
   infoValueMuted: { fontFamily: FONT.regular, color: RENK.ikincil },
   chatContent: { padding: 16, flexGrow: 1 },
-  composer: { paddingHorizontal: 12, paddingTop: 10, backgroundColor: RENK.yuzey, borderTopWidth: 1, borderTopColor: RENK.cizgi },
+  composer: { paddingHorizontal: 12, paddingTop: 10, backgroundColor: 'rgba(255,255,255,0.85)', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: RENK.cizgi },
   notFound: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24 },
   notFoundTitle: { fontFamily: FONT.bold, fontSize: 18, lineHeight: 24, color: RENK.metin },
   notFoundDescription: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 22, color: RENK.ikincil, textAlign: 'center' },

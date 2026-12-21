@@ -8,9 +8,7 @@ import { FONT } from '../theme/fonts';
 import Text, { TextInput } from '../ui/AppText';
 import GlassButton from '../ui/glass/GlassButton';
 import GlassField from '../ui/glass/GlassField';
-import GlassMenu, { type GlassMenuOption } from '../ui/glass/GlassMenu';
 import Icon from '../ui/Icon';
-import ScreenTopBar from '../ui/ScreenTopBar';
 import type { PickedAttachment } from './attachments/attachment-types';
 import AttachmentPicker from './attachments/AttachmentPicker';
 import ExistingAttachmentsEditor from './attachments/ExistingAttachmentsEditor';
@@ -30,10 +28,19 @@ import { requestTypeColors } from './request-badge-colors';
 import { DESCRIPTION_MAX_LENGTH, TITLE_MAX_LENGTH, type RequestType } from './request-types';
 import type { SubmitFailure, SubmitResult } from './submit/submit-request';
 
+/**
+ * Revizyon task 21 (yerel tasarım çalışması): yeni talep formunda yalnız başlık, açıklama ve ek var; tür, alt tür ve
+ * "Kim görebilir" kalktı. Tür ve alıcıyı program ekibi panelden seçecek. Veritabanı türsüz talebi henüz kabul etmiyor
+ * (gunluk.requests.type_id zorunlu); divizyon-veri'de karar verilene kadar sade formdan gelen talep gönderilemez.
+ * false yapılırsa eski iki adımlı form (önce tür) geri gelir.
+ */
+export const SIMPLE_REQUEST_FORM = true;
+
 export type NewRequest = {
   // Form açılınca bir kez üretilir, her denemede aynı gider: aynı talep iki kez oluşmaz (GNL-2.1-T6 · AC5).
   clientRequestId: string;
-  typeId: string;
+  /** Sade formda null: tür panelde seçilir (task 21). */
+  typeId: string | null;
   subtypeId: string | null;
   title: string;
   description: string;
@@ -92,9 +99,6 @@ type SendState =
   // Gönderildi: ekran detaya geçerken form ikinci kez gönderilmesin.
   | { phase: 'sent' };
 
-// "Alt tür seçme" seçeneğinin değeri: alt tür zorunlu değil, seçim geri alınabilir.
-const NO_SUBTYPE = '';
-
 export default function RequestForm(props: Props) {
   const insets = useSafeAreaInsets();
   const editing = props.mode === 'edit';
@@ -126,7 +130,7 @@ export default function RequestForm(props: Props) {
   const selectedType = types.find((type) => type.id === typeId);
   const subtypes = selectedType?.subtypes ?? [];
 
-  const typeMissing = typeId === null;
+  const typeMissing = !SIMPLE_REQUEST_FORM && typeId === null;
   const titleMissing = title.trim().length === 0;
   const descriptionMissing = description.trim().length === 0;
   const sending = send.phase === 'sending';
@@ -163,7 +167,6 @@ export default function RequestForm(props: Props) {
         ? 'Başlık boş. Talebi göndermek için bir başlık yaz.'
         : `Talep gönderilmedi. Doldurman gerekenler: ${missingFields.join(', ')}.`
       : null;
-  const showTypeMissing = typeMissing && attempted;
 
   function touch(key: string) {
     setTouched((previous) => (previous.has(key) ? previous : new Set(previous).add(key)));
@@ -192,7 +195,7 @@ export default function RequestForm(props: Props) {
       return;
     }
     setAttempted(true);
-    if (missingFields.length > 0 || typeId === null) {
+    if (missingFields.length > 0 || typeMissing) {
       // Başlık eksikse imleç başlığa gider: kişi uyarıyla birlikte nereye yazacağını görür.
       if (titleMissing) titleRef.current?.focus();
       return;
@@ -216,19 +219,6 @@ export default function RequestForm(props: Props) {
     }
   }
 
-  const typeOptions: GlassMenuOption<string>[] = types.map((type) => {
-    const colors = requestTypeColors(type.name);
-    return {
-      value: type.id,
-      label: type.name,
-      iconBackground: colors.background,
-      icon: <Icon name="requests" color={colors.color} size={16} bold />,
-    };
-  });
-  const subtypeOptions: GlassMenuOption<string>[] = [
-    { value: NO_SUBTYPE, label: 'Alt tür seçme' },
-    ...subtypes.map((subtype) => ({ value: subtype.id, label: subtype.name })),
-  ];
   const submitLabel = editing
     ? 'Kaydet'
     : sending || send.phase === 'sent'
@@ -237,25 +227,43 @@ export default function RequestForm(props: Props) {
         ? 'Tekrar dene'
         : 'Talebi oluştur';
 
+  const typeColors = selectedType ? requestTypeColors(selectedType.name) : null;
+  const titleError = titleMissing && (touched.has('title') || attempted);
+  const descriptionError = descriptionMissing && (touched.has('description') || attempted);
+  // Yeni talepte iki adım (yerel tasarım çalışması): önce "Ne hakkında?" listesinden tür seçilir, sonra form açılır.
+  // Tür değiştirilince yazılanlar silinmez.
+  const choosingType = !SIMPLE_REQUEST_FORM && !editing && typeId === null;
+
   return (
     <View style={styles.screen}>
-      <ScreenTopBar
-        title={editing ? 'Talebi düzenle' : 'Yeni talep'}
-        backLabel={editing ? 'Vazgeç' : 'Kapat'}
-        onBack={saving ? () => undefined : props.onBack}
-        right={
+      <View style={styles.topBar}>
+        <GlassButton
+          testID="top-bar-back"
+          variant="clear"
+          height={44}
+          accessibilityLabel={editing ? 'Vazgeç' : 'Kapat'}
+          onPress={saving ? () => undefined : props.onBack}
+          icon={<Icon name="close" color={RENK.metin} size={20} />}
+          style={styles.round}
+        />
+        <Text style={styles.topTitle} accessibilityRole="header" numberOfLines={1}>
+          {editing ? 'Talebi düzenle' : 'Yeni talep'}
+        </Text>
+        {choosingType ? (
+          <View style={styles.round} />
+        ) : (
           <GlassButton
             testID="request-submit"
-            label={submitLabel}
-            height={48}
+            label={editing ? 'Kaydet' : send.phase === 'failed' ? 'Tekrar dene' : 'Gönder'}
+            accessibilityLabel={submitLabel}
+            height={44}
             disabled={!canSubmit}
             busy={sending || saving}
             onPress={() => void submit()}
-            icon={<Icon name="check" color={RENK.turuncuUstu} size={20} bold />}
+            icon={<Icon name={editing ? 'check' : 'send'} color={RENK.turuncuUstu} size={18} bold />}
           />
-        }
-      />
-      {/* Uyarılar yeni talepte üst çubuğun hemen altında: düğme üstte olduğu için kişi uyarıyı orada görür. */}
+        )}
+      </View>
       {missingWarning !== null && (
         <View style={styles.notice} testID="missing-warning" accessibilityRole="alert">
           <Text style={styles.failureText}>{missingWarning}</Text>
@@ -263,175 +271,314 @@ export default function RequestForm(props: Props) {
       )}
       {send.phase === 'failed' && (
         <View style={styles.notice} testID="submit-error" accessibilityRole="alert">
-          <Text style={styles.failureText}>{FAILURE_MESSAGES[send.failure]}</Text>
+          <Text style={styles.failureText}>
+            {SIMPLE_REQUEST_FORM && send.failure === 'rejected'
+              ? 'Talep şimdilik gönderilemiyor: yönlendirme panele taşınınca açılacak. Yazdıkların ve eklerin silinmedi.'
+              : FAILURE_MESSAGES[send.failure]}
+          </Text>
         </View>
       )}
-      <ScrollView
-        contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 32 }]}
-        keyboardShouldPersistTaps="handled"
-        // Klavye açılınca kaydırma alanı içeri çekilir (iOS); odaklanan alan klavyenin altında kalmaz.
-        automaticallyAdjustKeyboardInsets
-      >
-        {!editing && (
-          <View style={styles.field}>
-            <View style={styles.labelRow}>
-              <Text style={styles.label}>Tür</Text>
-              {showTypeMissing && <Text style={styles.missingText}>Zorunlu alan</Text>}
+
+      {choosingType ? (
+        <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 32 }]}>
+          <View style={styles.intro}>
+            <Text style={styles.introTitle}>Ne hakkında?</Text>
+            <Text style={styles.introText}>Türü seç; talebin doğru ekibe gider.</Text>
+          </View>
+          <View accessibilityRole="radiogroup" testID="request-type-menu" style={styles.group}>
+            {types.map((type, index) => {
+              const colors = requestTypeColors(type.name);
+              const hint = TYPE_HINTS[type.name.trim().toLocaleLowerCase('tr-TR')];
+              const last = index === types.length - 1;
+              return (
+                <Pressable
+                  key={type.id}
+                  testID={`request-type-${type.id}`}
+                  onPress={() => selectType(type.id)}
+                  accessibilityRole="radio"
+                  accessibilityLabel={hint ? `${type.name}. ${hint}` : type.name}
+                  accessibilityState={{ selected: false, checked: false }}
+                  style={({ pressed }) => [styles.typeRow, pressed && styles.rowPressed]}
+                >
+                  <View style={[styles.typeCircle, { backgroundColor: colors.background }]}>
+                    <Icon name="requests" color={colors.color} size={19} bold />
+                  </View>
+                  <View style={[styles.typeRowBody, !last && styles.divider]}>
+                    <View style={styles.typeRowText}>
+                      <Text style={styles.typeName}>{type.name}</Text>
+                      {hint ? (
+                        <Text style={styles.typeHint} numberOfLines={2}>
+                          {hint}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <Icon name="chevron-right" color="#B4B9C3" size={18} />
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </ScrollView>
+      ) : (
+        <ScrollView
+          contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 32 }]}
+          keyboardShouldPersistTaps="handled"
+          // Klavye açılınca kaydırma alanı içeri çekilir (iOS); odaklanan alan klavyenin altında kalmaz.
+          automaticallyAdjustKeyboardInsets
+        >
+          {/* Seçilen tür: renkli başlık şeridi; "Değiştir" ilk adıma döner. */}
+          {/* Sade formda tür yok (task 21): kısa bir açıklama, talebin nereye gideceğini söyler. */}
+          {SIMPLE_REQUEST_FORM && !editing ? (
+            <View style={styles.intro}>
+              <Text style={styles.introTitle}>Neye ihtiyacın var?</Text>
+              <Text style={styles.introText}>Kısaca anlat; program ekibi talebini doğru kişiye yönlendirir.</Text>
             </View>
-            <GlassMenu
-              variant="field"
-              testID="request-type-menu-button"
-              menuTestID="request-type-menu"
-              accessibilityLabel="Tür"
-              placeholder="Tür seç"
-              options={typeOptions}
-              value={typeId}
-              onChange={selectType}
-              dotColor={selectedType ? requestTypeColors(selectedType.name).color : undefined}
-            />
-          </View>
-        )}
+          ) : null}
 
-        {subtypes.length > 0 && (
-          <View style={styles.field}>
-            <Text style={styles.label}>Alt tür (isteğe bağlı)</Text>
-            <GlassMenu
-              variant="field"
-              accessibilityLabel="Alt tür"
-              menuTestID="request-subtype-menu"
-              placeholder="Alt tür seç"
-              options={subtypeOptions}
-              value={subtypeId ?? NO_SUBTYPE}
-              // Alt tür zorunlu değil: "Alt tür seçme" seçimi kaldırır.
-              onChange={(next) => setSubtypeId(next === NO_SUBTYPE ? null : next)}
-            />
-          </View>
-        )}
+          {!editing && selectedType && typeColors ? (
+            <View style={[styles.typeBanner, { backgroundColor: typeColors.background }]}>
+              <View style={[styles.typeCircleSmall, { backgroundColor: RENK.yuzey }]}>
+                <Icon name="requests" color={typeColors.color} size={16} bold />
+              </View>
+              <Text style={[styles.bannerText, { color: typeColors.color }]} numberOfLines={1}>
+                {selectedType.name}
+              </Text>
+              <Pressable
+                testID="request-type-change"
+                onPress={() => setTypeId(null)}
+                accessibilityRole="button"
+                accessibilityLabel="Türü değiştir"
+                hitSlop={10}
+                style={styles.bannerChange}
+              >
+                <Text style={[styles.bannerChangeText, { color: typeColors.color }]}>Değiştir</Text>
+              </Pressable>
+            </View>
+          ) : null}
 
-        <GlassField
-          label="Başlık"
-          inputRef={titleRef}
-          value={title}
-          onChangeText={setTitle}
-          onBlur={() => touch('title')}
-          maxLength={TITLE_MAX_LENGTH}
-          placeholder="Kısaca ne lazım?"
-          hint={`${title.length} / ${TITLE_MAX_LENGTH}`}
-          error={titleMissing && (touched.has('title') || attempted) ? 'Zorunlu alan' : null}
-        />
+          {subtypes.length > 0 && typeColors && (
+            <View style={styles.section}>
+              <Text style={styles.sectionLabel}>{'Alt tür · isteğe bağlı'.toLocaleUpperCase('tr-TR')}</Text>
+              <View testID="request-subtype-menu" style={styles.chipWrap}>
+                {subtypes.map((subtype) => {
+                  const selected = subtype.id === subtypeId;
+                  return (
+                    <Pressable
+                      key={subtype.id}
+                      onPress={() => setSubtypeId(selected ? null : subtype.id)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected, checked: selected }}
+                      style={({ pressed }) => [
+                        styles.chip,
+                        selected && { backgroundColor: typeColors.color, borderColor: typeColors.color },
+                        pressed && styles.rowPressed,
+                      ]}
+                    >
+                      <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{subtype.name}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          )}
 
-        <GlassField
-          label="Açıklama"
-          value={description}
-          onChangeText={setDescription}
-          onBlur={() => touch('description')}
-          maxLength={DESCRIPTION_MAX_LENGTH}
-          placeholder="Ne oldu, ne denedin?"
-          multiline
-          minHeight={120}
-          error={descriptionMissing && (touched.has('description') || attempted) ? 'Zorunlu alan' : null}
-        />
-
-        {isProposal &&
-          PROJECT_PROPOSAL_FIELDS.map((field) => {
-            const value = proposal[field.key];
-            const missing = value.trim().length === 0;
-            return (
-              <GlassField
-                key={field.key}
-                label={field.title}
-                value={value}
-                onChangeText={(text) => setProposalField(field.key, text)}
-                onBlur={() => touch(field.key)}
-                // 500'de yazı durur (AC2).
-                maxLength={PROJECT_PROPOSAL_MAX_LENGTH}
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>{'Talebin'.toLocaleUpperCase('tr-TR')}</Text>
+            <View style={[styles.group, (titleError || descriptionError) && styles.groupError]}>
+              <View style={[styles.fieldRow, styles.divider]}>
+                <TextInput
+                  ref={titleRef}
+                  testID="request-title"
+                  value={title}
+                  onChangeText={setTitle}
+                  onBlur={() => touch('title')}
+                  maxLength={TITLE_MAX_LENGTH}
+                  placeholder="Başlık"
+                  placeholderTextColor="#A9AFBA"
+                  style={styles.titleInput}
+                  accessibilityLabel="Başlık"
+                />
+                <Text style={styles.counter}>{TITLE_MAX_LENGTH - title.length}</Text>
+              </View>
+              <TextInput
+                testID="request-description"
+                value={description}
+                onChangeText={setDescription}
+                onBlur={() => touch('description')}
+                maxLength={DESCRIPTION_MAX_LENGTH}
+                placeholder="Ne oldu, ne denedin? Ayrıntı ne kadar çoksa o kadar hızlı çözülür."
+                placeholderTextColor="#A9AFBA"
                 multiline
-                minHeight={96}
-                hint={`${value.length} / ${PROJECT_PROPOSAL_MAX_LENGTH}`}
-                error={missing && (touched.has(field.key) || attempted) ? 'Zorunlu alan' : null}
+                style={styles.descriptionInput}
+                accessibilityLabel="Açıklama"
               />
-            );
-          })}
-
-        {!editing && (
-          <View style={styles.field}>
-            <Text style={styles.label}>Kim görebilir?</Text>
-            <View accessibilityRole="radiogroup" testID="request-audience-menu" style={styles.radioList}>
-              {AUDIENCE_OPTIONS.map((option) => {
-                const selected = option.value === audience;
-                return (
-                  <Pressable
-                    key={option.value}
-                    testID={`request-audience-${option.value}`}
-                    onPress={() => setAudience(option.value)}
-                    accessibilityRole="radio"
-                    accessibilityLabel={option.label}
-                    accessibilityState={{ selected, checked: selected }}
-                    style={[styles.radioCard, selected && styles.radioCardSelected]}
-                  >
-                    <View style={[styles.radio, selected && styles.radioSelected]}>
-                      {selected ? <View style={styles.radioDot} /> : null}
-                    </View>
-                    <View style={styles.radioText}>
-                      <Text style={styles.radioTitle}>{option.label}</Text>
-                      <Text style={styles.radioDescription}>{option.description}</Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
             </View>
+            {titleError || descriptionError ? (
+              <Text style={styles.fieldError}>
+                {titleError && descriptionError ? 'Başlık ve açıklama zorunlu' : titleError ? 'Başlık zorunlu' : 'Açıklama zorunlu'}
+              </Text>
+            ) : null}
           </View>
-        )}
 
-        {editing && (
-          <ExistingAttachmentsEditor
-            attachments={keptAttachments}
-            onRemove={(id) => setKeptAttachments((current) => current.filter((a) => a.id !== id))}
-            disabled={saving}
-          />
-        )}
-        <AttachmentPicker value={attachments} onChange={setAttachments} existingCount={keptAttachments.length} />
-      </ScrollView>
+          {isProposal &&
+            PROJECT_PROPOSAL_FIELDS.map((field) => {
+              const value = proposal[field.key];
+              const missing = value.trim().length === 0;
+              return (
+                <GlassField
+                  key={field.key}
+                  label={field.title}
+                  value={value}
+                  onChangeText={(text) => setProposalField(field.key, text)}
+                  onBlur={() => touch(field.key)}
+                  // 500'de yazı durur (AC2).
+                  maxLength={PROJECT_PROPOSAL_MAX_LENGTH}
+                  multiline
+                  minHeight={96}
+                  hint={`${value.length} / ${PROJECT_PROPOSAL_MAX_LENGTH}`}
+                  error={missing && (touched.has(field.key) || attempted) ? 'Zorunlu alan' : null}
+                />
+              );
+            })}
+
+          {/* Kim görebilir: ayarlar listesi gibi iki satır, seçilende sağda turuncu onay. */}
+          {!editing && !SIMPLE_REQUEST_FORM && (
+            <View style={styles.section}>
+              <Text style={styles.sectionLabel}>{'Kim görebilir?'.toLocaleUpperCase('tr-TR')}</Text>
+              <View accessibilityRole="radiogroup" testID="request-audience-menu" style={styles.group}>
+                {AUDIENCE_OPTIONS.map((option, index) => {
+                  const selected = option.value === audience;
+                  const last = index === AUDIENCE_OPTIONS.length - 1;
+                  return (
+                    <Pressable
+                      key={option.value}
+                      testID={`request-audience-${option.value}`}
+                      onPress={() => setAudience(option.value)}
+                      accessibilityRole="radio"
+                      accessibilityLabel={`${option.label}. ${option.description}`}
+                      accessibilityState={{ selected, checked: selected }}
+                      style={({ pressed }) => [styles.audienceRow, pressed && styles.rowPressed]}
+                    >
+                      <View style={[styles.audienceIcon, selected && styles.audienceIconSelected]}>
+                        <Icon
+                          name={option.value === 'program' ? 'group' : 'people'}
+                          color={selected ? RENK.turuncuUstu : RENK.pasifIkon}
+                          size={17}
+                        />
+                      </View>
+                      <View style={[styles.audienceBody, !last && styles.divider]}>
+                        <View style={styles.typeRowText}>
+                          <Text style={styles.audienceTitle}>{option.label}</Text>
+                          <Text style={styles.typeHint}>{option.description}</Text>
+                        </View>
+                        {selected ? <Icon name="check" color={RENK.turuncuKoyu} size={20} bold /> : <View style={styles.checkSpace} />}
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          )}
+
+          {editing && (
+            <ExistingAttachmentsEditor
+              attachments={keptAttachments}
+              onRemove={(id) => setKeptAttachments((current) => current.filter((a) => a.id !== id))}
+              disabled={saving}
+            />
+          )}
+          {/* Revizyon 21: sade formda yalnız başlık ve açıklama; yeni ek eklenmez. Eski talebin ekleri yukarıda kalır. */}
+          {SIMPLE_REQUEST_FORM ? null : (
+            <AttachmentPicker value={attachments} onChange={setAttachments} existingCount={keptAttachments.length} />
+          )}
+        </ScrollView>
+      )}
     </View>
   );
 }
 
+// Tür listesindeki kısa açıklamalar (arayüz metni; türler tablodan gelir, eşleşmeyen türde açıklama görünmez).
+const TYPE_HINTS: Record<string, string> = {
+  'teknik destek': 'Bilgisayar, hesap, bağlantı ya da yazılım sorunu',
+  'ekipman desteği': 'Ekran, kablo, cihaz gibi bir ekipman ihtiyacı',
+  'proje önerisi': 'Programa yeni bir fikir ya da proje öner',
+  'program ve mentorluk': 'Mentor görüşmesi, program akışı, eğitimler',
+  'mekân ve operasyon': 'Ofis, oda, mutfak ve günlük işleyiş',
+  diğer: 'Başka bir konuda yardım ya da öneri',
+};
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  container: { paddingHorizontal: 16, paddingTop: 8, gap: 20 },
-  notice: { marginHorizontal: 16, marginTop: 4, borderRadius: 14, padding: 12, backgroundColor: RENK.hataZemin },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
+  round: { width: 44 },
+  topTitle: { flex: 1, textAlign: 'center', fontFamily: FONT.bold, fontSize: 17, lineHeight: 22, color: RENK.metin },
+  container: { paddingHorizontal: 16, paddingTop: 8, gap: 22 },
+  notice: { marginHorizontal: 16, marginTop: 4, marginBottom: 4, borderRadius: 14, padding: 12, backgroundColor: RENK.hataZemin },
   failureText: { fontFamily: FONT.semibold, fontSize: 14, lineHeight: 20, color: RENK.hata },
-  field: { gap: 6 },
-  labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  label: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, color: RENK.metin },
-  missingText: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, color: RENK.hata },
-  radioList: { gap: 10 },
-  radioCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    minHeight: 64,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: RENK.borderStrong,
+  intro: { gap: 4, paddingHorizontal: 4, marginTop: 4 },
+  introTitle: { fontFamily: FONT.bold, fontSize: 28, lineHeight: 34, letterSpacing: -0.4, color: RENK.metin },
+  introText: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 21, color: RENK.ikincil },
+  group: {
     backgroundColor: RENK.yuzey,
+    borderRadius: 20,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
-  radioCardSelected: { borderWidth: 2, borderColor: RENK.metin, backgroundColor: RENK.yumusak },
-  radio: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 1.5,
-    borderColor: RENK.borderStrong,
-    alignItems: 'center',
+  groupError: { borderColor: RENK.hata },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(33,33,33,0.12)' },
+  rowPressed: { backgroundColor: '#F6F7FA' },
+  typeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 14 },
+  typeCircle: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  typeRowBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 14, paddingRight: 14 },
+  typeRowText: { flex: 1, gap: 2 },
+  typeName: { fontFamily: FONT.bold, fontSize: 16, lineHeight: 21, color: RENK.metin },
+  typeHint: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
+  typeBanner: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 8, paddingRight: 14, height: 48, borderRadius: 24 },
+  typeCircleSmall: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  bannerText: { flex: 1, fontFamily: FONT.bold, fontSize: 15 },
+  bannerChange: { paddingVertical: 6 },
+  bannerChangeText: { fontFamily: FONT.semibold, fontSize: 14, textDecorationLine: 'underline' },
+  section: { gap: 8 },
+  sectionLabel: {
+    fontFamily: FONT.bold,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.4,
+    color: RENK.ikincil,
+    marginLeft: 4,
+  },
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(33,33,33,0.1)',
+    backgroundColor: RENK.yuzey,
     justifyContent: 'center',
-    backgroundColor: RENK.yuzey,
   },
-  radioSelected: { borderWidth: 2, borderColor: RENK.metin },
-  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: RENK.metin },
-  radioText: { flex: 1, gap: 2 },
-  radioTitle: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, color: RENK.metin },
-  radioDescription: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
+  chipText: { fontFamily: FONT.semibold, fontSize: 14, color: RENK.metin },
+  chipTextSelected: { color: RENK.yuzey, fontFamily: FONT.bold },
+  fieldRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, minHeight: 54 },
+  titleInput: { flex: 1, fontFamily: FONT.bold, fontSize: 17, color: RENK.metin, paddingVertical: 14 },
+  counter: { fontFamily: FONT.medium, fontSize: 12, color: '#A9AFBA' },
+  descriptionInput: {
+    fontFamily: FONT.regular,
+    fontSize: 16,
+    lineHeight: 23,
+    color: RENK.metin,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 14,
+    minHeight: 150,
+    textAlignVertical: 'top',
+  },
+  fieldError: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18, color: RENK.hata, marginLeft: 4 },
+  audienceRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 14 },
+  audienceIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: RENK.bgMuted, alignItems: 'center', justifyContent: 'center' },
+  audienceIconSelected: { backgroundColor: RENK.vurgu },
+  audienceBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13, paddingRight: 16 },
+  audienceTitle: { fontFamily: FONT.semibold, fontSize: 15, lineHeight: 20, color: RENK.metin },
+  checkSpace: { width: 20 },
 });

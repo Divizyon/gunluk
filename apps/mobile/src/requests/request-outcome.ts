@@ -11,6 +11,8 @@
 // veritabanında: ekranı atlayan istek de reddedilir.
 
 import { supabase } from '../lib/supabase';
+import { closeMockRequest, reopenMockRequest } from './mock-request-details';
+import { isMockRequestId } from './mock-requests';
 
 /** Kapanan talebin yeniden açılabildiği süre (gün). Veritabanındaki _apply_transition ile aynı. */
 export const REOPEN_WINDOW_DAYS = 30;
@@ -67,6 +69,8 @@ export function isValidReason(reason: string): boolean {
 
 /** "Çözüldü, kapat": talep Kapandı olur. Hata olursa fırlatır. */
 export async function closeRequest(requestId: string): Promise<void> {
+  // Örnek talep (yerel tasarım, 20 Aralık): veritabanına gitmez.
+  if (isMockRequestId(requestId)) return closeMockRequest(requestId);
   const { error } = await supabase
     .schema('gunluk')
     .rpc('transition_request', { p_request_id: requestId, p_to: 'closed' });
@@ -77,6 +81,8 @@ export async function closeRequest(requestId: string): Promise<void> {
 
 /** "Yeniden aç": talep Üstlenildi olur, gerekçe olayla birlikte kaydedilir. Hata olursa fırlatır. */
 export async function reopenRequest(requestId: string, reason: string): Promise<void> {
+  // Örnek talep (yerel tasarım, 20 Aralık): veritabanına gitmez.
+  if (isMockRequestId(requestId)) return reopenMockRequest(requestId);
   const { error } = await supabase.schema('gunluk').rpc('transition_request', {
     p_request_id: requestId,
     p_to: 'claimed',

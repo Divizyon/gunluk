@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
 import { NotificationPromptProvider } from '../notifications/NotificationPromptProvider';
+import { useNotificationTaps } from '../notifications/use-notification-taps';
 import { OturumSaglayici, useOturum } from '../oturum/OturumSaglayici';
 import { FONT_FILES } from '../theme/fonts';
 import { lockLightTheme } from '../theme/lock-light-theme';
@@ -40,6 +41,8 @@ function Gezinti() {
     }
   }, [fontError]);
   const fontsPending = !fontsLoaded && !fontError;
+  // Bildirime dokununca ilgili ekran açılır; yalnız oturum varken (giriş ekranında rota açılmaz).
+  useNotificationTaps(oturum !== null && !yukleniyor && !fontsPending);
 
   // Kayıtlı oturum telefondan okunurken ya da yazı tipi yüklenirken giriş ekranı bir an görünüp kaybolmasın.
   if (yukleniyor || fontsPending) {
@@ -60,7 +63,14 @@ function Gezinti() {
         <Stack.Screen name="my-records/[id]" />
         <Stack.Screen name="my-records/edit/[id]" />
         <Stack.Screen name="period-summary" />
+        <Stack.Screen name="gains" />
+        <Stack.Screen name="leaderboard" />
+        <Stack.Screen name="notifications" />
+        <Stack.Screen name="live-share" />
+        <Stack.Screen name="studio-booking" />
+        <Stack.Screen name="scan" />
         {/* Talep formu ve talep detayı, sekme çubuğunun üstünde açılır. */}
+        <Stack.Screen name="requests/index" />
         <Stack.Screen name="requests/new" />
         <Stack.Screen name="requests/[id]" />
         <Stack.Screen name="requests/edit/[id]" />

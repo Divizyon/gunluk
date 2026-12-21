@@ -58,11 +58,11 @@ export default function NewRequestScreen() {
   }
 
   function goBack() {
-    // Bağlantıyla doğrudan açıldıysa geri gidilecek ekran yoktur; Talepler sekmesine gidilir.
+    // Bağlantıyla doğrudan açıldıysa geri gidilecek ekran yoktur; talepler sayfasına gidilir.
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace('/my-requests');
+      router.replace('/requests');
     }
   }
 
@@ -94,7 +94,14 @@ export default function NewRequestScreen() {
     <StackScene>
       <RequestForm
         types={loadState.types}
-        onSubmit={submitter}
+        onSubmit={(request) => {
+          // Sade form (task 21): veritabanı türsüz talebi henüz kabul etmiyor; istek gönderilmez, form "gönderilemedi" der.
+          if (request.typeId === null) {
+            console.warn('Türsüz talep henüz gönderilemiyor (divizyon-veri kararı bekleniyor).');
+            return Promise.resolve({ ok: false as const, failure: 'rejected' as const });
+          }
+          return submitter({ ...request, typeId: request.typeId });
+        }}
         onBack={goBack}
         onSubmitted={({ requestId, trackingNo }) => {
           // Bildirim kökte tutulur; ekran değişse de detayda görünür.

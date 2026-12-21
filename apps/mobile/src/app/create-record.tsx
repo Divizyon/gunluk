@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -10,6 +10,8 @@ import { cancelTodayReminder } from '../notifications/daily-reminder';
 import { useNotificationPrompt } from '../notifications/NotificationPromptProvider';
 import { fetchIsActive } from '../oturum/membership';
 import { useOturum } from '../oturum/OturumSaglayici';
+import BlockEditor from '../records/block-editor/BlockEditor';
+import { loadDraft, type Draft } from '../records/block-editor/draft-store';
 import RecordForm from '../records/RecordForm';
 import type { SaveResult } from '../records/record-rules';
 import { saveEntry } from '../records/save-entry';
@@ -131,12 +133,43 @@ export default function CreateRecordScreen() {
     );
   }
 
-  // Form kendi üst çubuğunu çizer (Kaydet sağ üstte).
+  // Yerel tasarım prototipi: blok tabanlı editör (kaydetmez). Canlı form: <RecordForm title="Yeni kayıt" onSave={handleSave} />
+  void handleSave;
+  void RecordForm;
   return (
     <StackScene>
-      <RecordForm title="Yeni kayıt" onSave={handleSave} />
+      <EditorWithDraft />
     </StackScene>
   );
+}
+
+/** "Son kaldığın nokta"dan gelindiyse (?draft=1) taslak okunup editör onunla açılır (task 07). */
+function EditorWithDraft() {
+  const { draft: fromDraft } = useLocalSearchParams<{ draft?: string }>();
+  const [draft, setDraft] = useState<Draft | null | undefined>(fromDraft === '1' ? undefined : null);
+  useEffect(() => {
+    if (fromDraft !== '1') return;
+    let cancelled = false;
+    loadDraft()
+      .then((value) => {
+        if (!cancelled) setDraft(value);
+      })
+      .catch((error: unknown) => {
+        console.error('Taslak okunamadı', error);
+        if (!cancelled) setDraft(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fromDraft]);
+  if (draft === undefined) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={RENK.metin} />
+      </View>
+    );
+  }
+  return <BlockEditor draft={draft} />;
 }
 
 const styles = StyleSheet.create({

@@ -8,7 +8,7 @@
 import { istanbulDateOf } from '../lib/istanbul-time';
 import { supabase } from '../lib/supabase';
 import { RECORD_COLUMNS, toSummary, type RecordRow } from '../records/my-records-query';
-import { RECORD_KINDS, type RecordKind, type RecordSummary } from '../records/record-types';
+import { kindGroupOf, kindsInGroup, PICKABLE_KINDS, RECORD_KINDS, type RecordKind, type RecordSummary } from '../records/record-types';
 import type { Period, Sprint } from './period-options';
 
 /** Bir dönemde en çok bu kadar kayıt listelenir; sayılar sınırsızdır (fonksiyonlardan gelir). */
@@ -98,11 +98,13 @@ export async function fetchPeriodSummary(period: Period, today: string): Promise
     fetchPeriodRecords(period, today),
   ]);
 
+  // Revizyon task 11 (yerel prototip): üç tür; eski Anı ve Öğrenme kayıtları gruplarına sayılır.
   const groups: KindGroup[] = [];
-  for (const kind of RECORD_KINDS) {
-    const count = kindCounts.get(kind) ?? 0;
+  for (const kind of PICKABLE_KINDS) {
+    const members = kindsInGroup(kind);
+    const count = members.reduce((sum, member) => sum + (kindCounts.get(member) ?? 0), 0);
     if (count === 0) continue;
-    groups.push({ kind, count, records: records.filter((record) => record.kind === kind) });
+    groups.push({ kind, count, records: records.filter((record) => kindGroupOf(record.kind) === kind) });
   }
   for (const kind of kindCounts.keys()) {
     if (!(RECORD_KINDS as readonly string[]).includes(kind)) console.error('Kazanım özeti: bilinmeyen kayıt türü', kind);

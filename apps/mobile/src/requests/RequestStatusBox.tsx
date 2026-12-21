@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
   block: { gap: 10 },
   title: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 22, color: RENK.metin },
   detail: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 20, color: RENK.ikincil },
-  // Son gün: turuncu yazı. #F07C1A beyazda 4.5:1'i tutmuyor; Günlük vurgusu (#C25E0A) kullanılır (§11).
+  // Son gün: turuncu yazı. vurgu rengi beyazda 4.5:1'i tutmuyor; Günlük vurgusu (RENK.gunlukVurgu) kullanılır (§11).
   lastDay: { fontFamily: FONT.semibold, color: RENK.gunlukVurgu },
   row: { flexDirection: 'row', gap: 10 },
   flex: { flex: 1 },

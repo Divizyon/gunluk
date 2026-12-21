@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import EntryKindBadge from './EntryKindBadge';
 import OffProgramTag from './OffProgramTag';
 import RemovedNotice from './RemovedNotice';
 import TagList from './TagList';
+import GainNote from './GainNote';
 import type { RecordDetail } from './record-types';
 import { formatCreatedAt, formatEditedAt, formatProgramDay } from './record-labels';
 import { useReloadOnFocus } from '../lib/use-reload-on-focus';
+import { MOCK_ID_PREFIX, mockSquadRecord } from '../feed/mock-squad-posts';
 import { fetchRecord } from './record-detail-query';
 import ReactionBar from '../reactions/ReactionBar';
 import { RENK } from '../giris/tema';
@@ -15,6 +17,17 @@ import { FONT } from '../theme/fonts';
 import GlassButton from '../ui/glass/GlassButton';
 import Text from '../ui/AppText';
 import RecordImageViewer from './RecordImageViewer';
+import Icon from '../ui/Icon';
+import CommentComposer from '../comments/CommentComposer';
+import CommentList from '../comments/CommentList';
+import { sampleComments, type EntryComment } from '../comments/comment-types';
+import { initialsOf } from '../lib/person-name';
+import { useAsyncData } from '../lib/use-async-data';
+import { fetchProfile } from '../profile/profile-query';
+import { squadIdentity } from '../feed/squad-identity';
+import Avatar from '../ui/Avatar';
+import GlassView from '../ui/glass/GlassView';
+import { fetchRecordAuthor, type RecordAuthor } from './record-author-query';
 
 type Props = {
   recordId: string;
@@ -44,6 +57,30 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   // "Tekrar dene" bu sayacı artırır; yükleme effect'i yeniden çalışır.
   const [attempt, setAttempt] = useState(0);
+  // Yorum prototipi: yorumlar yalnız bu ekranda tutulur, veritabanına yazılmaz (yorum tablosu henüz yok).
+  const [comments, setComments] = useState<EntryComment[] | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const { data: profile } = useAsyncData(fetchProfile);
+  // Yazar satırı (yerel tasarım): kaydı yazanın adı, resmi ve squad'ı; okunamazsa satır sade kalır.
+  const ownerId = state.status === 'ready' ? state.record.ownerId : null;
+  const [author, setAuthor] = useState<{ ownerId: string; data: RecordAuthor } | null>(null);
+  useEffect(() => {
+    if (!ownerId) return;
+    let cancelled = false;
+    // Örnek squad gönderisinin yazarı uydurmadır, veritabanında yoktur.
+    const load = ownerId.startsWith(MOCK_ID_PREFIX)
+      ? mockSquadRecord(recordId).then((mock) => mock?.author ?? Promise.reject(new Error('Örnek yazar yok')))
+      : fetchRecordAuthor(ownerId);
+    load
+      .then((data) => {
+        if (!cancelled) setAuthor({ ownerId, data });
+      })
+      .catch((error: unknown) => console.error('Kayıt yazarı okunamadı', error));
+    return () => {
+      cancelled = true;
+    };
+  }, [ownerId, recordId]);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   // Route her çizimde yeni fonksiyon verebilir; kayıt bu yüzden yeniden okunmasın diye son hâli ref'te tutulur.
   const onLoadedRef = useRef(onLoaded);
   useEffect(() => {
@@ -52,7 +89,11 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    fetchRecord(recordId)
+    // Akış'taki örnek squad gönderileri (yerel tasarım) veritabanında yok; detayları örnek veriden kurulur.
+    const load = recordId.startsWith(MOCK_ID_PREFIX)
+      ? mockSquadRecord(recordId).then((mock) => mock?.record ?? null)
+      : fetchRecord(recordId);
+    load
       .then((record) => {
         if (cancelled) return;
         setState(record ? { status: 'ready', record } : { status: 'not_found' });
@@ -103,102 +144,140 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
 
   const { record } = state;
   const programDay = formatProgramDay(record.programDay);
-  // Tasarımdaki tek bilgi satırı: "Perşembe, 3 Aralık 14:30 · 12. gün · Sprint 1". Boş olan parça atlanır.
+  // Bilgi satırı: "12. gün · Sprint 1" (tarih-saat üst çubukta). Boş olan parça atlanır.
   const metaParts = [formatCreatedAt(record.createdAt), programDay, record.sprintName];
-  const metaLine = metaParts.filter((part): part is string => Boolean(part)).join(' · ');
+  const metaLine = [programDay, record.sprintName].filter((part): part is string => Boolean(part)).join(' · ');
+  const writer = author && author.ownerId === record.ownerId ? author.data : null;
+  const squad = squadIdentity(writer?.squadName ?? null);
+  const accent = squad?.color ?? RENK.turuncuKoyu;
   // Ekran okuyucu sprint adını "Sprint: …" diye okur (#62'deki gibi).
-  const metaLabel = [metaParts[0], metaParts[1], record.sprintName ? `Sprint: ${record.sprintName}` : null]
+  const metaLabel = [metaParts[1], record.sprintName ? `Sprint: ${record.sprintName}` : null]
     .filter((part): part is string => Boolean(part))
     .join(', ');
 
+  const ownInitials = profile ? initialsOf(profile.name, profile.surname) : '?';
+  const viewerIsOwner = record.ownerId === record.viewerId;
+  // Örnek yorumlar, bakanın kaydın sahibi olup olmadığı bilinince kurulur (prototip).
+  const shown = comments ?? sampleComments(now, viewerIsOwner, ownInitials);
+
+  const sendComment = (body: string) => {
+    const at = Date.now();
+    setNow(at);
+    setComments([...shown, { id: `local-${at}`, authorName: 'Sen', initials: ownInitials, own: true, author: viewerIsOwner, body, createdAt: at }]);
+    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
+  };
+
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <ScrollView ref={scrollRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {/* 04 · GNL-8.2-T2: yayından kaldırılan kayıtta sahibi bilgiyi ve gerekçeyi görür. */}
       {record.removalReason !== null ? <RemovedNotice reason={record.removalReason} /> : null}
 
-      <Text
-        style={styles.secondary}
-        accessibilityLabel={metaLabel}
-      >
-        {metaLine}
-      </Text>
-
-      <View style={styles.tags}>
-        <EntryKindBadge kind={record.kind} />
-        {record.isOffProgram ? <OffProgramTag /> : null}
-      </View>
-
-      <Text style={styles.body} selectable>
-        {record.body}
-      </Text>
-
-      <TagList tags={record.tags} />
-
-      {record.images.length > 0 ? (
-        <View style={styles.images}>
-          {record.images.map((image, i) => (
-            <RecordImageView
-              key={image.id}
-              uri={image.source.uri}
-              label={`Görsel ${i + 1} / ${record.images.length}`}
-              onOpen={() => setOpenIndex(i)}
-            />
-          ))}
+      {/* Kayıt kâğıdı: üstte yazar, sağ üstte tür; altında bilgi, metin, görseller ve tepkiler. */}
+      <GlassView variant="flat" radius={28} style={styles.paper}>
+        <View style={styles.author}>
+          <Avatar
+            initials={writer ? initialsOf(writer.initials.name, writer.initials.surname) : '?'}
+            size={44}
+            own={viewerIsOwner}
+            uri={writer?.avatarUri ?? null}
+          />
+          <View style={styles.authorText}>
+            <Text style={styles.authorName} numberOfLines={1}>
+              {viewerIsOwner ? 'Sen' : (writer?.name ?? 'Katılımcı')}
+            </Text>
+            {writer?.squadName ? (
+              <Text style={[styles.authorSquad, { color: accent }]} numberOfLines={1}>
+                {writer.squadName}
+              </Text>
+            ) : null}
+          </View>
+          <EntryKindBadge kind={record.kind} />
         </View>
-      ) : null}
-      {/* Görseller okunamadıysa sebepsiz boş kalmasın: ne olduğunu söyler, dokununca yeniden dener. */}
-      {!record.imagesComplete ? (
-        <Pressable onPress={reload} accessibilityRole="button" style={styles.imagesFailed}>
-          <Text style={styles.imagesFailedText}>Görseller yüklenemedi. Tekrar dene.</Text>
-        </Pressable>
-      ) : null}
+
+        {metaLine || record.isOffProgram ? (
+          <View style={styles.metaRow}>
+            {metaLine ? (
+              <Text style={styles.secondary} accessibilityLabel={metaLabel}>
+                {metaLine}
+              </Text>
+            ) : null}
+            {record.isOffProgram ? <OffProgramTag /> : null}
+          </View>
+        ) : null}
+
+        <Text style={styles.body} selectable>
+          {record.body}
+        </Text>
+
+        {record.gain ? <GainNote gain={record.gain} /> : null}
+
+        <TagList tags={record.tags} />
+
+        {record.images.length > 0 ? (
+          <View style={styles.images}>
+            {record.images.map((image, i) => (
+              <RecordImageView
+                key={image.id}
+                uri={image.source.uri}
+                label={`Görsel ${i + 1} / ${record.images.length}`}
+                onOpen={() => setOpenIndex(i)}
+              />
+            ))}
+          </View>
+        ) : null}
+        {/* Görseller okunamadıysa sebepsiz boş kalmasın: ne olduğunu söyler, dokununca yeniden dener. */}
+        {!record.imagesComplete ? (
+          <Pressable onPress={reload} accessibilityRole="button" style={styles.imagesFailed}>
+            <Text style={styles.imagesFailedText}>Görseller yüklenemedi. Tekrar dene.</Text>
+          </Pressable>
+        ) : null}
+
+        <View style={styles.footer}>
+          <ReactionBar entryId={record.id} viewerId={record.viewerId} initial={record.reactions} showReactors />
+          {/* 32 · GNL-1.12-T3 (AC4): düzenlenen kayıtta etiket ve son düzenleme zamanı. */}
+          {record.editedAt ? (
+            <View style={styles.edited} accessible accessibilityLabel={`Düzenlendi, ${formatEditedAt(record.editedAt)}`}>
+              <Icon name="pencil" color={RENK.ikincil} size={13} />
+              <Text style={styles.editedText}>{`Düzenlendi · ${formatEditedAt(record.editedAt)}`}</Text>
+            </View>
+          ) : null}
+        </View>
+      </GlassView>
       <RecordImageViewer images={record.images} openIndex={openIndex} onClose={() => setOpenIndex(null)} />
 
-      <ReactionBar entryId={record.id} viewerId={record.viewerId} initial={record.reactions} showReactors />
-
-      {/* 32 · GNL-1.12-T3 (AC4): düzenlenen kayıtta etiket ve son düzenleme zamanı.
-          Tasarımdaki bilgi kartı (Demo Tasarımı · Kayıt detayı): etiket solda, değer sağda. */}
-      {record.editedAt ? (
-        <View style={styles.infoCard}>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>Düzenlendi</Text>
-            <Text style={styles.infoValue}>{formatEditedAt(record.editedAt)}</Text>
-          </View>
-        </View>
-      ) : null}
+      {/* Yorumlar (yerel tasarım prototipi): tepkilerin ve bilgi kartının altında, sırayla. */}
+      <CommentList comments={shown} now={now} onDelete={(id) => setComments(shown.filter((c) => c.id !== id))} />
     </ScrollView>
+    <CommentComposer initials={ownInitials} onSend={sendComment} />
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  // Tasarım: 16 px kenar boşluğu, öğeler arası 14 px.
-  content: {
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 32,
-    gap: 14,
-  },
-  secondary: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  body: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 24, color: RENK.metin },
-  images: { gap: 10 },
-  imageFrame: { borderRadius: 18, overflow: 'hidden', backgroundColor: RENK.bgMuted },
+  fill: { flex: 1 },
+  content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32, gap: 18 },
+  paper: { padding: 18, gap: 14 },
+  author: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  authorText: { flex: 1, minWidth: 0 },
+  authorName: { fontFamily: FONT.bold, fontSize: 16, lineHeight: 21, color: RENK.metin },
+  authorSquad: { fontFamily: FONT.semibold, fontSize: 13, lineHeight: 18 },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: -4 },
+  secondary: { fontFamily: FONT.medium, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
+  body: { fontFamily: FONT.regular, fontSize: 17, lineHeight: 27, color: RENK.metin },
+  // Görseller kartın kenarından kenarına: yanlarda boşluk kalmaz, aralarında ince bir çizgi kadar boşluk.
+  images: { gap: 3, marginHorizontal: -18 },
+  imageFrame: { overflow: 'hidden', backgroundColor: RENK.bgMuted },
   imagesFailed: { minHeight: 44, justifyContent: 'center' },
   imagesFailedText: { fontFamily: FONT.semibold, fontSize: 14, lineHeight: 20, color: RENK.hata },
-  infoCard: {
-    backgroundColor: RENK.yuzey,
-    borderRadius: 18,
-    paddingHorizontal: 16,
-    paddingVertical: 4,
-    shadowColor: '#1E2228',
-    shadowOpacity: 0.07,
-    shadowRadius: 17,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 2,
+  footer: {
+    gap: 10,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(33,33,33,0.1)',
   },
-  infoRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 11 },
-  infoLabel: { fontFamily: FONT.medium, fontSize: 14, color: RENK.ikincil },
-  infoValue: { fontFamily: FONT.semibold, fontSize: 14, color: RENK.metin },
+  edited: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  editedText: { fontFamily: FONT.medium, fontSize: 12, color: RENK.ikincil },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   infoText: { fontFamily: FONT.medium, fontSize: 15, color: RENK.metin },
 });

@@ -6,6 +6,7 @@
 // Üretilen DB tipleri henüz yok; satır tipi elle yazıldı, tipler gelince onlarla değiştirilir.
 
 import { supabase } from '../../lib/supabase';
+import { isMockRequestId } from '../mock-requests';
 
 export const ATTACHMENT_BUCKET = 'request-attachments';
 
@@ -45,6 +46,8 @@ export function toRequestAttachment(row: RequestAttachmentRow): RequestAttachmen
  * Hata olursa fırlatır; bileşen kullanıcıya iç ayrıntı içermeyen mesaj gösterir.
  */
 export async function fetchRequestAttachments(requestId: string): Promise<RequestAttachment[]> {
+  // Örnek talep (yerel tasarım, 20 Aralık): veritabanına gitmez.
+  if (isMockRequestId(requestId)) return [];
   const { data, error } = await supabase
     .schema('gunluk')
     .from('request_attachments')
