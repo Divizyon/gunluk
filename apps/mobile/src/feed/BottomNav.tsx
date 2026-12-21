@@ -18,7 +18,6 @@ type NavItemData = { label: string; icon: IconName; routeName: string };
 const ITEMS: NavItemData[] = [
   { label: 'Günlük', icon: 'book', routeName: 'index' },
   { label: 'Akış', icon: 'feed', routeName: 'feed' },
-  { label: 'Talepler', icon: 'requests', routeName: 'my-requests' },
   { label: 'Profil', icon: 'profile', routeName: 'profile' },
 ];
 

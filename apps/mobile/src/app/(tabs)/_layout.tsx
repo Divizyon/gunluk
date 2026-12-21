@@ -3,7 +3,8 @@ import { Tabs } from 'expo-router/js-tabs';
 import BottomNav from '../../feed/BottomNav';
 import { GlassProvider } from '../../ui/glass/GlassTarget';
 
-// Giriş yapmış kullanıcının ana ekranları (docs/tasarim/design-rules.md): Günlük (açılış), Akış, Taleplerim, Profil.
+// Giriş yapmış kullanıcının ana ekranları (docs/tasarim/design-rules.md): Günlük (açılış), Akış, Profil.
+// 34 · GNL-2.R2: Talepler alt menüde yok (BottomNav), Profil'deki karttan açılır; eski my-requests rotası yönlendirir.
 // Alt bar BottomNav'dır; ortada + yoktur: kayıt ve talep ekleme ekranların sağ üstündeki turuncu düğmeyle yapılır.
 export default function SekmeDuzeni() {
   return (
