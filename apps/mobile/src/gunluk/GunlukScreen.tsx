@@ -365,7 +365,7 @@ export default function GunlukScreen() {
               ve hata durumunu taşır; gösterecek bir şeyi olmayan bölüm yer kaplamaz. */}
           {/* 05 · Selamlama: ekranın başlığı da budur (ayrı "Bugün" başlığı ve tarih yok; tarih takvimde görünür).
               Zil ve profil selamlamanın sağında durur. */}
-          <GreetingSection today={today} />
+          <GreetingSection />
 
           {membership === 'passive' && kullanici ? <PassiveNotice userId={kullanici.id} /> : null}
 
