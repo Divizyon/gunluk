@@ -5,8 +5,8 @@ import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
+import { useNotificationNavigation } from '../notifications/notification-response';
 import { NotificationPromptProvider } from '../notifications/NotificationPromptProvider';
-import { useNotificationTaps } from '../notifications/use-notification-taps';
 import { OturumSaglayici, useOturum } from '../oturum/OturumSaglayici';
 import { FONT_FILES } from '../theme/fonts';
 import { lockLightTheme } from '../theme/lock-light-theme';
@@ -41,8 +41,9 @@ function Gezinti() {
     }
   }, [fontError]);
   const fontsPending = !fontsLoaded && !fontError;
-  // Bildirime dokununca ilgili ekran açılır; yalnız oturum varken (giriş ekranında rota açılmaz).
-  useNotificationTaps(oturum !== null && !yukleniyor && !fontsPending);
+
+  // Bildirime dokunulduysa, uygulama ekranları açılınca ilgili ekrana gidilir (GNL-7.3-T2).
+  useNotificationNavigation(oturum !== null && !yukleniyor && !fontsPending);
 
   // Kayıtlı oturum telefondan okunurken ya da yazı tipi yüklenirken giriş ekranı bir an görünüp kaybolmasın.
   if (yukleniyor || fontsPending) {
@@ -63,8 +64,14 @@ function Gezinti() {
         <Stack.Screen name="my-records/[id]" />
         <Stack.Screen name="my-records/edit/[id]" />
         <Stack.Screen name="period-summary" />
+        <Stack.Screen name="gains" />
+        <Stack.Screen name="day-tasks" />
         <Stack.Screen name="notifications" />
+        <Stack.Screen name="notification-settings" />
         <Stack.Screen name="live-share" />
+        <Stack.Screen name="scan" />
+        {/* R · T-21: lider tablosu, Profil'deki seri rozetinden açılır. */}
+        <Stack.Screen name="leaderboard" />
         {/* Talep formu ve talep detayı, sekme çubuğunun üstünde açılır. */}
         <Stack.Screen name="requests/new" />
         <Stack.Screen name="requests/[id]" />

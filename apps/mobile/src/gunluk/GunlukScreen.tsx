@@ -38,6 +38,8 @@ import {
 import { fetchEvents, type CalendarEvent } from '../calendar/events-query';
 import { RENK } from '../giris/tema';
 import { MONTHS } from '../records/record-date';
+import EventCheckInCard from '../attendance/EventCheckInCard';
+import DraftSection from '../today/DraftSection';
 import GreetingSection from '../today/GreetingSection';
 import RecordTodaySection from '../today/RecordTodaySection';
 import StatusSection from '../today/StatusSection';
@@ -371,7 +373,8 @@ export default function GunlukScreen() {
 
           {membership === 'passive' && kullanici ? <PassiveNotice userId={kullanici.id} /> : null}
 
-          {/* 28 · Etkinlik günü QR kartı buraya gelir (GNL-6.4-T1). */}
+          {/* 28 · Etkinlik günü: QR ile katılım (bugün etkinlik yoksa yer kaplamaz; katılım yalnız etkin üyede). */}
+          {membership === 'active' ? <EventCheckInCard today={today} /> : null}
 
           <View
             style={styles.calendarCard}
@@ -535,7 +538,10 @@ export default function GunlukScreen() {
           <Legend />
 
           {/* Sıra revizyondaki gibi (task 04): son kaldığın nokta (R · T-06), bugünü kaydet (R · T-07), durum, günün
-              kazanımları (R · T-09). T-06, T-07 ve T-09 kendi PR'larında bu yere eklenir. */}
+              kazanımları (R · T-09). T-09 kendi PR'ında bu yere eklenir. */}
+
+          {/* 07 · Son kaldığın nokta (R · T-06): taslak yoksa yer kaplamaz. */}
+          <DraftSection userId={membership === 'active' ? (kullanici?.id ?? null) : null} />
 
           {/* 08 · Bugünün sayfası (R · T-07): bugün kayıt varsa yer kaplamaz; program dışı günde yalnız metin değişir. */}
           <RecordTodaySection today={today} canRecord={membership === 'active'} />
