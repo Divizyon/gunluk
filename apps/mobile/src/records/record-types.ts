@@ -13,6 +13,32 @@ import type { ReactionState } from '../reactions/reaction-state';
 export const RECORD_KINDS = ['work_done', 'experience', 'interaction', 'memory', 'learning'] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
+/**
+ * Revizyon task 11 (yerel prototip): ekranda üç tür. Veritabanında beş değer duruyor (tür göçü divizyon-veri'de, karar
+ * bekliyor); eski değerler gruplarına eşlenir: Anı → Etkileşim ve anı, Öğrenme → Deneyim ve öğrenme.
+ * Her grup, yeni kayıtta yazılacak değeriyle anılır (interaction, experience, work_done).
+ */
+export const PICKABLE_KINDS = ['interaction', 'experience', 'work_done'] as const satisfies readonly RecordKind[];
+export type PickableKind = (typeof PICKABLE_KINDS)[number];
+
+const KIND_GROUP: Record<RecordKind, PickableKind> = {
+  interaction: 'interaction',
+  memory: 'interaction',
+  experience: 'experience',
+  learning: 'experience',
+  work_done: 'work_done',
+};
+
+/** Eski ya da yeni değerin ekrandaki grubu. */
+export function kindGroupOf(kind: RecordKind): PickableKind {
+  return KIND_GROUP[kind];
+}
+
+/** Bir grubun veritabanındaki bütün değerleri (süzgeç ve sayım için). */
+export function kindsInGroup(group: PickableKind): RecordKind[] {
+  return RECORD_KINDS.filter((kind) => KIND_GROUP[kind] === group);
+}
+
 /** Kayıtlarım listesinde bir kartın ihtiyaç duyduğu alanlar. */
 export type RecordSummary = {
   id: string;
@@ -38,6 +64,13 @@ export type RecordSummary = {
   body: string;
   /** Son düzenlenme anı (ISO 8601); hiç düzenlenmediyse null (32 · GNL-1.12-T3). */
   editedAt: string | null;
+  /**
+   * Program ekibi kaydı yayından kaldırdıysa gerekçesi (04 · GNL-8.2-T2); yayındaysa null. Kaldırılan kaydı başkaları
+   * görmez, yalnız sahibi görür.
+   */
+  removalReason: string | null;
+  /** Kaydın etiketleri, ada göre (tr) sıralı; etiketsiz kayıtta boş (42 · GNL-1.14-T3). */
+  tags: string[];
 };
 
 /** Kayda ait bir görsel. Gerçekte özel bucket'tan imzalı URL ({ uri }) ile gelir. */
@@ -64,6 +97,12 @@ export type RecordDetail = RecordSummary & {
   viewerId: string;
   /** Kaydın tepkileri; okunamazsa boş (detay yine açılır). */
   reactions: ReactionState;
+  /** Kaydın başlığı (10 · GNL-1.1-T2); boş olabilir. */
+  title: string | null;
+  /** Biçimli bloklar (gunluk.entries.blocks, jsonb); yok ya da eski kayıtta null. Çözme: block-editor/blocks-json.ts. */
+  blocks: unknown;
+  /** Kaydın kazanımı (R · T-09); yoksa null. */
+  gain: string | null;
 };
 
 /** İmleç tabanlı sayfalamanın bir sayfası. `nextCursor` null ise başka sayfa yoktur. */

@@ -8,6 +8,7 @@ import { cancelRequest } from '../../requests/request-cancel';
 import { fetchRequestDetail } from '../../requests/request-detail-query';
 import { closeRequest, outcomeActions, reopenRequest } from '../../requests/request-outcome';
 import RequestDetail from '../../requests/RequestDetail';
+import { useRequestChanges } from '../../requests/use-request-changes';
 import { FONT } from '../../theme/fonts';
 import Text from '../../ui/AppText';
 import GlassButton from '../../ui/glass/GlassButton';
@@ -42,6 +43,10 @@ export default function RequestDetailScreen() {
   // Her artışta talep yeniden istenir ("Tekrar dene").
   const [attempt, setAttempt] = useState(0);
 
+  // Anlık güncelleme (GNL-2.6-T4): talep başka cihazda ya da panelde değişince yeniden okunur.
+  // Ekran son hâliyle kalır; yükleniyor göstergesi çıkmaz.
+  useRequestChanges(id ? `id=eq.${id}` : null, () => setAttempt((n) => n + 1));
+
   useEffect(() => {
     // Ekran kapandıysa ya da yeni istek başladıysa eski cevap yok sayılır.
     let stale = false;
@@ -59,7 +64,9 @@ export default function RequestDetailScreen() {
         // Kullanıcıya iç ayrıntı gösterilmez; hata yutulmaz, kaydedilir.
         console.error('Talep detayı okunamadı', error);
         if (stale) return;
-        setLoadState({ status: 'error' });
+        // Sessiz yenileme (anlık güncelleme, süreli kontrol) başarısızsa son okunan talep ekranda kalır.
+        // "Tekrar dene" önce loading'e geçtiği için hata ekranı yalnız ilk okuma ve yeniden denemede çıkar.
+        setLoadState((prev) => (prev.status === 'ready' ? prev : { status: 'error' }));
         setCancelling(false);
         setDeciding(false);
         decidingRef.current = false;
@@ -189,17 +196,20 @@ export default function RequestDetailScreen() {
         }
         onCancel={request?.canEdit ? () => void cancel() : undefined}
         cancelling={cancelling}
-        // Mesaj gönderirken talep kapanmış çıktıysa sessizce yeniden okunur; mesaj alanı pasifleşir.
+        // "Bilgi ekle" gönderilirken talep kapanmış çıktıysa sessizce yeniden okunur; düğme kalkar.
         onRequestChanged={() => setAttempt((n) => n + 1)}
         canClose={outcome.canClose}
         canReopen={outcome.canReopen}
         deciding={deciding}
         onClose={() => void decide(() => closeRequest(id), 'Talebin kapandı.', 'Talep kapatılamadı')}
-        // hasClaimer: talepte üstlenen var mı (RequestDetail'in okuduğu atama verisinden; yüklenmediyse false).
-        onReopen={(reason, hasClaimer) =>
+        // Bildirim metni basılan akışa göre, talebin durumundan seçilir: yanıtlanmış talepte "Hayır"
+        // (sorumluya iletilir); aksi halde kapalı talepte "Yeniden aç".
+        onReopen={(reason) =>
           void decide(
             () => reopenRequest(id, reason),
-            hasClaimer ? 'Talebin yeniden açıldı, sorumluya iletildi.' : 'Talebin yeniden açıldı.',
+            request?.status === 'answered'
+              ? 'Talebin yeniden açıldı, sorumluya iletildi.'
+              : 'Talebin yeniden açıldı.',
             'Talep yeniden açılamadı',
           )
         }

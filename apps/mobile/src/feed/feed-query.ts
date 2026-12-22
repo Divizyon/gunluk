@@ -1,5 +1,6 @@
 // Akış sorgusu (tasarım: "Akış"). Programa kayıtlı herkes her kaydı okur (GNL-1.8, PO revizesi 6 Aralık); RLS buna
-// izin verir. Segment (Hepsi / Ekibim / Benim) filtreyi bizim koyduğumuz bir daraltmadır, yetki değildir.
+// izin verir. "Kimin kayıtları" seçimi (Herkes / Ekibim / Benim) bizim koyduğumuz bir daraltmadır, yetki değildir.
+// 05 · GNL-5.2-T1: "Ekibim" tek bir ekibe göre süzer; birden fazla ekibi olan (çoğunlukla mentor) ekibini seçer.
 // Kayıt yazarının adı ve squad'ı ortak.users / ortak.squad_members'tan ayrı sorguyla alınır
 // (PostgREST şemalar arası ilişki kuramaz).
 
@@ -8,10 +9,24 @@ import { fullNameOf } from '../lib/person-name';
 import { supabase } from '../lib/supabase';
 import { EMPTY_REACTIONS, type ReactionState } from '../reactions/reaction-state';
 import { fetchReactions } from '../reactions/reactions-api';
+import { ENTRY_TAGS_SELECT, tagNames, type EntryTagsEmbed } from '../records/entry-tags';
 import { RECORD_KINDS, type RecordKind } from '../records/record-types';
 import { fetchFeedImages, NO_IMAGES, type FeedImages } from './feed-images';
 
-export type FeedScope = 'all' | 'squad' | 'mine';
+/** Oturumdaki kişinin sürmekte olan ekiplerinden biri (ortak.squads). */
+export type FeedTeam = { id: number; name: string };
+
+/** Akışta kimin kayıtları: herkes, tek bir ekip (`team:<squad_id>`) ya da yalnız ben. */
+export type FeedScope = 'all' | 'mine' | `team:${number}`;
+
+export function teamScope(teamId: number): FeedScope {
+  return `team:${teamId}`;
+}
+
+/** Kapsam bir ekipse ekibin id'si, değilse null. */
+export function teamIdOf(scope: FeedScope): number | null {
+  return scope.startsWith('team:') ? Number(scope.slice('team:'.length)) : null;
+}
 
 export type FeedEntry = {
   id: string;
@@ -32,6 +47,8 @@ export type FeedEntry = {
   reactions: ReactionState;
   /** İlk görsellerin küçük hali ve görsel sayısı; görselsiz kayıtta sayı 0. */
   images: FeedImages;
+  /** Kaydın etiketleri, ada göre sıralı (42 · GNL-1.14-T3); kayıtla birlikte gömülü gelir, kart başına sorgu yok. */
+  tags: string[];
 };
 
 /** Akışın bir sayfasındaki kayıt sayısı (05 · GNL-5.1-T1: 20'şerli, imleçli yükleme). */
@@ -46,7 +63,16 @@ export type FeedPage = {
   nextCursor: FeedCursor | null;
 };
 
-type EntryRow = { id: string; user_id: string; created_at: string; kind: string; body: string };
+type EntryRow = {
+  id: string;
+  user_id: string;
+  created_at: string;
+  kind: string;
+  body: string;
+  entry_tags: EntryTagsEmbed;
+};
+
+const FEED_COLUMNS = `id, user_id, created_at, kind, body, ${ENTRY_TAGS_SELECT}`;
 type UserRow = { id: string; name: string; surname: string; avatar_url: string | null };
 type MembershipRow = {
   user_id: string;
@@ -79,16 +105,29 @@ async function fetchMemberships(userIds: string[]): Promise<MembershipRow[]> {
   return data;
 }
 
-/** "Ekibim": oturumdaki kullanıcının squad'larındaki herkes (üye ve mentor). Squad'ı yoksa boş. */
-async function fetchSquadmateIds(me: string): Promise<string[]> {
-  const mine = await fetchMemberships([me]);
-  const squadIds = [...new Set(mine.map((membership) => membership.squad_id))];
-  if (squadIds.length === 0) return [];
+/**
+ * Oturumdaki kişinin sürmekte olan (left_on boş) ekipleri, ada göre sıralı. Üye ya da mentor olması fark etmez.
+ * Ekibi yoksa boş dizi: akışta "Ekibim" gösterilmez (GNL-5.2 AC3).
+ */
+export async function fetchMyTeams(): Promise<FeedTeam[]> {
+  const me = await currentUserId();
+  const memberships = await fetchMemberships([me]);
+  const teams = new Map<number, FeedTeam>();
+  for (const membership of memberships) {
+    if (!teams.has(membership.squad_id)) {
+      teams.set(membership.squad_id, { id: membership.squad_id, name: membership.squads?.name ?? 'Ekip' });
+    }
+  }
+  return [...teams.values()].sort((a, b) => a.name.localeCompare(b.name, 'tr'));
+}
+
+/** Bir ekipteki herkes (üye ve mentor), yalnız sürmekte olan üyelikler. */
+async function fetchTeamMemberIds(teamId: number): Promise<string[]> {
   const { data, error } = await supabase
     .schema('ortak')
     .from('squad_members')
     .select('user_id')
-    .in('squad_id', squadIds)
+    .eq('squad_id', teamId)
     .is('left_on', null)
     .overrideTypes<{ user_id: string }[], { merge: false }>();
   if (error) throw error;
@@ -109,14 +148,14 @@ export async function fetchFeed(
   // 08 · GNL-4.3-T2: arama varsa satırlar gunluk.search_entries'ten gelir (divizyon-veri #240): kişinin görebildiği
   // kayıtlarda, büyük/küçük harf ve Türkçe I/İ duyarsız, kısmi eşleşme. Kapsam, imleç ve sıralama üstüne aynen eklenir.
   const term = search.trim();
-  const fromTable = () => supabase.schema('gunluk').from('entries').select('id, user_id, created_at, kind, body');
+  const fromTable = () => supabase.schema('gunluk').from('entries').select(FEED_COLUMNS);
   // search_entries gunluk.entries satırı döndürür (setof); tip, tablodan okumayla aynı sayılır.
   let query =
     term.length >= MIN_SEARCH_LENGTH
       ? (supabase
           .schema('gunluk')
           .rpc('search_entries', { p_query: term })
-          .select('id, user_id, created_at, kind, body') as unknown as ReturnType<typeof fromTable>)
+          .select(FEED_COLUMNS) as unknown as ReturnType<typeof fromTable>)
       : fromTable();
   // 34 · GNL-1.11-T1: tür süzgeci sunucuda; sayfalama ve sıralama süzgeçle birlikte aynen çalışır.
   if (kind !== null) {
@@ -124,10 +163,13 @@ export async function fetchFeed(
   }
   if (scope === 'mine') {
     query = query.eq('user_id', me);
-  } else if (scope === 'squad') {
-    const squadmateIds = await fetchSquadmateIds(me);
-    if (squadmateIds.length === 0) return { entries: [], nextCursor: null };
-    query = query.in('user_id', squadmateIds);
+  } else {
+    const teamId = teamIdOf(scope);
+    if (teamId !== null) {
+      const memberIds = await fetchTeamMemberIds(teamId);
+      if (memberIds.length === 0) return { entries: [], nextCursor: null };
+      query = query.in('user_id', memberIds);
+    }
   }
 
   // İmleçten sonrası: daha eski kayıt, ya da aynı anda oluşmuş ve id'si küçük olan kayıt (iki kayıt aynı created_at'e sahip olabilir).
@@ -195,6 +237,7 @@ export async function fetchFeed(
       viewerId: me,
       reactions: reactions.get(row.id) ?? EMPTY_REACTIONS,
       images: images.get(row.id) ?? NO_IMAGES,
+      tags: tagNames(row.entry_tags),
     });
   }
   return { entries, nextCursor };

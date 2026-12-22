@@ -5,6 +5,8 @@ import { useTransition } from "react";
 import { NO_FILTERS, hasAnyFilter, type RequestFilters as Filters } from "@/lib/request-filters";
 import type { FilterOption, InboxTab, RequestFilterOptions } from "@/lib/requests-query";
 import { inboxHref } from "./RequestTabs";
+import DateField from "./DateField";
+import GlassSelect from "./GlassSelect";
 import styles from "./RequestFilters.module.css";
 
 type Props = {
@@ -16,6 +18,7 @@ type Props = {
 
 // 10 · GNL-3.6-T3 · Talep kutusu filtreleri (AC3): tür, durum, atanan grup, tarih aralığı.
 // 05 · GNL-8.3-T1 · "Yalnız gecikenler" (AC3).
+// 27 · GNL-3.6-T4 · İterasyon ("Tüm iterasyonlar" seçiliyken program_id boş eski talepler de görünür).
 // Değişiklik adresi günceller; liste sunucuda yeniden hazırlanır, sayfa yenilenmez. Filtreler adreste durduğu için
 // bağlantı paylaşılabilir. Seçenekler tablodan gelir (kabul kriteri 2).
 export default function RequestFilters({ tab, options, values }: Props) {
@@ -51,23 +54,20 @@ export default function RequestFilters({ tab, options, values }: Props) {
         value={values.groupId}
         onChange={(groupId) => apply({ ...values, groupId })}
       />
+      <Select
+        label="İterasyon"
+        allLabel="Tüm iterasyonlar"
+        options={options.iterations}
+        value={values.iterationId}
+        onChange={(iterationId) => apply({ ...values, iterationId })}
+      />
       <label className={styles.field}>
-        <span>Başlangıç</span>
-        <input
-          type="date"
-          value={values.from ?? ""}
-          max={values.to ?? undefined}
-          onChange={(e) => apply({ ...values, from: e.target.value || null })}
-        />
+        <span className="sr-only">Başlangıç</span>
+        <DateField label="Başlangıç" value={values.from ?? ""} onChange={(from) => apply({ ...values, from: from || null })} />
       </label>
       <label className={styles.field}>
-        <span>Bitiş</span>
-        <input
-          type="date"
-          value={values.to ?? ""}
-          min={values.from ?? undefined}
-          onChange={(e) => apply({ ...values, to: e.target.value || null })}
-        />
+        <span className="sr-only">Bitiş</span>
+        <DateField label="Bitiş" value={values.to ?? ""} onChange={(to) => apply({ ...values, to: to || null })} />
       </label>
       <label className={styles.check}>
         <input
@@ -102,15 +102,13 @@ function Select({
 }) {
   return (
     <label className={styles.field}>
-      <span>{label}</span>
-      <select value={value ?? ""} onChange={(e) => onChange(e.target.value === "" ? null : e.target.value)}>
-        <option value="">{allLabel}</option>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      <span className="sr-only">{label}</span>
+      <GlassSelect
+        label={label}
+        value={value ?? ""}
+        options={[{ value: "", label: allLabel }, ...options]}
+        onChange={(v) => onChange(v === "" ? null : v)}
+      />
     </label>
   );
 }

@@ -17,7 +17,7 @@ import Text from '../ui/AppText';
 import GlassMenu, { type GlassMenuOption } from '../ui/glass/GlassMenu';
 import GlassSearchBar from '../ui/glass/GlassSearchBar';
 import GlassView from '../ui/glass/GlassView';
-import { BOTTOM_BAR_SPACE } from '../ui/glass/layout';
+import { useBottomBarSpace } from '../ui/glass/layout';
 import Icon from '../ui/Icon';
 import { KIND_STYLES } from '../records/EntryKindBadge';
 import ScreenHeader from '../ui/ScreenHeader';
@@ -27,11 +27,15 @@ import TabScene from '../ui/TabScene';
 import FeedCard from './FeedCard';
 import {
   fetchFeed,
+  fetchMyTeams,
   MIN_SEARCH_LENGTH,
+  teamIdOf,
+  teamScope,
   type FeedCursor,
   type FeedEntry,
   type FeedPage,
   type FeedScope,
+  type FeedTeam,
 } from './feed-query';
 
 type KindFilter = RecordKind | 'all';
@@ -46,13 +50,41 @@ function kindParam(kind: KindFilter): RecordKind | null {
   return kind === 'all' ? null : kind;
 }
 
-// "Kimin kayıtları" menüsü (tasarım: "Akış"). Herkes = programdaki herkes, Ekibim = squad'ım, Benim = yalnız ben.
-const SCOPE_OPTIONS: readonly GlassMenuOption<FeedScope>[] = [
-  { value: 'all', label: 'Herkes', icon: <Icon name="globe" color="#5B3FB8" size={16} bold />, iconBackground: '#EFEAFE' },
-  { value: 'squad', label: 'Ekibim', icon: <Icon name="group" color={RENK.gunlukVurgu} size={16} bold />, iconBackground: RENK.yumusak },
-  { value: 'mine', label: 'Benim', icon: <Icon name="profile" color="#1F7A5E" size={16} bold />, iconBackground: '#E3F6F0' },
-];
-const SCOPE_LABELS: Record<FeedScope, string> = { all: 'Herkes', squad: 'Ekibim', mine: 'Benim' };
+// "Kimin kayıtları" menüsü (tasarım: "Akış"). Herkes = programdaki herkes, Ekibim = seçilen ekip, Benim = yalnız ben.
+// 05 · GNL-5.2-T1: ekibi olmayanda Ekibim yok; tek ekipte "Ekibim"; birden fazla ekipte her ekip ayrı satır (ekip adıyla).
+const ALL_OPTION: GlassMenuOption<FeedScope> = {
+  value: 'all',
+  label: 'Herkes',
+  icon: <Icon name="globe" color="#5B3FB8" size={16} bold />,
+  iconBackground: '#EFEAFE',
+};
+const MINE_OPTION: GlassMenuOption<FeedScope> = {
+  value: 'mine',
+  label: 'Benim',
+  icon: <Icon name="profile" color="#1F7A5E" size={16} bold />,
+  iconBackground: '#E3F6F0',
+};
+
+function teamLabel(team: FeedTeam, teams: readonly FeedTeam[]): string {
+  return teams.length > 1 ? team.name : 'Ekibim';
+}
+
+function scopeOptions(teams: readonly FeedTeam[]): GlassMenuOption<FeedScope>[] {
+  const teamOptions = teams.map((team) => ({
+    value: teamScope(team.id),
+    label: teamLabel(team, teams),
+    icon: <Icon name="group" color={RENK.gunlukVurgu} size={16} bold />,
+    iconBackground: RENK.yumusak,
+  }));
+  return [ALL_OPTION, ...teamOptions, MINE_OPTION];
+}
+
+function scopeLabel(scope: FeedScope, teams: readonly FeedTeam[]): string {
+  if (scope === 'all') return 'Herkes';
+  if (scope === 'mine') return 'Benim';
+  const team = teams.find((candidate) => candidate.id === teamIdOf(scope));
+  return team ? teamLabel(team, teams) : 'Ekibim';
+}
 
 const KIND_OPTIONS: readonly GlassMenuOption<KindFilter>[] = [
   { value: 'all', label: 'Tümü', icon: <Icon name="filter" color={RENK.pasifIkon} size={16} bold />, iconBackground: RENK.bgMuted },
@@ -64,9 +96,9 @@ const KIND_OPTIONS: readonly GlassMenuOption<KindFilter>[] = [
   })),
 ];
 
-const EMPTY_MESSAGES: Record<FeedScope, { title: string; body: string }> = {
+const EMPTY_MESSAGES: Record<'all' | 'team' | 'mine', { title: string; body: string }> = {
   all: { title: 'Henüz kayıt yok', body: "İlk kaydı Günlük'ten sen ekleyebilirsin." },
-  squad: { title: 'Ekibinde henüz kayıt yok', body: 'Ekip arkadaşların kayıt oluşturunca burada görünür.' },
+  team: { title: 'Ekibinde henüz kayıt yok', body: 'Ekip arkadaşların kayıt oluşturunca burada görünür.' },
   mine: { title: 'Henüz kaydın yok', body: "Günlük'ten ilk kaydını ekleyebilirsin." },
 };
 
@@ -77,10 +109,11 @@ const EMPTY_MESSAGES: Record<FeedScope, { title: string; body: string }> = {
  */
 export default function FeedScreen() {
   const today = useToday();
+  const bottomSpace = useBottomBarSpace();
   // 11 · GNL-5.1-T5: pasif katılımcı akışı görmez. Üyelik okunurken ya da pasifken sorgu atılmaz (başkasının kaydı
   // ne çekilir ne bir an görünür); asıl koruma veritabanındaki okuma kuralıdır.
   const membership = useMembership();
-  const [scope, setScope] = useState<FeedScope>('all');
+  const [chosenScope, setScope] = useState<FeedScope>('all');
   const [kind, setKind] = useState<KindFilter>('all');
   const [query, setQuery] = useState('');
   // 08 · GNL-4.3-T2: arama sunucuda yapılır. Yazma bitince (SEARCH_DELAY_MS) ve en az 2 karakterle istek gider;
@@ -92,6 +125,18 @@ export default function FeedScreen() {
     const timer = setTimeout(() => setSearch(next), next === '' ? 0 : SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
   }, [query]);
+
+  // Kişinin ekipleri: "Ekibim" seçenekleri bunlardan çıkar (GNL-5.2 AC2, AC3). Okunamazsa Ekibim gösterilmez;
+  // Herkes ve Benim çalışmaya devam eder.
+  const teamsData = useAsyncData(fetchMyTeams);
+  useReloadOnFocus(teamsData.reload);
+  const teams = useMemo(() => teamsData.data ?? [], [teamsData.data]);
+  const scopeMenuOptions = useMemo(() => scopeOptions(teams), [teams]);
+
+  // Seçili ekip artık kişinin ekipleri arasında değilse (ekipten ayrıldıysa) Herkes'e dönülür.
+  const chosenTeamId = teamIdOf(chosenScope);
+  const scope: FeedScope =
+    chosenTeamId !== null && teamsData.data && !teams.some((team) => team.id === chosenTeamId) ? 'all' : chosenScope;
 
   // Sonuç hangi kapsamın olduğunu da taşır; kapsam değişince eski listesi yenisi gelene dek gösterilmez.
   const load = useCallback(
@@ -146,6 +191,8 @@ export default function FeedScreen() {
     return [...data.page.entries, ...(extra?.entries ?? [])];
   }, [data, scope, search, kind, extra]);
 
+  const emptyKey = teamIdOf(scope) !== null ? 'team' : scope === 'mine' ? 'mine' : 'all';
+
   const refreshControl = (
     <RefreshControl
       refreshing={refreshing}
@@ -158,7 +205,7 @@ export default function FeedScreen() {
   const activeFilters = (
     <View style={styles.tags}>
       {scope !== 'all' ? (
-        <FilterTag label={SCOPE_LABELS[scope]} removeLabel="Kimin kayıtları süzgecini kaldır" onRemove={() => setScope('all')} />
+        <FilterTag label={scopeLabel(scope, teams)} removeLabel="Kimin kayıtları süzgecini kaldır" onRemove={() => setScope('all')} />
       ) : null}
       {kind !== 'all' ? (
         <FilterTag label={kindLabel(kind)} removeLabel="Tür süzgecini kaldır" onRemove={() => setKind('all')} />
@@ -191,9 +238,9 @@ export default function FeedScreen() {
     <TabScene>
       <SafeAreaView style={styles.screen} edges={['top']}>
         <View style={styles.header}>
-          <ScreenHeader title="Akış" subtitle={formatLongDate(today)} subtitleTestID="feed-date" />
+          <ScreenHeader title="Topluluk" subtitle={formatLongDate(today)} subtitleTestID="feed-date" />
           <View style={styles.toolbar}>
-            <GlassSearchBar testID="feed-search" value={query} onChangeText={setQuery} placeholder="Akışta ara" />
+            <GlassSearchBar testID="feed-search" value={query} onChangeText={setQuery} placeholder="Toplulukta ara" />
             <GlassMenu
               variant="round"
               testID="feed-kind-menu"
@@ -210,7 +257,7 @@ export default function FeedScreen() {
               testID="feed-scope-menu"
               menuTestID="feed-scope-option"
               accessibilityLabel="Kimin kayıtları"
-              options={SCOPE_OPTIONS}
+              options={scopeMenuOptions}
               value={scope}
               onChange={setScope}
               active={scope !== 'all'}
@@ -265,7 +312,7 @@ export default function FeedScreen() {
                 // AC3 (GNL-1.11)
                 <StatusMessage testID="feed-empty" title="Bu türde kayıt yok" body="Başka bir tür seçip tekrar dene." />
               ) : (
-                <StatusMessage testID="feed-empty" title={EMPTY_MESSAGES[scope].title} body={EMPTY_MESSAGES[scope].body} />
+                <StatusMessage testID="feed-empty" title={EMPTY_MESSAGES[emptyKey].title} body={EMPTY_MESSAGES[emptyKey].body} />
               )
             }
             onEndReached={loadMore}
@@ -281,7 +328,7 @@ export default function FeedScreen() {
                 </Pressable>
               ) : undefined
             }
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={[styles.listContent, { paddingBottom: bottomSpace }]}
             keyboardShouldPersistTaps="handled"
             refreshControl={refreshControl}
           />
@@ -322,7 +369,7 @@ const styles = StyleSheet.create({
   tagText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 18, color: RENK.metin },
   pressed: { opacity: 0.7 },
   list: { paddingHorizontal: 16, gap: 12 },
-  listContent: { paddingHorizontal: 16, paddingBottom: BOTTOM_BAR_SPACE, flexGrow: 1 },
+  listContent: { paddingHorizontal: 16, flexGrow: 1 },
   separator: { height: 12 },
   footer: { minHeight: 56, alignItems: 'center', justifyContent: 'center', paddingVertical: 12 },
   centered: { flex: 1, justifyContent: 'center' },
