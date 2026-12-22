@@ -18,7 +18,7 @@ import { showToast } from '../ui/toast';
 import { syncDailyReminders } from './daily-reminder';
 import { fetchNotificationPreferences, savePreference, saveReminderHour } from './notification-preferences';
 import type { PreferenceKey } from './preference-rules';
-import { PUSH_SUPPORTED, readPermission, registerDeviceIfGranted } from './push-registration';
+import { PUSH_SUPPORTED, readPermission, registerDeviceIfGranted, requestPermissionAndRegister } from './push-registration';
 import { REMINDER_HOURS, reminderHourLabel, type ReminderHour } from './reminder-plan';
 
 const ROWS: { key: PreferenceKey; label: string; hint: string; testID: string }[] = [
@@ -42,15 +42,17 @@ const HOUR_OPTIONS: readonly GlassMenuOption<ReminderHour>[] = REMINDER_HOURS.ma
   label: reminderHourLabel(hour),
 }));
 
-/** Telefonun bildirim izni verilmiş mi? Ayarlardan dönülünce yeniden okunur. Desteklenmeyen platformda null. */
-function usePermissionGranted(): boolean | null {
-  const [granted, setGranted] = useState<boolean | null>(null);
+type Permission = { granted: boolean; canAskAgain: boolean };
+
+/** Telefonun bildirim izni. Ayarlardan ya da izin penceresinden dönülünce yeniden okunur. Desteklenmeyen platformda null. */
+function usePermission(): Permission | null {
+  const [permission, setPermission] = useState<Permission | null>(null);
   useEffect(() => {
     if (!PUSH_SUPPORTED) return;
     let alive = true;
     const read = () =>
       void readPermission().then((result) => {
-        if (alive) setGranted(result.granted);
+        if (alive) setPermission(result);
       });
     read();
     const subscription = AppState.addEventListener('change', (state) => {
@@ -61,13 +63,14 @@ function usePermissionGranted(): boolean | null {
       subscription.remove();
     };
   }, []);
-  return granted;
+  return permission;
 }
 
 /**
  * 07 · GNL-7.5-T2 · BİLDİRİMLER: Profil'den açılır. İki anahtar (Kayıt hatırlatması, Talep bildirimleri); değişiklik anında
  * kaydedilir, Kaydet düğmesi yoktur. Bağlantı yoksa anahtar değişmez ve "Bağlantı gelince tekrar dene." çıkar.
- * Telefon izni kapalıysa üstte uyarı kutusu ve "Telefon ayarlarını aç" düğmesi görünür.
+ * Telefon izni kapalıysa üstte uyarı kutusu görünür; düğmesi izin istenebiliyorsa "Bildirimlere izin ver",
+ * reddedilmişse "Telefon ayarlarını aç" olur.
  * 08 · GNL-7.6-T1: Kayıt hatırlatması açıkken altında "Saat" satırı görünür; saat cam menüden seçilir (16:00–20:00).
  * Saat kolonu veritabanında henüz yoksa Saat satırı gizlenir, iki anahtar çalışmaya devam eder.
  */
@@ -81,7 +84,9 @@ export default function NotificationSettingsScreen() {
   const [saving, setSaving] = useState<ReadonlySet<PreferenceKey>>(new Set());
   const [savedHour, setSavedHour] = useState<ReminderHour | null>(null);
   const [savingHour, setSavingHour] = useState(false);
-  const granted = usePermissionGranted();
+  const permission = usePermission();
+  const granted = permission?.granted ?? null;
+  const canAskPermission = permission?.canAskAgain === true;
 
   // İzin ayarlardan sonradan açılınca cihaz hemen bildirim için kaydedilir ve hatırlatmalar kurulur; uygulamanın
   // yeniden başlamasını ya da 5 dakikalık eşitlemeyi beklemez.
@@ -131,7 +136,13 @@ export default function NotificationSettingsScreen() {
     if (userId !== null) void syncDailyReminders(userId);
   }
 
-  async function openSettings() {
+  // İzin hiç istenmediyse iPhone Ayarları'nda uygulamanın Bildirimler satırı olmaz; o yüzden önce sistem penceresi
+  // açılır. Reddedilmişse pencere bir daha çıkmaz, izin yalnız ayarlardan açılabilir.
+  async function enableNotifications() {
+    if (canAskPermission) {
+      await requestPermissionAndRegister();
+      return;
+    }
     try {
       await Linking.openSettings();
     } catch (error: unknown) {
@@ -166,8 +177,8 @@ export default function NotificationSettingsScreen() {
                   testID="notifications-open-settings"
                   variant="clear"
                   height={44}
-                  label="Telefon ayarlarını aç"
-                  onPress={() => void openSettings()}
+                  label={canAskPermission ? 'Bildirimlere izin ver' : 'Telefon ayarlarını aç'}
+                  onPress={() => void enableNotifications()}
                   icon={<Icon name="bell" color={RENK.metin} size={18} />}
                 />
               </View>
