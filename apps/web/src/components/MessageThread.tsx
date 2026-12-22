@@ -1,4 +1,5 @@
 import AttachmentList from "@/components/AttachmentList";
+import DemoPhoto from "@/components/DemoPhoto";
 import ResolutionButton from "@/components/ResolutionButton";
 import { formatRecordDate } from "@/lib/record-format";
 import type { MessageItem } from "@/lib/request-detail-query";
@@ -23,6 +24,7 @@ export default function MessageThread({
         <li key={message.id} className={message.isResolution ? styles.resolution : styles.message}>
           <span className={styles.avatar} aria-hidden="true">
             {message.senderName.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toLocaleUpperCase("tr-TR")}
+            <DemoPhoto name={message.senderName} />
           </span>
           <div className={styles.content}>
           <div className={styles.meta}>
