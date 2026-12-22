@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -10,26 +10,23 @@ import { cancelTodayReminder } from '../notifications/daily-reminder';
 import { useNotificationPrompt } from '../notifications/NotificationPromptProvider';
 import { fetchIsActive } from '../oturum/membership';
 import { useOturum } from '../oturum/OturumSaglayici';
-import RecordForm from '../records/RecordForm';
+import BlockEditor, { type EditorEntry } from '../records/block-editor/BlockEditor';
+import type { Draft } from '../records/block-editor/draft-data';
+import { loadDraft } from '../records/block-editor/draft-store';
 import type { SaveResult } from '../records/record-rules';
 import { saveEntry } from '../records/save-entry';
-import { saveEntryTags } from '../records/save-entry-tags';
 import GlassButton from '../ui/glass/GlassButton';
 import GlassView from '../ui/glass/GlassView';
 import ScreenTopBar from '../ui/ScreenTopBar';
 import StackScene from '../ui/StackScene';
 import Text from '../ui/AppText';
 import { FONT } from '../theme/fonts';
-import { showToast } from '../ui/toast';
-
-const TAGS_FAILED_MESSAGE = 'Kayıt kaydedildi, etiketler eklenemedi. Düzenleyerek yeniden deneyebilirsin.';
 
 type PermissionState = 'checking' | 'allowed' | 'denied' | 'passive' | 'error';
 
-// Kaydet: kaydı yazar; başarıda "Kaydedildi" der ve Akış'a döner, yeni kayıt listenin en üstünde görünür (AC5).
-// Hatada form açık kalır, metin korunur (AC6).
-// 01 · GNL-7.2-T1: başarıda bildirim izni penceresi tetiklenir (gerekirse kökteki pencere açılır).
-// 41 · GNL-1.14-T2: etiketler kayıttan sonra yazılır; yazılamazsa kayıt yine başarılıdır, kullanıcı uyarılır.
+// Kaydet: kaydı başlık, bloklar ve bloklardan üretilen düz metinle yazar (10 · GNL-1.1-T2); başarıda editör kutlamayı gösterir,
+// ardından Akış'a döner, yeni kayıt listenin en üstünde görünür (AC5). Hatada editör açık kalır, metin korunur (AC6).
+// 01 · GNL-7.2-T1: kutlamadan sonra bildirim izni penceresi tetiklenir (gerekirse kökteki pencere açılır).
 
 // Native başlık kapalı; sekme dışı ekran zemini ve cam üst çubuk (kapat solda). Kaydet, formun içinde sağ üsttedir.
 function Frame({ children }: { children: ReactNode }) {
@@ -52,20 +49,17 @@ export default function CreateRecordScreen() {
   const [attempt, setAttempt] = useState(0);
   const { requestNotificationPrompt } = useNotificationPrompt();
 
-  const handleSave = useCallback(
-    async (record: Parameters<typeof saveEntry>[0], tags: string[]): Promise<SaveResult> => {
-      const result = await saveEntry(record);
-      if (result.ok) {
-        const tagsResult = tags.length > 0 ? await saveEntryTags(record.id, tags) : { ok: true };
-        showToast(tagsResult.ok ? 'Kaydedildi' : TAGS_FAILED_MESSAGE, tagsResult.ok ? undefined : 5000);
-        router.dismissTo('/');
-        void cancelTodayReminder();
-        requestNotificationPrompt();
-      }
-      return result;
-    },
-    [requestNotificationPrompt],
-  );
+  const handleCreate = useCallback(async (entry: EditorEntry): Promise<SaveResult> => {
+    const result = await saveEntry(entry);
+    // Bugünkü hatırlatma kayıttan hemen sonra iptal edilir; kutlama sürerken kapansa da kayıt yazılmıştır.
+    if (result.ok) void cancelTodayReminder();
+    return result;
+  }, []);
+
+  const handleCreated = useCallback(() => {
+    router.dismissTo('/');
+    requestNotificationPrompt();
+  }, [requestNotificationPrompt]);
 
   useEffect(() => {
     let cancelled = false;
@@ -131,11 +125,70 @@ export default function CreateRecordScreen() {
     );
   }
 
-  // Form kendi üst çubuğunu çizer (Kaydet sağ üstte).
+  // Editör kendi üst çubuğunu çizer (Kaydet sağ üstte).
   return (
     <StackScene>
-      <RecordForm title="Yeni kayıt" onSave={handleSave} />
+      <EditorWithDraft userId={userId} onCreate={handleCreate} onCreated={handleCreated} />
     </StackScene>
+  );
+}
+
+type EditorWithDraftProps = {
+  userId: string | null;
+  onCreate: (entry: EditorEntry) => Promise<SaveResult>;
+  onCreated: () => void;
+};
+
+/** "Son kaldığın nokta"dan gelindiyse (?draft=1) önce taslak okunur, editör onunla açılır (R · T-06). */
+function EditorWithDraft({ userId, onCreate, onCreated }: EditorWithDraftProps) {
+  const { draft: fromDraft } = useLocalSearchParams<{ draft?: string }>();
+  const resume = fromDraft === '1' && userId !== null;
+  const [state, setState] = useState<{ phase: 'loading' | 'failed' } | { phase: 'ready'; draft: Draft | null }>(
+    resume ? { phase: 'loading' } : { phase: 'ready', draft: null },
+  );
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!resume) return;
+    let cancelled = false;
+    loadDraft(userId)
+      .then((draft) => {
+        if (!cancelled) setState({ phase: 'ready', draft });
+      })
+      .catch((error: unknown) => {
+        // Boş editör açılmaz: çıkışta yazılan yeni taslak, okunamayan taslağın üstüne yazılırdı.
+        console.error('Taslak okunamadı', error);
+        if (!cancelled) setState({ phase: 'failed' });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [resume, userId, attempt]);
+
+  if (state.phase === 'ready') {
+    return <BlockEditor draft={state.draft} draftUserId={userId} onCreate={onCreate} onCreated={onCreated} />;
+  }
+  return (
+    <>
+      <ScreenTopBar title="Yeni kayıt" backIcon="close" backLabel="Kapat" />
+      <View style={styles.center}>
+        {state.phase === 'loading' ? (
+          <ActivityIndicator color={RENK.metin} />
+        ) : (
+          <>
+            <GlassView variant="flat" radius={14} style={styles.notice}>
+              <Text style={styles.noticeText}>Taslağın şu an açılamadı. Tekrar dener misin?</Text>
+            </GlassView>
+            <GlassButton
+              label="Tekrar dene"
+              onPress={() => {
+                setState({ phase: 'loading' });
+                setAttempt((n) => n + 1);
+              }}
+            />
+          </>
+        )}
+      </View>
+    </>
   );
 }
 
