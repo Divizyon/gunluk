@@ -60,11 +60,15 @@ function Gezinti() {
         <Stack.Screen name="my-records/[id]" />
         <Stack.Screen name="my-records/edit/[id]" />
         <Stack.Screen name="period-summary" />
+        <Stack.Screen name="notifications" />
         <Stack.Screen name="notification-settings" />
+        <Stack.Screen name="live-share" />
         {/* Talep formu ve talep detayı, sekme çubuğunun üstünde açılır. */}
         <Stack.Screen name="requests/new" />
         <Stack.Screen name="requests/[id]" />
         <Stack.Screen name="requests/edit/[id]" />
+        {/* Stüdyo rezervasyon isteği (R · T-18): plandaki boş dilimden açılır. */}
+        <Stack.Screen name="studio-booking" />
       </Stack.Protected>
       <Stack.Protected guard={!girisVar}>
         <Stack.Screen name="giris/index" />
