@@ -13,7 +13,9 @@ import ReactionBar from '../reactions/ReactionBar';
 import { RENK } from '../giris/tema';
 import { FONT } from '../theme/fonts';
 import GlassButton from '../ui/glass/GlassButton';
+import Avatar from '../ui/Avatar';
 import Text from '../ui/AppText';
+import { initialsOf } from '../lib/person-name';
 import GainNote from './GainNote';
 import RecordImageViewer from './RecordImageViewer';
 import FeatureCard from '../featured/FeatureCard';
@@ -138,17 +140,39 @@ export default function RecordDetailScreen({ recordId, onLoaded, canFeature = fa
       {/* 04 · GNL-8.2-T2: yayından kaldırılan kayıtta sahibi bilgiyi ve gerekçeyi görür. */}
       {record.removalReason !== null ? <RemovedNotice reason={record.removalReason} /> : null}
 
+      {/* 21 · GNL-1.10-T3: yazar satırı (ad, resim, squad); ardından tür etiketi ve tek satır gri bilgi. */}
+      {record.author ? (
+        <View style={styles.author}>
+          <Avatar
+            initials={initialsOf(record.author.initials.name, record.author.initials.surname)}
+            size={40}
+            own={record.viewerId === record.ownerId}
+            uri={record.author.avatarUri}
+          />
+          <View style={styles.authorText}>
+            <Text style={styles.authorName} numberOfLines={1}>
+              {record.author.name ?? 'Katılımcı'}
+            </Text>
+            {record.author.squadName ? (
+              <Text style={styles.secondary} numberOfLines={1}>
+                {record.author.squadName}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+
+      <View style={styles.tags}>
+        <EntryKindBadge kind={record.kind} />
+        {record.isOffProgram ? <OffProgramTag /> : null}
+      </View>
+
       <Text
         style={styles.secondary}
         accessibilityLabel={metaLabel}
       >
         {metaLine}
       </Text>
-
-      <View style={styles.tags}>
-        <EntryKindBadge kind={record.kind} />
-        {record.isOffProgram ? <OffProgramTag /> : null}
-      </View>
 
       {/* 10 · GNL-1.1-T2: başlık ve biçimli bloklar (görsel metnin içinde, yerinde). Bloklar yoksa ya da okunamıyorsa
           düz metin ve görseller eski biçimde gösterilir. */}
@@ -309,6 +333,9 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   secondary: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
+  author: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  authorText: { flex: 1, minWidth: 0, gap: 2 },
+  authorName: { fontFamily: FONT.bold, fontSize: 16, lineHeight: 20, color: RENK.metin },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   title: { fontFamily: FONT.bold, fontSize: 22, lineHeight: 28, color: RENK.metin },
   body: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 24, color: RENK.metin },
