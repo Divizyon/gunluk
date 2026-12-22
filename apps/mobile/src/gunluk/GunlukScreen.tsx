@@ -39,6 +39,7 @@ import { fetchEvents, type CalendarEvent } from '../calendar/events-query';
 import { RENK } from '../giris/tema';
 import { MONTHS } from '../records/record-date';
 import GreetingSection from '../today/GreetingSection';
+import RecordTodaySection from '../today/RecordTodaySection';
 import StatusSection from '../today/StatusSection';
 import { TodayRefreshProvider } from '../today/today-refresh';
 import { pageTurnHaptic } from '../lib/haptics';
@@ -366,7 +367,7 @@ export default function GunlukScreen() {
               ve hata durumunu taşır; gösterecek bir şeyi olmayan bölüm yer kaplamaz. */}
           {/* 05 · Selamlama: ekranın başlığı da budur (ayrı "Bugün" başlığı ve tarih yok; tarih takvimde görünür).
               Zil ve profil selamlamanın sağında durur. */}
-          <GreetingSection today={today} />
+          <GreetingSection />
 
           {membership === 'passive' && kullanici ? <PassiveNotice userId={kullanici.id} /> : null}
 
@@ -535,6 +536,9 @@ export default function GunlukScreen() {
 
           {/* Sıra revizyondaki gibi (task 04): son kaldığın nokta (R · T-06), bugünü kaydet (R · T-07), durum, günün
               kazanımları (R · T-09). T-06, T-07 ve T-09 kendi PR'larında bu yere eklenir. */}
+
+          {/* 08 · Bugünün sayfası (R · T-07): bugün kayıt varsa yer kaplamaz; program dışı günde yalnız metin değişir. */}
+          <RecordTodaySection today={today} canRecord={membership === 'active'} />
 
           {/* 09 · Durum: sprint kartı (R · T-04); görev kartı R · T-04b ile gelir. Seri kartı yok (seri Profil'de). */}
           <StatusSection />
