@@ -1,4 +1,5 @@
-import { useCallback, type ReactNode } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { squadIdentity } from '../feed/squad-identity';
@@ -7,27 +8,31 @@ import { FONT } from '../theme/fonts';
 import Text from '../ui/AppText';
 import Icon from '../ui/Icon';
 import ScreenHeader from '../ui/ScreenHeader';
-import { fetchGreeting, greetingLine, istanbulHour } from './greeting-query';
+import { GREETING_LINES, istanbulHour, nextTurn, parseTurn, slotAt, type GreetingSlot, type GreetingTurn } from './greeting-lines';
+import { fetchGreeting } from './greeting-query';
 import { useSectionData } from './today-refresh';
 import TodaySection from './TodaySection';
 
 /**
- * Bugün · selamlama (revizyon task 05): "Selam, Sueda." ve günün cümlesi; altında program günü, sprint ve ekip
+ * Bugün · selamlama (revizyon task 05): "Selam, Sueda." ve saat dilimine göre sırayla gelen cümle (greeting-lines.ts); altında program günü, sprint ve ekip
  * küçük etiketler hâlinde. Program dışı günde gün numarası yerine "Program dışı gün" yazar.
  * Ekranın başlığı da budur: ayrı "Bugün" başlığı yok. Selamlama diğer ana sekmelerle aynı başlık bileşeniyle
  * (ScreenHeader, R · T-02) çizilir; zil ve profil ScreenHeader'ın kendisinden gelir, uzun adda başlık iki satıra iner.
  */
-export default function GreetingSection({ today, right }: { today: string; right?: ReactNode }) {
+export default function GreetingSection({ right }: { right?: ReactNode }) {
   const load = useCallback(() => fetchGreeting(), []);
   const { data, failed, reload } = useSectionData(load);
-  const hour = istanbulHour();
+  const line = useGreetingLine();
   const squad = squadIdentity(data?.squadName ?? null);
 
   return (
     <TodaySection testID="today-greeting" failed={failed && !data} onRetry={reload}>
       <View style={styles.wrap}>
         <ScreenHeader title={data?.firstName ? `Selam, ${data.firstName}.` : 'Selam.'} titleLines={2} right={right} />
-        <Text style={styles.line}>{greetingLine(hour, today)}</Text>
+        {/* Cümle sırası cihazdan okunana dek boş satır: başlık altındaki yer kaymasın. */}
+        <Text style={styles.line} testID="today-greeting-line">
+          {line ?? ' '}
+        </Text>
         {data ? (
           <View style={styles.chips}>
             {data.programDayUnknown ? null : data.programDay !== null ? (
@@ -49,6 +54,45 @@ export default function GreetingSection({ today, right }: { today: string; right
       </View>
     </TodaySection>
   );
+}
+
+const GREETING_TURN_KEY = 'gunluk.greetingTurn';
+
+// Cümle her açılışta (uygulama süreci) bir kez seçilir: Bugün yeniden çizilince ya da sekmeye dönülünce değişmez.
+// Uygulama açıkken saat dilimi değişirse yeni dilimin cümlesi seçilir (dilimin 1. cümlesi).
+let chosen: { slot: GreetingSlot; turn: Promise<GreetingTurn> } | null = null;
+
+function chooseTurn(slot: GreetingSlot): Promise<GreetingTurn> {
+  if (chosen?.slot === slot) return chosen.turn;
+  const turn = AsyncStorage.getItem(GREETING_TURN_KEY)
+    .then((raw) => {
+      const next = nextTurn(parseTurn(raw), slot);
+      AsyncStorage.setItem(GREETING_TURN_KEY, JSON.stringify(next)).catch((error: unknown) => {
+        console.error('Selamlama sırası kaydedilemedi', error);
+      });
+      return next;
+    })
+    .catch((error: unknown): GreetingTurn => {
+      console.error('Selamlama sırası okunamadı', error);
+      return { slot, index: 0 };
+    });
+  chosen = { slot, turn };
+  return turn;
+}
+
+function useGreetingLine(): string | null {
+  const slot = slotAt(istanbulHour());
+  const [turn, setTurn] = useState<GreetingTurn | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void chooseTurn(slot).then((next) => {
+      if (alive) setTurn(next);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [slot]);
+  return turn?.slot === slot ? GREETING_LINES[slot][turn.index] : null;
 }
 
 function Chip({ icon, label, muted, testID }: { icon: 'calendar' | 'flag'; label: string; muted?: boolean; testID: string }) {
