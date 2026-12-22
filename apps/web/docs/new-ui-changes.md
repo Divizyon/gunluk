@@ -125,13 +125,36 @@ Bu not, yeni arayüzün `dev`'deki panelden farkını anlatır. PR yalnız refer
 **Değişti**
 - Dönem filtresi ve tablo yeniden çizildi. Adreste dönem yoksa açık sprint seçili görünür. Satırdan katılım tablosuna geçerken aynı dönem taşınır.
 
-## `dev`'e sonradan eklenen sayfalar (bu PR'da yeniden çizilmedi)
+## `dev`'e sonradan eklenen sayfalar (yeni arayüze uyarlandı)
 
-Aşağıdaki sayfalar yerel tasarımdan sonra `dev`'e girdi. Kodlarına dokunulmadı: yeni tema ve fontla açılıyorlar ama kendi bileşenleri eski görünümde. Yeni tasarıma uyarlamak ayrı görev olmalı:
+Bu sayfalar yerel tasarımdan sonra `dev`'e girdi ve bu PR'da yeni arayüze uyarlandı. Uyarlama yalnız görünümü
+kapsıyor. Veri sorguları, yetki kontrolleri ve kayıt işlemleri (`actions.ts`) sayfayı yazan arkadaşın bıraktığı gibi.
 
-- Program takvimi (`/program-calendar`, #212). Kullandığı `LensNav` bileşeni bu yüzden silinmedi.
-- Stüdyo rezervasyon onayı (`/studio`, #203)
-- Etkinlik QR'ı ve etkinlik yoklaması (`/event-qr`, `/event-attendance`)
+**Bütün sayfalar**
+- Başlık ve açıklama üst çubuğa taşındı. Sayfa gövdesindeki `page-head` kalktı.
+- Stüdyo onayı ve Etkinlik katılımı üst çubuk başlık listesine eklendi. Önceden bu sayfalarda üst çubuk boş kalıyordu.
+
+### Program takvimi (`/program-calendar`, #212)
+- **Değişti:** Sekmeler (`LensNav`) Katılım ekranındaki gibi alt çizgili oldu. Her sekmenin yanında kayıt sayısı yazıyor.
+- **Değişti:** Ekleme formu ve liste ayrı paneller oldu. Listede satırın üstüne gelince zemin açılıyor. Düzenlenen satırın solunda amber çizgi çıkıyor.
+- **Değişti:** Ana eylem (Ekle / Kaydet) amber, ikincil eylemler (Düzenle / Vazgeç) çerçeveli. Form alanları ortak alan stilini kullanıyor.
+- **Çıktı:** `LensNav` bileşeni. Başka yerde kullanılmıyordu.
+
+### Stüdyo onayı (`/studio`, #203)
+- **Değişti:** İstekler tek panelde, başlıkta bekleyen sayısı var.
+- **Değişti:** Her istek avatarlı bir satır: kişi, oda rozeti ve saat, amaç, istek zamanı.
+- **Değişti:** Onayla amber, Reddet çerçeveli. Ret notu açılınca Reddet kırmızı oluyor.
+
+### Etkinlik katılımı (`/event-attendance`, #195)
+- **Değişti:** Etkinlik seçimi tek satır araç çubuğu oldu.
+- **Değişti:** Etkinlik bilgisi (tür rozeti, ad, saat) ve QR paneli yan yana duruyor. Dar ekranda (1000 px altı) alt alta.
+- **Eklendi:** Durum sayıları dört kart oldu (Katıldı, Online, Mazeretli, Katılmadı). Her kartta katılımcılara oranını gösteren ince çubuk var.
+- **Değişti:** Katılımcı tablosunda avatar ve renkli durum rozeti var. Rozette durum yazıyla da yazıyor.
+
+### Etkinlik QR ekranı (`/event-qr`, #195)
+- **Değişti:** Projeksiyonda okunsun diye beyaz zemin ve siyah QR kaldı. Yalnız yazı tipi, başlık altı amber çizgi ve düğme yeni arayüze uyduruldu.
+
+**Doğrulama:** Program takvimi ve stüdyo için ekran görüntüsünü alan hesabın yetkisi yoktu. Etkinlik katılımı ise kullanılan veritabanında `gunluk.event_roster` fonksiyonu olmadığı için açılmadı (#195'in migration'ı o ortama uygulanmamış). Bu üç sayfa kurgusal veriyle, geçici bir önizleme sayfasında açık ve koyu temada kontrol edildi. Görüntüleri `docs/screenshots/12-15` dosyalarında, adları `-fictional` ile bitiyor.
 
 ## Veritabanı bekleyen iş (`divizyon-veri`)
 

@@ -15,6 +15,10 @@ export default async function TopBar() {
     requests: "Gelen öneri ve destek talepleri; soldaki durum listesinden süzülür.",
     attendance: "Katılımcı × program günü · varsayılan: tüm ekipler, açık sprint",
     "team-comparison": "Kayıt bırakılan katılımcı-günü / toplam katılımcı-program günü.",
+    "event-attendance": "QR ile yoklama · Online ve Mazeretli elle işaretlenir",
+    studio: "Bekleyen rezervasyon istekleri, en eskisi üstte. Onaylanan saat Stüdyo planında dolu görünür.",
+    "program-calendar": "İterasyon, sprint ve etkinlikleri ekleyin ve düzenleyin.",
+    "request-settings": "Yeni talebin hangi gruba düşeceği, gruplar ve üyeleri.",
   };
   return (
     <header className={styles.bar}>

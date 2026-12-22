@@ -41,7 +41,6 @@ async function RequestSettingsContent() {
 
   return (
     <main className={styles.page}>
-      <h1 className="sr-only">Talep ayarları</h1>
 
       <ul className={styles.stats} aria-label="Özet">
         <li className={styles.stat}>
