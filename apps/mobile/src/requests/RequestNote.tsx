@@ -1,72 +1,26 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
 import { FONT } from '../theme/fonts';
 import Text from '../ui/AppText';
-import type { NoteSelection } from './messages/latest-note';
-import { fetchLatestNote, type RequestNote as Note } from './messages/request-messages-query';
 import { formatDateTime } from './resolutions-query';
-import { useRequestChanges } from './use-request-changes';
+import type { MessageSectionsState } from './use-request-message-sections';
 
 type Props = {
-  requestId: string;
+  // Mesajları RequestDetail useRequestMessageSections ile bir kez okur; "Eklenen bilgi" de aynı sonucu kullanır.
+  state: MessageSectionsState;
+  onRetry: () => void;
 };
-
-type LoadState =
-  | { status: 'loading' }
-  | { status: 'error' }
-  | { status: 'ready'; selection: NoteSelection<Note> };
 
 /**
  * Talep detayındaki "Sorumlunun notu" (CU-z8r3fee5bw): talep sahibi dışındaki birinin yazdığı, çözüm olarak
  * işaretlenmemiş son mesaj; yazan ve zamanıyla. Seçim kuralı messages/latest-note.ts'te.
  * - Not da çözüm de yoksa "Henüz yanıt yok".
  * - Yalnız çözüm varsa kart çizilmez; çözüm durum kutusundaki Çözüm bölümünde (RequestResolutions).
- * - Ekran her öne geldiğinde ve ekran açıkken yeni mesaj ya da çözüm işareti gelince sessizce yeniden okunur.
  * Kimin göreceğine RLS (can_see_request) karar verir; burada isOwner kontrolü yok.
  */
-export default function RequestNote({ requestId }: Props) {
-  const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
-  // Odak, anlık güncelleme ve "Tekrar dene" aynı sırayı kullanır: geç dönen eski cevap yenisinin üstüne yazmaz.
-  const seqRef = useRef(0);
-
-  const load = useCallback(() => {
-    const seq = ++seqRef.current;
-    fetchLatestNote(requestId).then(
-      (selection) => {
-        if (seq === seqRef.current) setLoadState({ status: 'ready', selection });
-      },
-      (error: unknown) => {
-        // Kullanıcıya iç ayrıntı gösterilmez; hata yutulmaz, kaydedilir.
-        console.error('Sorumlunun notu okunamadı', error);
-        if (seq !== seqRef.current) return;
-        // Sessiz yenileme başarısızsa son okunan not ekranda kalır; hata yalnız ilk okumada ve yeniden denemede görünür.
-        setLoadState((prev) => (prev.status === 'ready' ? prev : { status: 'error' }));
-      },
-    );
-  }, [requestId]);
-
-  // Ekran her öne geldiğinde (ilk açılış dahil) yeniden okunur. Odak kaybında cevap yok sayılır.
-  useFocusEffect(
-    useCallback(() => {
-      load();
-      return () => {
-        seqRef.current += 1;
-      };
-    }, [load]),
-  );
-
-  // Anlık güncelleme: panelden yeni not yazılınca ya da çözüm işareti değişince.
-  useRequestChanges(`request_id=eq.${requestId}`, load, 'request_messages');
-
-  function retry() {
-    setLoadState({ status: 'loading' });
-    load();
-  }
-
-  if (loadState.status === 'ready' && loadState.selection.kind === 'resolution-only') {
+export default function RequestNote({ state, onRetry }: Props) {
+  if (state.status === 'ready' && state.sections.note.kind === 'resolution-only') {
     return null;
   }
 
@@ -75,15 +29,15 @@ export default function RequestNote({ requestId }: Props) {
       <Text style={styles.heading} accessibilityRole="header">
         Sorumlunun notu
       </Text>
-      {loadState.status === 'loading' ? (
+      {state.status === 'loading' ? (
         <ActivityIndicator color={RENK.metin} accessibilityLabel="Not yükleniyor" style={styles.loading} />
-      ) : loadState.status === 'error' ? (
+      ) : state.status === 'error' ? (
         <View style={styles.errorBox}>
           <Text accessibilityRole="alert" style={styles.errorText}>
             Not yüklenemedi.
           </Text>
           <Pressable
-            onPress={retry}
+            onPress={onRetry}
             accessibilityRole="button"
             accessibilityLabel="Tekrar dene"
             style={({ pressed }) => [styles.retry, pressed && styles.pressed]}
@@ -91,13 +45,13 @@ export default function RequestNote({ requestId }: Props) {
             <Text style={styles.retryText}>Tekrar dene</Text>
           </Pressable>
         </View>
-      ) : loadState.selection.kind === 'note' ? (
+      ) : state.sections.note.kind === 'note' ? (
         <View style={styles.item}>
           <Text style={styles.meta}>
-            <Text style={styles.name}>{loadState.selection.message.senderName}</Text>
-            {` · ${loadState.selection.message.roleLabel} · ${formatDateTime(loadState.selection.message.createdAt)}`}
+            <Text style={styles.name}>{state.sections.note.message.senderName}</Text>
+            {` · ${state.sections.note.message.roleLabel} · ${formatDateTime(state.sections.note.message.createdAt)}`}
           </Text>
-          <Text style={styles.body}>{loadState.selection.message.body}</Text>
+          <Text style={styles.body}>{state.sections.note.message.body}</Text>
         </View>
       ) : (
         <Text style={styles.empty}>Henüz yanıt yok</Text>

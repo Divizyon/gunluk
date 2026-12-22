@@ -11,14 +11,17 @@ import GlassSheet from '../ui/glass/GlassSheet';
 import Icon from '../ui/Icon';
 import ScreenTopBar from '../ui/ScreenTopBar';
 import { formatDate } from '../utils/format-date';
+import AddInfoForm from './AddInfoForm';
 import RequestAttachments from './attachments/RequestAttachments';
 import type { RequestDetails } from './my-requests';
 import ProjectProposalDetails from './ProjectProposalDetails';
+import RequestAdditions from './RequestAdditions';
 import RequestAssignment from './RequestAssignment';
 import { RequestStatusBadge } from './RequestBadges';
 import RequestNote from './RequestNote';
 import RequestStatusBox from './RequestStatusBox';
 import { useRequestAssignment } from './use-request-assignment';
+import { useRequestMessageSections } from './use-request-message-sections';
 
 type Props = {
   // null: talep yok ya da görme yetkisi yok. Asıl korumayı veritabanı (RLS, can_see_request) yapar;
@@ -42,6 +45,8 @@ type Props = {
   onClose?: () => void;
   // Kutudaki "Ne eksik kaldı?" alanından, geçerli gerekçeyle çağrılır.
   onReopen?: (reason: string) => void;
+  // "Bilgi ekle" gönderilirken sunucu talebin kapandığını söylerse çağrılır: ekran talebi yeniden okur.
+  onRequestChanged?: () => void;
 };
 
 type Action = 'edit' | 'cancel';
@@ -57,12 +62,16 @@ export default function RequestDetail({
   deciding = false,
   onClose,
   onReopen,
+  onRequestChanged,
 }: Props) {
   const insets = useSafeAreaInsets();
   const [cancelOpen, setCancelOpen] = useState(false);
   // Atama bir kez okunur: bilgi kutusundaki hücreler ve durum kutusundaki üstlenen adı aynı veriyi kullanır.
   // request her yeniden okumada yeni nesnedir; talep yenilenince atama da yeniden okunur.
   const assignment = useRequestAssignment(request?.id ?? null, request);
+  // Mesajlar bir kez okunur: "Eklenen bilgi" ve "Sorumlunun notu" aynı sonucu kullanır.
+  // Talep yoksa (null) sorgu atılmaz, kanal açılmaz.
+  const messages = useRequestMessageSections(request?.id ?? null);
 
   if (request === null) {
     return (
@@ -167,6 +176,16 @@ export default function RequestDetail({
               {request.title}
             </Text>
             <Text style={styles.description}>{request.description}</Text>
+            {/* Talep sahibinin sonradan eklediği bilgiler; yoksa çizilmez. */}
+            <RequestAdditions state={messages.state} />
+            {/* Yalnız talep sahibine ve talep Üstlenildi iken; liste boşken de görünür. */}
+            <AddInfoForm
+              requestId={request.id}
+              status={request.status}
+              isOwner={request.isOwner}
+              onAdded={messages.reload}
+              onRequestChanged={onRequestChanged}
+            />
           </View>
 
           {/* 2. bölüm: talep sahibi, açılma ve atama/üstlenen bilgisi aynı kartta. */}
@@ -186,7 +205,7 @@ export default function RequestDetail({
           <ProjectProposalDetails requestTypeCode={request.typeCode} proposal={request.projectProposal} />
 
           {/* 4. bölüm: "Sorumlunun notu" (CU-z8r3fee5bw); kendi verisini okur, ekran açıkken güncellenir. */}
-          <RequestNote requestId={request.id} />
+          <RequestNote state={messages.state} onRetry={messages.retry} />
 
           {/* 5. bölüm: kesik çizgili durum kutusu (35 · GNL-2.R3); çözüm (27 · GNL-2.8-T1), kapat ve yeniden aç burada. */}
           <RequestStatusBox
