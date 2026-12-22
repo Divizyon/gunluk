@@ -1,8 +1,10 @@
 // 05 · GNL-7.3-T2: Bildirime dokununca ilgili ekrana gider (uygulama kapalı, arka planda ya da açıkken).
 // Hedef ayrıca saklanmaz: expo-notifications son dokunuşu temizlenene kadar tutar. Oturum kapalıyken dokunulduysa
 // yanıt girişe kadar bekler ve girişten sonra aynı ekrana gidilir.
+// Hedef bildirimin data alanındadır: href varsa o rota (revizyon 26, ör. /live-share), yoksa requestId ile talep detayı.
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
+import type { Href } from 'expo-router';
 import { useEffect } from 'react';
 
 import { parseRequestTarget, requestTargetHref } from '../requests/request-target';
@@ -11,6 +13,21 @@ import { PUSH_SUPPORTED } from './push-registration';
 // Web'de bu API yoktur ve çağrılırsa hata fırlatır. PUSH_SUPPORTED çalışma boyunca değişmez; hook sırası sabittir.
 const useLastResponse = PUSH_SUPPORTED ? Notifications.useLastNotificationResponse : () => null;
 
+/** Bildirimin açacağı rota. Yalnız uygulama içi adres kabul edilir: "/" ile başlar, "//" ile başlamaz. */
+function hrefOf(data: unknown): Href | null {
+  if (typeof data !== 'object' || data === null) return null;
+  const { href } = data as { href?: unknown };
+  return typeof href === 'string' && href.startsWith('/') && !href.startsWith('//') ? (href as Href) : null;
+}
+
+/** Dokunuşun hedefi: önce href, yoksa requestId. İkisi de yoksa null (ör. 18:00 hatırlatması). */
+function targetHrefOf(data: unknown): Href | null {
+  const href = hrefOf(data);
+  if (href !== null) return href;
+  const target = parseRequestTarget(data);
+  return target === null ? null : requestTargetHref(target);
+}
+
 /** ready: oturum açık ve uygulama ekranları bağlı mı? Kök düzende bir kez kullanılır. */
 export function useNotificationNavigation(ready: boolean): void {
   const response = useLastResponse();
@@ -18,12 +35,12 @@ export function useNotificationNavigation(ready: boolean): void {
   useEffect(() => {
     if (!response) return;
     const { content } = response.notification.request;
-    const target =
-      response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER ? parseRequestTarget(content.data) : null;
-    if (target !== null) {
+    const href =
+      response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER ? targetHrefOf(content.data) : null;
+    if (href !== null) {
       if (!ready) return;
-      // navigate: aynı talep zaten üstteyse ikinci kez açılmaz.
-      router.navigate(requestTargetHref(target));
+      // navigate: aynı ekran zaten üstteyse ikinci kez açılmaz.
+      router.navigate(href);
     }
     // Aynı dokunuş bir daha işlenmesin. Hedefi olmayan bildirimde (ör. hatırlatma) uygulama normal açılır.
     Notifications.clearLastNotificationResponse();
