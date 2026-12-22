@@ -15,13 +15,13 @@ import { FONT } from '../theme/fonts';
 import GlassButton from '../ui/glass/GlassButton';
 import Text from '../ui/AppText';
 import RecordImageViewer from './RecordImageViewer';
-import { fromStoredBlocks } from './block-editor/blocks-json';
-import RecordBlocks from './block-editor/RecordBlocks';
 import CommentComposer from '../comments/CommentComposer';
 import CommentList from '../comments/CommentList';
 import type { EntryComment } from '../comments/comment-rules';
 import { useEntryComments } from '../comments/use-entry-comments';
 import { useMembership } from '../oturum/membership';
+import { fromStoredBlocks } from './block-editor/blocks-json';
+import RecordBlocks from './block-editor/RecordBlocks';
 
 type Props = {
   recordId: string;
