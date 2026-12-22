@@ -2,7 +2,6 @@ import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import LiveFeedPage from '../feed/LiveFeedPage';
-import HeaderActions from '../ui/HeaderActions';
 import ScreenHeader from '../ui/ScreenHeader';
 import TabScene from '../ui/TabScene';
 
@@ -13,7 +12,7 @@ export default function LiveTabScreen() {
     <TabScene>
       <SafeAreaView style={styles.screen} edges={['top']}>
         <View style={styles.header}>
-          <ScreenHeader title="Akış" right={<HeaderActions />} />
+          <ScreenHeader title="Akış" />
         </View>
         <LiveFeedPage />
       </SafeAreaView>
