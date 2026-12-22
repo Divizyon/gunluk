@@ -12,7 +12,6 @@ import { MONTHS, todayInIstanbul } from '../records/record-date';
 import { FONT } from '../theme/fonts';
 import Text from '../ui/AppText';
 import { BOTTOM_BAR_SPACE } from '../ui/glass/layout';
-import HeaderActions from '../ui/HeaderActions';
 import Icon, { type IconName } from '../ui/Icon';
 import ScreenHeader from '../ui/ScreenHeader';
 import StatusMessage from '../ui/StatusMessage';
@@ -159,7 +158,7 @@ export default function StudioScreen() {
           contentContainerStyle={styles.content}
           refreshControl={<RefreshControl refreshing={plan.refreshing} onRefresh={plan.refresh} tintColor={RENK.metin} colors={[RENK.metin]} />}
         >
-          <ScreenHeader title="Stüdyo" subtitle={room?.name} right={<HeaderActions />} />
+          <ScreenHeader title="Stüdyo" subtitle={room?.name} />
 
           <ScrollView
             horizontal
