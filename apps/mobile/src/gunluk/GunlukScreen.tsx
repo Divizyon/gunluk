@@ -38,7 +38,9 @@ import {
 import { fetchEvents, type CalendarEvent } from '../calendar/events-query';
 import { RENK } from '../giris/tema';
 import { MONTHS } from '../records/record-date';
+import DraftSection from '../today/DraftSection';
 import GreetingSection from '../today/GreetingSection';
+import RecordTodaySection from '../today/RecordTodaySection';
 import StatusSection from '../today/StatusSection';
 import { TodayRefreshProvider } from '../today/today-refresh';
 import { pageTurnHaptic } from '../lib/haptics';
@@ -53,7 +55,7 @@ import type { RecordSummary } from '../records/record-types';
 import { useToday } from '../records/use-today';
 import { FONT } from '../theme/fonts';
 import { useBlurTarget } from '../ui/glass/GlassTarget';
-import { BOTTOM_BAR_SPACE } from '../ui/glass/layout';
+import { useBottomBarSpace } from '../ui/glass/layout';
 import Icon from '../ui/Icon';
 import StatusMessage from '../ui/StatusMessage';
 import TabScene from '../ui/TabScene';
@@ -95,6 +97,7 @@ const LAYER_SPRING = { duration: 450, update: { type: LayoutAnimation.Types.spri
  */
 export default function GunlukScreen() {
   const today = useToday();
+  const bottomSpace = useBottomBarSpace();
   const { kullanici } = useOturum();
   // 04 · GNL-4.2-T1: pasif katılımcı eski kayıtlarını görür, "Kayıt ekle" yoktur (AC2); ilk açılışta bir kez bilgi çıkar (AC4).
   // Durum okunurken düğme çizilmez, sonradan kaybolmasın.
@@ -354,7 +357,7 @@ export default function GunlukScreen() {
           onLayout={(event: LayoutChangeEvent) => {
             viewport.current = event.nativeEvent.layout.height;
           }}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={RENK.metin} colors={[RENK.metin]} />
           }
@@ -533,7 +536,13 @@ export default function GunlukScreen() {
           <Legend />
 
           {/* Sıra revizyondaki gibi (task 04): son kaldığın nokta (R · T-06), bugünü kaydet (R · T-07), durum, günün
-              kazanımları (R · T-09). T-06, T-07 ve T-09 kendi PR'larında bu yere eklenir. */}
+              kazanımları (R · T-09). T-09 kendi PR'ında bu yere eklenir. */}
+
+          {/* 07 · Son kaldığın nokta (R · T-06): taslak yoksa yer kaplamaz. */}
+          <DraftSection userId={membership === 'active' ? (kullanici?.id ?? null) : null} />
+
+          {/* 08 · Bugünün sayfası (R · T-07): bugün kayıt varsa yer kaplamaz; program dışı günde yalnız metin değişir. */}
+          <RecordTodaySection today={today} canRecord={membership === 'active'} />
 
           {/* 09 · Durum: sprint kartı (R · T-04); görev kartı R · T-04b ile gelir. Seri kartı yok (seri Profil'de). */}
           <StatusSection />
@@ -1156,7 +1165,7 @@ function EventCard({ event, attendance }: { event: CalendarEvent; attendance: At
 // Ölçüler tasarımdan: yan boşluk 16, başlık 28/32, kart köşesi 18, hücre 46, gün dairesi 38, nokta 6.
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: BOTTOM_BAR_SPACE, gap: 14 },
+  content: { paddingHorizontal: 16, paddingTop: 16, gap: 14 },
   monthTrigger: { paddingLeft: 8, paddingRight: 4, minHeight: 44, justifyContent: 'center' },
   yearCaption: { fontFamily: FONT.semibold, fontSize: 12, lineHeight: 16, letterSpacing: 0.6, color: RENK.ikincil },
   monthLine: { alignSelf: 'flex-start' },
