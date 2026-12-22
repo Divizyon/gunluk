@@ -4,8 +4,8 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { RENK } from '../giris/tema';
 import { FONT } from '../theme/fonts';
 import Text from '../ui/AppText';
-import { CARD_SHADOW } from '../ui/card-shadow';
 import GlassSheet from '../ui/glass/GlassSheet';
+import GlassView from '../ui/glass/GlassView';
 import Icon from '../ui/Icon';
 import { showToast } from '../ui/toast';
 import {
@@ -25,6 +25,7 @@ type Loaded = { rows: FeaturedRow[] };
 
 /**
  * 05 · GNL-9.2-T2 (AC1, AC3) · Kayıt detayındaki "Öne çıkar" kartı (tasarım GNL-9/10-T0).
+ * Görünüş yeni temadan (#189): düz kart, köşe 18 (kazanım notuyla aynı).
  * Öne çıkarılmamışken: gri kutuda boş yıldız, "Öne çıkar", "Kazanım özetinde en üstte görünür · Bu sprintte 4 / 5",
  * sağda ok; karta dokununca öne çıkarılır. Öne çıkarılmışken: turuncu kutuda dolu yıldız, "Öne çıkarıldı",
  * "…görünüyor · Bu sprintte 5 / 5", sağda "Kaldır".
@@ -92,33 +93,37 @@ export default function FeatureCard({ entryId, sprintId }: Props) {
         testID="record-feature"
         onPress={featured ? undefined : () => void toggle()}
         disabled={featured || busy}
+        // Öne çıkarılmışken kart tek öğe sayılmaz: ekran okuyucu içindeki "Kaldır" düğmesine ulaşabilsin.
+        accessible={!featured}
         accessibilityRole={featured ? undefined : 'button'}
         accessibilityLabel={`${title}, ${subtitle}`}
-        style={({ pressed }) => [styles.card, pressed && !featured && styles.pressed]}
+        style={({ pressed }) => pressed && !featured && styles.pressed}
       >
-        <View style={[styles.iconBox, featured && styles.iconBoxOn]}>
-          <Icon name="star" color={featured ? RENK.gunlukVurgu : RENK.metin} size={20} filled={featured} />
-        </View>
-        <View style={styles.text}>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.subtitle}>{subtitle}</Text>
-        </View>
-        {busy ? (
-          <ActivityIndicator color={RENK.metin} />
-        ) : featured ? (
-          <Pressable
-            testID="record-feature-remove"
-            onPress={() => void toggle()}
-            accessibilityRole="button"
-            accessibilityLabel="Öne çıkarmayı kaldır"
-            hitSlop={6}
-            style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
-          >
-            <Text style={styles.removeText}>Kaldır</Text>
-          </Pressable>
-        ) : (
-          <Icon name="chevron-right" color={RENK.metin} size={20} />
-        )}
+        <GlassView variant="flat" radius={18} style={styles.card}>
+          <View style={[styles.iconBox, featured && styles.iconBoxOn]}>
+            <Icon name="star" color={featured ? RENK.gunlukVurgu : RENK.metin} size={20} filled={featured} />
+          </View>
+          <View style={styles.text}>
+            <Text style={styles.title}>{title}</Text>
+            <Text style={styles.subtitle}>{subtitle}</Text>
+          </View>
+          {busy ? (
+            <ActivityIndicator color={RENK.metin} />
+          ) : featured ? (
+            <Pressable
+              testID="record-feature-remove"
+              onPress={() => void toggle()}
+              accessibilityRole="button"
+              accessibilityLabel="Öne çıkarmayı kaldır"
+              hitSlop={6}
+              style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
+            >
+              <Text style={styles.removeText}>Kaldır</Text>
+            </Pressable>
+          ) : (
+            <Icon name="chevron-right" color={RENK.ikincil} size={20} />
+          )}
+        </GlassView>
       </Pressable>
 
       <GlassSheet
@@ -143,9 +148,6 @@ const styles = StyleSheet.create({
     gap: 14,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    borderRadius: 18,
-    backgroundColor: '#FFF8EC',
-    ...CARD_SHADOW,
   },
   pressed: { opacity: 0.7 },
   iconBox: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: RENK.bgMuted },
@@ -160,7 +162,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: RENK.yuzey,
-    ...CARD_SHADOW,
+    borderWidth: 1,
+    borderColor: RENK.kenar,
   },
   removeText: { fontFamily: FONT.bold, fontSize: 15, color: RENK.metin },
 });

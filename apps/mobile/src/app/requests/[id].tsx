@@ -196,17 +196,20 @@ export default function RequestDetailScreen() {
         }
         onCancel={request?.canEdit ? () => void cancel() : undefined}
         cancelling={cancelling}
-        // Mesaj gönderirken talep kapanmış çıktıysa sessizce yeniden okunur; mesaj alanı pasifleşir.
+        // "Bilgi ekle" gönderilirken talep kapanmış çıktıysa sessizce yeniden okunur; düğme kalkar.
         onRequestChanged={() => setAttempt((n) => n + 1)}
         canClose={outcome.canClose}
         canReopen={outcome.canReopen}
         deciding={deciding}
         onClose={() => void decide(() => closeRequest(id), 'Talebin kapandı.', 'Talep kapatılamadı')}
-        // hasClaimer: talepte üstlenen var mı (RequestDetail'in okuduğu atama verisinden; yüklenmediyse false).
-        onReopen={(reason, hasClaimer) =>
+        // Bildirim metni basılan akışa göre, talebin durumundan seçilir: yanıtlanmış talepte "Hayır"
+        // (sorumluya iletilir); aksi halde kapalı talepte "Yeniden aç".
+        onReopen={(reason) =>
           void decide(
             () => reopenRequest(id, reason),
-            hasClaimer ? 'Talebin yeniden açıldı, sorumluya iletildi.' : 'Talebin yeniden açıldı.',
+            request?.status === 'answered'
+              ? 'Talebin yeniden açıldı, sorumluya iletildi.'
+              : 'Talebin yeniden açıldı.',
             'Talep yeniden açılamadı',
           )
         }
