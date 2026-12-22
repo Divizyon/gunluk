@@ -4,6 +4,8 @@ Görev: [CU-z8r3feekmk · yeni web paneli arayüzü tasarımı](https://app.clic
 
 Bu not, yeni arayüzün `dev`'deki panelden farkını anlatır. PR yalnız referans içindir, **merge edilmeyecek**. Revize görevlerini alan herkes kodu bu PR'dan alır, ayrıntıyı bu nottan okur.
 
+**Ekran görüntüleri:** `docs/screenshots/` klasöründe (22 Aralık, kişisel alanlar bulanıklaştırıldı).
+
 **Okurken:** "Eklendi" yeni gelen şeydir. "Değişti" aynı işin yeni görünümüdür. "Çıktı" `dev`'de olup yeni arayüzde artık olmayan şeydir. "Çıktı" başlıklı maddelerin bir kısmı başkalarının bitmiş görevlerinden gelir. Bunlar tasarım kararıyla bilerek kaldırıldı. Görev açarken ürün kararı gerekip gerekmediğine PO ile birlikte bakın.
 
 ## Değişmeyenler
