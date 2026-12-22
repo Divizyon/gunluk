@@ -3,7 +3,6 @@ import type { CSSProperties } from "react";
 import type { EntryDetail } from "@/lib/entry-detail-query";
 import { formatRecordDate, kindLabel } from "@/lib/record-format";
 import { squadColor, squadTint } from "@/lib/squad-color";
-import DemoPhoto from "./DemoPhoto";
 import EntryImageGallery from "./EntryImageGallery";
 import EntryModeration from "./EntryModeration";
 import styles from "./EntryDetailPanel.module.css";
@@ -59,7 +58,6 @@ export default function EntryDetailPanel({ entry, closeHref, canModerate = false
               aria-hidden="true"
             >
               {initials(name)}
-              <DemoPhoto name={name} />
             </span>
           )}
           <div className={styles.who}>

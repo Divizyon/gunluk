@@ -4,7 +4,6 @@ import type { PanelEntryRow } from "@/lib/records-query";
 import { bodyPreview, kindShortLabel, participantName } from "@/lib/record-format";
 import { KIND_GROUPS, type KindGroup, kindGroupOf } from "@/lib/records-filters";
 import { squadColor, squadTint } from "@/lib/squad-color";
-import DemoPhoto from "./DemoPhoto";
 import Highlight from "./Highlight";
 import EntryQuickRemove from "./EntryQuickRemove";
 import RowImages from "./RowImages";
@@ -175,7 +174,6 @@ export default function RecordsTable({
                     >
                       <span className={styles.face}>
                         {initials(name)}
-                        <DemoPhoto name={name} />
                       </span>
                       <span className={styles.mark}>
                         <svg width="10" height="10" viewBox="0 0 12 12">

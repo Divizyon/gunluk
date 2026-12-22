@@ -8,7 +8,7 @@ import {
   renameGroup,
   setGroupActive,
 } from "@/app/(panel)/request-settings/actions";
-import type { SettingsGroup, SettingsPerson, SettingsTopic } from "@/lib/request-settings-query";
+import type { SettingsGroup, SettingsPerson } from "@/lib/request-settings-query";
 import AddItemForm from "./AddItemForm";
 import Avatar from "./Avatar";
 import GlassSelect from "./GlassSelect";
@@ -18,12 +18,15 @@ import { useSettingsAction } from "./use-settings-action";
 
 // GNL-8.1-T2 · "Gruplar" paneli: ekle, adlandır, kapat/aç; üye ekle ve çıkar.
 // 21 Aralık: her grup ayrı kart; üyeler avatarlı etiket (× ile çıkar), altta kişi seçip ekleme. Kartta grubun
-// sorumlu olduğu konular da yazar (yönlendirme tek bakışta görünsün).
+// varsayılan grubu olduğu talep türleri de yazar (yönlendirme tek bakışta görünsün).
 // Üye ekleme listesi tüm aktif kullanıcıları içerir; pasif kullanıcı üyeler "pasif" etiketiyle görünür ve çıkarılabilir.
 
-type Props = { groups: SettingsGroup[]; people: SettingsPerson[]; topics: Pick<SettingsTopic, "id" | "name" | "groupId">[] };
+/** Varsayılan grubu bu gruplardan biri olan talep türleri (yalnız tanımlı türler). */
+type RoutedType = { id: string; name: string; groupId: string | null };
 
-export default function GroupSettings({ groups, people, topics }: Props) {
+type Props = { groups: SettingsGroup[]; people: SettingsPerson[]; routedTypes: RoutedType[] };
+
+export default function GroupSettings({ groups, people, routedTypes }: Props) {
   return (
     <section className={styles.panel} aria-labelledby="groups-heading">
       <header className={styles.head}>
@@ -39,7 +42,7 @@ export default function GroupSettings({ groups, people, topics }: Props) {
       ) : (
         <ul className={styles.list}>
           {groups.map((group) => {
-            const owned = topics.filter((t) => t.groupId === group.id);
+            const owned = routedTypes.filter((t) => t.groupId === group.id);
             return (
               <li key={group.id} className={styles.group}>
                 <SettingsItemRow
@@ -52,7 +55,7 @@ export default function GroupSettings({ groups, people, topics }: Props) {
                 >
                   <p className={styles.owns}>
                     {owned.length === 0 ? (
-                      <span className={styles.none}>Sorumlu olduğu konu yok</span>
+                      <span className={styles.none}>Varsayılan grubu olduğu tür yok</span>
                     ) : (
                       owned.map((t) => (
                         <span key={t.id} className={styles.topicTag}>

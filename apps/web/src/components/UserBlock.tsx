@@ -1,5 +1,4 @@
 import { getPanelRole } from "@/lib/panel-role";
-import DemoPhoto from "./DemoPhoto";
 import SignOutButton from "./SignOutButton";
 import styles from "./UserBlock.module.css";
 
@@ -18,7 +17,6 @@ export default async function UserBlock() {
     <div className={styles.user}>
       <span className={styles.avatar} aria-hidden="true">
         {initials(shown)}
-        <DemoPhoto name={name} seed={email} />
       </span>
       <span className={styles.who}>
         <span className={styles.name} title={email}>

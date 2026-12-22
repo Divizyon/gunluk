@@ -1,5 +1,4 @@
 import type { CSSProperties } from "react";
-import DemoPhoto from "./DemoPhoto";
 import styles from "./Avatar.module.css";
 
 function initials(name: string): string {
@@ -7,7 +6,7 @@ function initials(name: string): string {
   return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "")).toLocaleUpperCase("tr-TR");
 }
 
-// Küçük kişi avatarı: baş harfler + (demo açıksa) üstünde portre.
+// Küçük kişi avatarı: baş harfler (profil fotoğrafı alanı gelince fotoğraf eklenecek).
 export default function Avatar({ name, size = 28, className }: { name: string; size?: number; className?: string }) {
   return (
     <span
@@ -16,7 +15,6 @@ export default function Avatar({ name, size = 28, className }: { name: string; s
       aria-hidden="true"
     >
       {initials(name)}
-      <DemoPhoto name={name} />
     </span>
   );
 }
