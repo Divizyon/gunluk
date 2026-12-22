@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createdAtBounds, type RequestFilters } from "@/lib/request-filters";
+import { activeFilterOptions, createdAtBounds, type RequestFilters } from "@/lib/request-filters";
 import { createClient } from "@/lib/supabase/server";
 
 // 03 · GNL-3.6-T1 · Talep görme kuralını bağla ve "panelde ilk açılma" alanını doldur.
@@ -99,7 +99,7 @@ export type InboxTab = (typeof INBOX_TABS)[number];
 export const INBOX_LIMIT = 100;
 
 /** Durum kodları iş kuralıdır (geçiş tablosu da bu kodlara bağlı); ekranda görünen ad tablodan gelir. */
-const AWAITING_REPLY_STATUSES = ["open", "claimed"];
+export const AWAITING_REPLY_STATUSES = ["open", "claimed"];
 
 /** ?tab= değerini okur; tanınmayan ya da boş değer ilk sekmeyi verir. */
 export function parseInboxTab(value: string | string[] | undefined): InboxTab {
@@ -117,6 +117,8 @@ export type InboxRow = {
   /** Atanan grubun adı; talep bir gruba atanmadıysa null ("Atama bekliyor", AC4). */
   groupName: string | null;
   statusName: string;
+  /** Durum kodu (open, claimed, answered, closed, cancelled); etiket rengi için. */
+  statusCode: string;
   createdAt: string;
   /** Panelde hiç açılmadıysa true; satır kalın yazılır (AC5). */
   unopened: boolean;
@@ -170,6 +172,8 @@ export async function fetchInbox(tab: InboxTab, userId: string, filters: Request
   if (filters.typeId) query = query.eq("type_id", filters.typeId);
   if (filters.status) query = query.eq("status", filters.status);
   if (filters.groupId) query = query.eq("assigned_group_id", filters.groupId);
+  // 27 · GNL-3.6-T4 · İterasyon: program_id boş olan (11 Aralık öncesi) talepler seçilince dışarıda kalır (PO kararı).
+  if (filters.iterationId) query = query.eq("program_id", filters.iterationId);
   const createdAt = createdAtBounds(filters);
   if (createdAt.gte) query = query.gte("created_at", createdAt.gte);
   if (createdAt.lt) query = query.lt("created_at", createdAt.lt);
@@ -204,6 +208,7 @@ export async function fetchInbox(tab: InboxTab, userId: string, filters: Request
     ownerName: ownerNames.get(row.user_id) ?? "—",
     groupName: row.assigned_group_id === null ? null : (row.groups?.name ?? "—"),
     statusName: statusNames.get(row.status) ?? row.status,
+    statusCode: row.status,
     createdAt: row.created_at,
     unopened: isUnopened(row),
     overdue: row.is_overdue,
@@ -273,10 +278,12 @@ async function fetchUserNames(userIds: string[]): Promise<Map<string, string>> {
 // ---------------------------------------------------------------------------------------------
 // 10 · GNL-3.6-T3 · Filtre seçenekleri
 //
-// Tür, durum ve grup seçenekleri tablolardan okunur, koda yazılmaz (kabul kriteri 2). Pasif türler listelenir:
-// eski talepler onlara bağlı kalabilir. Kapalı (is_active = false) gruplar filtreden gizlenir (GNL-8.1-T2); yalnız
-// adresteki filtre kapalı bir grubu gösteriyorsa o grup "(kapalı)" etiketiyle kalır, seçim "Tüm gruplar"a düşmesin.
+// Tür, durum ve grup seçenekleri tablolardan okunur, koda yazılmaz (kabul kriteri 2). Pasif türler ve kapalı
+// (is_active = false) gruplar filtreden gizlenir (revize 20 Aralık: tür filtresi Destek ve Geri bildirim; GNL-8.1-T2);
+// yalnız adresteki filtre pasif bir türü ya da kapalı bir grubu gösteriyorsa o satır etiketle kalır
+// (activeFilterOptions, request-filters.ts).
 // Üç tablo da oturum açan herkese okunur (RLS "okur" politikaları).
+// 27 · GNL-3.6-T4 · İterasyon seçenekleri ortak.iterations adlarından, en yeni önce (RLS: oturum açan okur).
 // ---------------------------------------------------------------------------------------------
 
 export type FilterOption = { value: string; label: string };
@@ -285,12 +292,16 @@ export type RequestFilterOptions = {
   types: FilterOption[];
   statuses: FilterOption[];
   groups: FilterOption[];
+  iterations: FilterOption[];
 };
 
-export async function fetchRequestFilterOptions(selectedGroupId: string | null = null): Promise<RequestFilterOptions> {
+export async function fetchRequestFilterOptions(
+  selectedGroupId: string | null = null,
+  selectedTypeId: string | null = null,
+): Promise<RequestFilterOptions> {
   const supabase = await createClient();
 
-  const [typesResult, statusesResult, groupsResult] = await Promise.all([
+  const [typesResult, statusesResult, groupsResult, iterationsResult] = await Promise.all([
     supabase
       .schema("gunluk")
       .from("request_types")
@@ -310,22 +321,24 @@ export async function fetchRequestFilterOptions(selectedGroupId: string | null =
       .select("id, name, is_active")
       .order("name")
       .overrideTypes<{ id: string; name: string; is_active: boolean }[], { merge: false }>(),
+    supabase
+      .schema("ortak")
+      .from("iterations")
+      .select("id, name")
+      .order("starts_on", { ascending: false })
+      .overrideTypes<{ id: number; name: string }[], { merge: false }>(),
   ]);
 
-  const failed = [typesResult, statusesResult, groupsResult].find((result) => result.error);
+  const failed = [typesResult, statusesResult, groupsResult, iterationsResult].find((result) => result.error);
   if (failed?.error) {
     console.error("Panel: filtre seçenekleri okunamadı", failed.error);
     throw new Error("Talepler yüklenemedi.");
   }
 
   return {
-    types: (typesResult.data ?? []).map((t) => ({
-      value: t.id,
-      label: t.is_active ? t.name : `${t.name} (pasif)`,
-    })),
+    types: activeFilterOptions(typesResult.data ?? [], selectedTypeId, "(pasif)"),
     statuses: (statusesResult.data ?? []).map((s) => ({ value: s.code, label: s.name })),
-    groups: (groupsResult.data ?? [])
-      .filter((g) => g.is_active || g.id === selectedGroupId)
-      .map((g) => ({ value: g.id, label: g.is_active ? g.name : `${g.name} (kapalı)` })),
+    groups: activeFilterOptions(groupsResult.data ?? [], selectedGroupId, "(kapalı)"),
+    iterations: (iterationsResult.data ?? []).map((i) => ({ value: String(i.id), label: i.name })),
   };
 }

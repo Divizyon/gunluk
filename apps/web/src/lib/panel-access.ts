@@ -20,15 +20,11 @@ export type RecordsAccess =
   | { status: "allowed"; userId: string; scope: RecordsScope }
   | { status: "denied" };
 
-// Kayıtlar ekranına kim girebilir? PO kararı (7 Aralık): ekran Program ekibine ve mentora açık;
+// Kayıtlar ekranına kim girebilir? Yalnız Program ekibi (mentor 17 Aralık kararıyla çıkarıldı);
 // Direktörlük kişi bazlı veri görmez, yalnızca toplu ekranları (GNL-3.5) görür.
 // 1. gunluk / panel_records / read izni olan (Program ekibi): tüm kayıtlar (GNL-3.1-T1, AC1).
 //    İzin divizyon-veri, 20261211017000_gunluk_panel_records_katalog_verisi.sql'de.
-// 2. İzni yoksa, ortak.squad_members'ta aktif mentor satırı olan: yalnız o squad'ların kayıtları
-//    (GNL-3.3-T1, AC2). Mentor izinle değil ekip üyeliğiyle tanınır: panel_records "tüm kayıtlar"
-//    demektir, mentora verilmez. Mentor-ekip eşleşmesi task gereği ortak veriden okunur;
-//    ortak.is_mentor_of ile aynı tanım (member_role = 'mentor', left_on null).
-// Hem izni olan hem mentor olan tüm kayıtları görür.
+// 2. İzni yoksa erişim yok. Mentor kapsamı (GNL-3.3) kaldırıldı: mentor panele giremez (karar, 17 Aralık).
 // entries_all_read kullanılmaz: o izin kaydı okuma izni ve programdaki her role verildi
 // (divizyon-veri, 20261209281410_gunluk_entry_read_permissions.sql).
 // Asıl koruma RLS'tedir; bu kontrol yalnızca doğru ekranı ve listeyi göstermek içindir.
@@ -61,32 +57,9 @@ export const checkRecordsAccess = cache(async (): Promise<RecordsAccess> => {
     throw new Error("Yetki kontrolü yapılamadı.");
   }
 
-  if (hasPermission === true) {
-    return { status: "allowed", userId: user.id, scope: { kind: "all" } };
-  }
-
-  const { data: memberships, error: mentorError } = await supabase
-    .schema("ortak")
-    .from("squad_members")
-    .select("squad_id, squads(name)")
-    .eq("user_id", user.id)
-    .eq("member_role", "mentor")
-    .is("left_on", null)
-    .order("squad_id")
-    .overrideTypes<{ squad_id: number; squads: { name: string } | null }[], { merge: false }>();
-
-  if (mentorError) {
-    console.error("Panel: mentor ekibi okunamadı", mentorError);
-    throw new Error("Yetki kontrolü yapılamadı.");
-  }
-
-  const squads: MentorSquad[] = (memberships ?? []).map((m) => ({
-    id: m.squad_id,
-    name: m.squads?.name ?? "—",
-  }));
-
-  return squads.length > 0
-    ? { status: "allowed", userId: user.id, scope: { kind: "squads", squads } }
+  // Mentor panele giremez (karar, 17 Aralık): ekip üyeliğine bakılmaz, izni olmayan erişim yok ekranı görür.
+  return hasPermission === true
+    ? { status: "allowed", userId: user.id, scope: { kind: "all" } }
     : { status: "denied" };
 });
 
@@ -197,6 +170,75 @@ export const checkRequestSettingsAccess = cache(async (): Promise<RequestSetting
   const { data, error } = await supabase.schema("ortak").rpc("has_permission", {
     p_app: "gunluk",
     p_resource: "request_settings",
+    p_action: "update",
+  });
+
+  if (error) {
+    console.error("Panel: yetki kontrolü başarısız", error);
+    throw new Error("Yetki kontrolü yapılamadı.");
+  }
+
+  return data === true ? { status: "allowed" } : { status: "denied" };
+});
+
+export type StudioReviewAccess = { status: "allowed" } | { status: "denied" };
+
+// Stüdyo rezervasyon onayı ekranına (R · R-25) kim girebilir? gunluk / studio_bookings / update izni olan: yalnız
+// Program ekibi (divizyon-veri, 20261221200100_gunluk_studyo_onay_izni.sql). Asıl koruma veritabanındadır:
+// panel_pending_studio_bookings ve review_studio_booking izni olmayanı 42501 ile reddeder.
+export const checkStudioReviewAccess = cache(async (): Promise<StudioReviewAccess> => {
+  const supabase = await createClient();
+
+  // Kimlik Supabase Auth'a doğrulatılır (getUser); çerezdeki oturuma güvenilmez.
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    if (userError && !isAuthSessionMissingError(userError)) {
+      console.error("Panel: kullanıcı doğrulanamadı", userError);
+    }
+    redirect(LOGIN_PATH);
+  }
+
+  const { data, error } = await supabase.schema("ortak").rpc("has_permission", {
+    p_app: "gunluk",
+    p_resource: "studio_bookings",
+    p_action: "update",
+  });
+
+  if (error) {
+    console.error("Panel: yetki kontrolü başarısız", error);
+    throw new Error("Yetki kontrolü yapılamadı.");
+  }
+
+  return data === true ? { status: "allowed" } : { status: "denied" };
+});
+
+export type ProgramCalendarAccess = { status: "allowed" } | { status: "denied" };
+
+// Program takvimi ekranına (GNL-8.5-T1) kim girebilir? program / events / update izni olan: Program ekibi.
+// Asıl koruma RLS'tedir (program / iterations | sprints | events); bu kontrol yalnızca doğru ekranı göstermek içindir.
+export const checkProgramCalendarAccess = cache(async (): Promise<ProgramCalendarAccess> => {
+  const supabase = await createClient();
+
+  // Kimlik Supabase Auth'a doğrulatılır (getUser); çerezdeki oturuma güvenilmez.
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    if (userError && !isAuthSessionMissingError(userError)) {
+      console.error("Panel: kullanıcı doğrulanamadı", userError);
+    }
+    redirect(LOGIN_PATH);
+  }
+
+  const { data, error } = await supabase.schema("ortak").rpc("has_permission", {
+    p_app: "program",
+    p_resource: "events",
     p_action: "update",
   });
 

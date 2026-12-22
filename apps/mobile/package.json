@@ -9,10 +9,10 @@
     "ios": "expo start --ios",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --test src/avatar/avatar-crop.test.ts src/featured/featured.test.ts src/gunluk/event-attendance-parse.test.ts src/notifications/reminder-plan.test.ts src/profile/day-counter-parse.test.ts src/share/share-card.test.ts src/summary/period-options.test.ts"
+    "test:unit": "node --test src/avatar/avatar-crop.test.ts src/comments/comment-rules.test.ts src/featured/featured.test.ts src/gunluk/event-attendance-parse.test.ts src/notifications/reminder-plan.test.ts src/profile/day-counter-parse.test.ts src/summary/period-options.test.ts src/records/known-images.test.ts src/records/record-author.test.ts src/records/record-rules.test.ts src/studio/studio-slots.test.ts src/lib/istanbul-time.test.ts src/records/block-editor/blocks-json.test.ts src/records/block-editor/draft-data.test.ts src/requests/own-requests-model.test.ts src/share/share-card.test.ts src/requests/messages/latest-note.test.ts src/requests/messages/owner-additions.test.ts src/records/record-kind-groups.test.ts src/notifications/preference-rules.test.ts src/requests/request-target.test.ts"
   },
   "dependencies": {
-    "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
+    "@expo-google-fonts/nunito": "^0.4.2",
     "@gunluk/shared": "*",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@supabase/supabase-js": "^2.120.0",
@@ -23,6 +23,7 @@
     "expo-document-picker": "~58.0.5",
     "expo-file-system": "~58.0.16",
     "expo-font": "~58.0.12",
+    "expo-haptics": "~58.0.8",
     "expo-image-manipulator": "~58.0.16",
     "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.17",

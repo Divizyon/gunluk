@@ -16,7 +16,7 @@ export const FEATURED_LIMIT_DETAIL = `${FEATURED_LIMIT_MESSAGE} Yenisini öne ç
 /**
  * Öne çıkan kayıt, Kazanım özetinde kendi türünün grubunda da gösterilsin mi?
  * Task metni: "öne çıkanlar en üstte ayrı bölümde, diğerleri altında"; tamamlanma koşulu: "kaldırınca normal gruba
- * dönüyor". Bu yüzden tekrar edilmez. PO'ya ayrıca soruldu (Sueda → Aziz, 17 Aralık); karar farklıysa yalnız bu değişir.
+ * dönüyor". PO kararı (Aziz, 17 Aralık): yalnız üstteki bölümde görünür, tür gruplarında tekrar edilmez.
  */
 export const FEATURED_ALSO_IN_GROUPS = false;
 

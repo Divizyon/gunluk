@@ -10,6 +10,7 @@ import Icon from '../ui/Icon';
 import ScreenTopBar from '../ui/ScreenTopBar';
 import StackScene from '../ui/StackScene';
 import { showToast } from '../ui/toast';
+import ToastHost from '../ui/ToastHost';
 import ShareCard from './ShareCard';
 import type { ShareCardData } from './share-card';
 import { captureShareImage, saveImageToGallery, shareImage } from './share-actions';
@@ -25,7 +26,8 @@ type Busy = 'share' | 'save' | null;
 /**
  * 06 · GNL-9.3-T1 (AC1, AC3) · Paylaşım önizlemesi (tasarım GNL-9/10-T0, 8. ekran).
  * Önce görsel gösterilir; "Paylaş" telefonun paylaş menüsünü açar, "Galeriye kaydet" görseli fotoğraflara kaydeder.
- * Galeri izni yalnız "Galeriye kaydet"e basınca istenir.
+ * Galeri izni yalnız "Galeriye kaydet"e basınca istenir. Tam ekran pencere kökteki ToastHost'un üstünü örttüğü için
+ * mesajlar burada ayrıca çizilir.
  */
 export default function SharePreview({ visible, data, onClose }: Props) {
   const cardRef = useRef<ComponentRef<typeof View>>(null);
@@ -69,7 +71,7 @@ export default function SharePreview({ visible, data, onClose }: Props) {
               height={56}
               busy={busy === 'share'}
               disabled={busy !== null}
-              icon={<Icon name="share" color={RENK.metin} size={20} />}
+              icon={<Icon name="share" color={RENK.turuncuUstu} size={20} />}
               onPress={() => void run('share')}
             />
             <GlassButton
@@ -83,10 +85,13 @@ export default function SharePreview({ visible, data, onClose }: Props) {
               onPress={() => void run('save')}
             />
             <Text style={styles.note}>
-              Fotoğraf ve başka kişilerin adları görsele girmez. Galeri izni yalnız kaydederken istenir.
+              {data.highlights.length > 0
+                ? 'Görselde fotoğraf yok. Öne çıkanların metni yazdığın gibi görünür; içinde birinin adı geçiyorsa paylaşmadan önce kontrol et.'
+                : 'Görselde yalnız sayılar var; fotoğraf ya da kayıt metni yok.'}
             </Text>
           </ScrollView>
         ) : null}
+        <ToastHost />
       </StackScene>
     </Modal>
   );

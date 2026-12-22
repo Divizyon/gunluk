@@ -5,6 +5,7 @@ import { RENK } from '../giris/tema';
 import EntryKindBadge from '../records/EntryKindBadge';
 import type { RecordKind } from '../records/record-types';
 import { FONT } from '../theme/fonts';
+import { TYPE } from '../theme/typography';
 import Text from '../ui/AppText';
 import Icon from '../ui/Icon';
 import type { ShareCardData } from './share-card';
@@ -18,6 +19,7 @@ export const SHARE_CARD_WIDTH = 340;
  * 06 · GNL-9.3-T1 · Paylaşılacak görselin şablonu (tasarım GNL-9/10-T0, 8–9. ekran).
  * Üstte "Divizyon Günlüğü" ve dönem; iki sayı kartı (kayıt, program günü); altta "Öne çıkanlar" (en çok 5 metin) ya da
  * öne çıkan yoksa "Türlere göre" dağılım. Fotoğraf ve kişi adı yoktur (AC2).
+ * Görünüş yeni temadan (#189, #192): kâğıt zemin, kart yüzeyleri, Nunito kademeleri, amber vurgu.
  * Bu görünüm ekranda önizleme olarak da gösterilir; görsel, aynı görünümün PNG'ye çevrilmesiyle oluşur.
  */
 const ShareCard = forwardRef<ComponentRef<typeof View>, Props>(function ShareCard({ data }, ref) {
@@ -78,17 +80,19 @@ const styles = StyleSheet.create({
     padding: 18,
     gap: 10,
     borderRadius: 24,
-    backgroundColor: '#FFF8EF',
+    borderWidth: 1,
+    borderColor: RENK.rule,
+    backgroundColor: RENK.paper,
   },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  brand: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, color: RENK.metin },
-  periodPill: { flexShrink: 1, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, backgroundColor: RENK.yuzey },
-  periodText: { fontFamily: FONT.semibold, fontSize: 12, lineHeight: 16, color: RENK.ikincil },
+  brand: { ...TYPE.bodyL, fontFamily: FONT.black, color: RENK.ink },
+  periodPill: { flexShrink: 1, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, backgroundColor: RENK.yumusak },
+  periodText: { ...TYPE.meta, color: RENK.aink },
   stats: { flexDirection: 'row', gap: 10 },
-  stat: { flex: 1, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 16, backgroundColor: RENK.yuzey },
-  statValue: { fontFamily: FONT.bold, fontSize: 30, lineHeight: 36, color: RENK.metin },
-  statLabel: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
-  sectionTitle: { marginTop: 4, fontFamily: FONT.semibold, fontSize: 14, lineHeight: 19, color: RENK.ikincil },
+  stat: { flex: 1, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 18, backgroundColor: RENK.card },
+  statValue: { ...TYPE.title, color: RENK.ink },
+  statLabel: { ...TYPE.meta, color: RENK.soft },
+  sectionTitle: { ...TYPE.meta, marginTop: 4, color: RENK.soft },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -96,9 +100,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 14,
-    backgroundColor: RENK.yuzey,
+    backgroundColor: RENK.card,
   },
-  rowText: { flex: 1, fontFamily: FONT.regular, fontSize: 13.5, lineHeight: 19, color: RENK.metin },
+  rowText: { ...TYPE.body, flex: 1, color: RENK.ink },
   kindRow: { justifyContent: 'space-between' },
-  kindCount: { fontFamily: FONT.bold, fontSize: 22, lineHeight: 28, color: RENK.metin },
+  kindCount: { ...TYPE.section, color: RENK.ink },
 });

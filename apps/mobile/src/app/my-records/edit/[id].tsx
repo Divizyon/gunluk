@@ -8,10 +8,10 @@ import { izinVarMi } from '../../../oturum/izin';
 import { fetchIsActive } from '../../../oturum/membership';
 import { useOturum } from '../../../oturum/OturumSaglayici';
 import { fetchRecord } from '../../../records/record-detail-query';
-import { formatLongDate } from '../../../records/record-date';
 import type { RecordDetail } from '../../../records/record-types';
-import RecordForm from '../../../records/RecordForm';
-import type { SaveResult } from '../../../records/record-rules';
+import BlockEditor, { type EditorEntry } from '../../../records/block-editor/BlockEditor';
+import { sameTags, type SaveResult } from '../../../records/record-rules';
+import { saveEntryTags } from '../../../records/save-entry-tags';
 import { updateEntry } from '../../../records/update-entry';
 import GlassButton from '../../../ui/glass/GlassButton';
 import GlassView from '../../../ui/glass/GlassView';
@@ -20,6 +20,8 @@ import StackScene from '../../../ui/StackScene';
 import { FONT } from '../../../theme/fonts';
 import { showToast } from '../../../ui/toast';
 import Text from '../../../ui/AppText';
+
+const TAGS_FAILED_MESSAGE = 'Kayıt kaydedildi, etiketler eklenemedi. Düzenleyerek yeniden deneyebilirsin.';
 
 type LoadState =
   | { status: 'loading' }
@@ -118,10 +120,12 @@ export default function EditRecordScreen() {
 
   const { record } = state;
 
-  async function save(entry: Parameters<typeof updateEntry>[0]): Promise<SaveResult> {
+  // 41 · GNL-1.14-T2: etiketler kayıttan sonra yazılır, değişmediyse dokunulmaz; yazılamazsa kayıt yine başarılıdır.
+  async function save(entry: EditorEntry, tags: string[] = record.tags): Promise<SaveResult> {
     const result = await updateEntry(entry);
     if (result.ok) {
-      showToast('Kaydedildi');
+      const tagsResult = sameTags(tags, record.tags) ? { ok: true } : await saveEntryTags(entry.id, tags);
+      showToast(tagsResult.ok ? 'Kaydedildi' : TAGS_FAILED_MESSAGE, tagsResult.ok ? undefined : 5000);
       router.back();
     }
     return result;
@@ -129,21 +133,24 @@ export default function EditRecordScreen() {
 
   return (
     <StackScene>
-      <RecordForm
-        title="Kaydı düzenle"
-        initial={{
+      {/* Yeni kayıt editörünün düzenleme modu: aynı üst çubuk, tür çipleri, başlık, yazı/görsel blokları ve biçim çubuğu. Etiketler düzenlenmez, olduğu gibi kalır. */}
+      <BlockEditor
+        edit={{
           id: record.id,
           kind: record.kind,
+          title: record.title,
+          gain: record.gain,
           body: record.body,
+          blocks: record.blocks,
           // Bütün görseller imzalı gelir (imagesComplete yukarıda denetlendi).
           images: record.images.flatMap((image) =>
             typeof image.source === 'object' && image.source !== null && 'uri' in image.source && image.source.uri
               ? [{ storagePath: image.storagePath, previewUri: image.source.uri }]
               : [],
           ),
-          dateLabel: formatLongDate(record.recordDate),
+          createdAt: record.createdAt,
+          onSave: save,
         }}
-        onSave={save}
       />
     </StackScene>
   );

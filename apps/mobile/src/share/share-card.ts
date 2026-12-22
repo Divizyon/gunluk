@@ -1,6 +1,7 @@
 // 06 · GNL-9.3-T1 · Paylaşılabilir özet görselinin içeriği (ekrandan bağımsız, birim testli).
-// Görsele yalnız dönem, sayılar ve kişinin kendi öne çıkan kayıtlarının metni girer (AC2): fotoğraf, ad, mentor ya da
-// başka katılımcı bilgisi bu yapıda hiç yoktur. Öne çıkan yoksa görsel sayılarla ve türlere göre dağılımla oluşur (AC4).
+// Görsele yalnız dönem, sayılar ve kişinin kendi öne çıkan kayıtlarının metni girer (AC2): fotoğraf, ad alanı, mentor ya da
+// başka katılımcı bilgisi bu yapıda yoktur. Kişi kendi metnine birinin adını yazdıysa o metin olduğu gibi görünür
+// (SharePreview bunu söyler). Öne çıkan yoksa görsel sayılarla ve türlere göre dağılımla oluşur (AC4).
 
 /** Görseldeki öne çıkan kayıt sayısı üst sınırı (task: "öne çıkan kayıtların metni (en çok 5)"). */
 export const SHARE_HIGHLIGHT_MAX = 5;
