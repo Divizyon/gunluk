@@ -140,6 +140,12 @@ kapsıyor. Veri sorguları, yetki kontrolleri ve kayıt işlemleri (`actions.ts`
 - **Değişti:** Ana eylem (Ekle / Kaydet) amber, ikincil eylemler (Düzenle / Vazgeç) çerçeveli. Form alanları ortak alan stilini kullanıyor.
 - **Çıktı:** `LensNav` bileşeni. Başka yerde kullanılmıyordu.
 
+### Üyelik onayı (`/signup-approvals`, #228)
+
+- **Vitrin sayfası:** arayüz çalışır ama veritabanına bağlı değildir. Kişiler kurgu (`lib/signup-sample.ts`), kararlar kaydedilmez; sayfada "Örnek" etiketi durur.
+- Durum menüsü (Bekleyen, Onaylanan, Reddedilen, Tümü), ad ve e-posta araması, onay ve ret pencereleri, "Geri al".
+- Yalnız Program ekibi açar. Gerçek veri GNL-8.4-T2 ile bağlanacak.
+
 ### Stüdyo onayı (`/studio`, #203)
 - **Değişti:** İstekler tek panelde, başlıkta bekleyen sayısı var.
 - **Değişti:** Her istek avatarlı bir satır: kişi, oda rozeti ve saat, amaç, istek zamanı.

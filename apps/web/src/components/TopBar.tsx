@@ -23,6 +23,7 @@ export default async function TopBar() {
     attendance: "Katılımcı × program günü · varsayılan: tüm ekipler, açık sprint",
     "team-comparison": "Kayıt bırakılan katılımcı-günü / toplam katılımcı-program günü.",
     "event-attendance": "QR ile yoklama · Online ve Mazeretli elle işaretlenir",
+    "signup-approvals": "Günlük mobil uygulamasına katılmak isteyenler. Onaylanan kişi uygulamaya giriş yapabilir.",
     studio: "Bekleyen rezervasyon istekleri, en eskisi üstte. Onaylanan saat Stüdyo planında dolu görünür.",
     "program-calendar": "İterasyon, sprint ve etkinlikleri ekleyin ve düzenleyin.",
     "request-settings": "Yeni talebin hangi gruba düşeceği, gruplar ve üyeleri.",
