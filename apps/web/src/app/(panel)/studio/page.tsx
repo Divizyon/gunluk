@@ -11,8 +11,8 @@ export const metadata: Metadata = {
   title: "Stüdyo onayı",
 };
 
-// R · R-25 · Program ekibinin Stüdyo (Sprint Odası) rezervasyon isteklerini onayladığı ya da reddettiği sayfa.
-// Yalnız Program ekibi (gunluk / studio_bookings / update); asıl koruma veritabanı işlevlerindedir.
+// R · R-25 · Direktörlük ve Program ekibinin (Program İzleme) Stüdyo (Sprint Odası) rezervasyon isteklerini onayladığı ya da
+// reddettiği sayfa. İki rolden birinin kararı yeterlidir (gunluk / studio_bookings / update); asıl koruma veritabanı işlevlerindedir.
 // Oturum isteğe bağlı okunduğu için Suspense içinde çalışır (cacheComponents).
 // Yeni arayüz: başlık ve açıklama üst çubukta; istekler tek panelde avatarlı satırlar, kararlar satırın sağında.
 export default function StudioPage() {

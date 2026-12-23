@@ -17,6 +17,8 @@ function sections(role: PanelRole, awaiting: number): NavSection[] {
           { href: "/team-comparison", label: "Katılım (toplu)", icon: "attendance" },
           // Direktörlük bu sayfada yalnız QR'ı görür; kişi bazlı katılımcı listesi gösterilmez.
           { href: "/event-attendance", label: "Etkinlik QR", icon: "calendar" },
+          // R · R-25 (revize, 23 Aralık): rezervasyon onayı Direktörlük'e de açıldı.
+          { href: "/studio", label: "Stüdyo onayı", icon: "studio" },
         ],
       },
     ];
