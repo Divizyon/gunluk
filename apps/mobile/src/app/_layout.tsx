@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { RENK } from '../giris/tema';
+import { useNotificationNavigation } from '../notifications/notification-response';
 import { NotificationPromptProvider } from '../notifications/NotificationPromptProvider';
 import { OturumSaglayici, useOturum } from '../oturum/OturumSaglayici';
 import { FONT_FILES } from '../theme/fonts';
@@ -41,6 +42,9 @@ function Gezinti() {
   }, [fontError]);
   const fontsPending = !fontsLoaded && !fontError;
 
+  // Bildirime dokunulduysa, uygulama ekranları açılınca ilgili ekrana gidilir (GNL-7.3-T2).
+  useNotificationNavigation(oturum !== null && !yukleniyor && !fontsPending);
+
   // Kayıtlı oturum telefondan okunurken ya da yazı tipi yüklenirken giriş ekranı bir an görünüp kaybolmasın.
   if (yukleniyor || fontsPending) {
     return (
@@ -60,10 +64,20 @@ function Gezinti() {
         <Stack.Screen name="my-records/[id]" />
         <Stack.Screen name="my-records/edit/[id]" />
         <Stack.Screen name="period-summary" />
+        <Stack.Screen name="gains" />
+        <Stack.Screen name="day-tasks" />
+        <Stack.Screen name="notifications" />
+        <Stack.Screen name="notification-settings" />
+        <Stack.Screen name="live-share" />
+        <Stack.Screen name="scan" />
+        {/* R · T-21: lider tablosu, Profil'deki seri rozetinden açılır. */}
+        <Stack.Screen name="leaderboard" />
         {/* Talep formu ve talep detayı, sekme çubuğunun üstünde açılır. */}
         <Stack.Screen name="requests/new" />
         <Stack.Screen name="requests/[id]" />
         <Stack.Screen name="requests/edit/[id]" />
+        {/* Stüdyo rezervasyon isteği (R · T-18): plandaki boş dilimden açılır. */}
+        <Stack.Screen name="studio-booking" />
       </Stack.Protected>
       <Stack.Protected guard={!girisVar}>
         <Stack.Screen name="giris/index" />

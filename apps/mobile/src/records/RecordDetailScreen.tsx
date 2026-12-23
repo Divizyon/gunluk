@@ -13,13 +13,21 @@ import ReactionBar from '../reactions/ReactionBar';
 import { RENK } from '../giris/tema';
 import { FONT } from '../theme/fonts';
 import GlassButton from '../ui/glass/GlassButton';
+import Avatar from '../ui/Avatar';
 import Text from '../ui/AppText';
+import { initialsOf } from '../lib/person-name';
+import GainNote from './GainNote';
 import RecordImageViewer from './RecordImageViewer';
+import FeatureCard from '../featured/FeatureCard';
+import { fromStoredBlocks } from './block-editor/blocks-json';
+import RecordBlocks from './block-editor/RecordBlocks';
 
 type Props = {
   recordId: string;
   /** Kayıt okununca çağrılır; route "Düzenle"yi sahibine göstermek için kullanır (31 · GNL-1.12-T2). */
   onLoaded?: (record: RecordDetail) => void;
+  /** Kendi, yayındaki kaydında etkin hesapla "Öne çıkar" gösterilir (05 · GNL-9.2-T2); route karar verir. */
+  canFeature?: boolean;
 };
 
 type State =
@@ -37,8 +45,11 @@ type State =
 // Düzenlemeden (31 · GNL-1.12-T2) dönünce kayıt sessizce yeniden okunur (yükleniyor göstergesi çıkmaz).
 // 07 · GNL-5.3-T2: metin ve görsellerin altında tepki çubuğu (akıştaki kartla aynı bileşen).
 // 10 · GNL-5.4-T1: detayda tepki sayısına dokununca tepki bırakanlar listesi açılır.
+// 05 · GNL-9.2-T2: kendi yayındaki kaydında metin ve görsellerin altında "Öne çıkar" kartı (tasarım GNL-9/10-T0).
+// R · T-13: tepkilerin altında kalıcı yorumlar (gunluk.entry_comments), altta sabit yazma alanı (Sueda'nın tasarımı).
+// Yayından kaldırılan kayıtta yorum bölümü yok (veritabanı da göstermez); pasif kişide yazma alanı yok.
 // Diğer story'ler bu ekrana ekleme yapar: sil.
-export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
+export default function RecordDetailScreen({ recordId, onLoaded, canFeature = false }: Props) {
   const [state, setState] = useState<State>({ status: 'loading' });
   // Tam ekran galeride açık görselin sırası (kapalıyken null); 26 · GNL-1.7-T3.
   const [openIndex, setOpenIndex] = useState<number | null>(null);
@@ -102,6 +113,9 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
   }
 
   const { record } = state;
+  // Bloklar okunup görsel sıraları kayıttaki görsellerle uyuşuyorsa blok görünümü; değilse null (düz metin).
+  const blocks = fromStoredBlocks(record.blocks, record.images.length);
+  const placed = new Set((blocks ?? []).flatMap((block) => (block.type === 'image' ? [block.position] : [])));
   const programDay = formatProgramDay(record.programDay);
   // Tasarımdaki tek bilgi satırı: "Perşembe, 3 Aralık 14:30 · 12. gün · Sprint 1". Boş olan parça atlanır.
   const metaParts = [formatCreatedAt(record.createdAt), programDay, record.sprintName];
@@ -116,6 +130,33 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
       {/* 04 · GNL-8.2-T2: yayından kaldırılan kayıtta sahibi bilgiyi ve gerekçeyi görür. */}
       {record.removalReason !== null ? <RemovedNotice reason={record.removalReason} /> : null}
 
+      {/* 21 · GNL-1.10-T3: yazar satırı (ad, resim, squad); ardından tür etiketi ve tek satır gri bilgi. */}
+      {record.author ? (
+        <View style={styles.author}>
+          <Avatar
+            initials={initialsOf(record.author.initials.name, record.author.initials.surname)}
+            size={40}
+            own={record.viewerId === record.ownerId}
+            uri={record.author.avatarUri}
+          />
+          <View style={styles.authorText}>
+            <Text style={styles.authorName} numberOfLines={1}>
+              {record.author.name ?? 'Katılımcı'}
+            </Text>
+            {record.author.squadName ? (
+              <Text style={styles.secondary} numberOfLines={1}>
+                {record.author.squadName}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+
+      <View style={styles.tags}>
+        <EntryKindBadge kind={record.kind} />
+        {record.isOffProgram ? <OffProgramTag /> : null}
+      </View>
+
       <Text
         style={styles.secondary}
         accessibilityLabel={metaLabel}
@@ -123,20 +164,41 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
         {metaLine}
       </Text>
 
-      <View style={styles.tags}>
-        <EntryKindBadge kind={record.kind} />
-        {record.isOffProgram ? <OffProgramTag /> : null}
-      </View>
+      {/* 10 · GNL-1.1-T2: başlık ve biçimli bloklar (görsel metnin içinde, yerinde). Bloklar yoksa ya da okunamıyorsa
+          düz metin ve görseller eski biçimde gösterilir. */}
+      {record.title ? (
+        <Text style={styles.title} accessibilityRole="header" selectable>
+          {record.title}
+        </Text>
+      ) : null}
+      {blocks ? (
+        <RecordBlocks
+          blocks={blocks}
+          renderImage={(position) => {
+            const image = record.images[position - 1];
+            return image ? (
+              <RecordImageView
+                uri={image.source.uri}
+                label={`Görsel ${position} / ${record.images.length}`}
+                onOpen={() => setOpenIndex(position - 1)}
+              />
+            ) : null;
+          }}
+        />
+      ) : (
+        <Text style={styles.body} selectable>
+          {record.body}
+        </Text>
+      )}
 
-      <Text style={styles.body} selectable>
-        {record.body}
-      </Text>
+      {record.gain ? <GainNote gain={record.gain} /> : null}
 
       <TagList tags={record.tags} />
 
-      {record.images.length > 0 ? (
+      {/* Blok görünümünde yerleştirilmemiş görsel kalırsa sonda gösterilir; görsel kaybolmaz. */}
+      {record.images.length > 0 && record.images.some((_, i) => !placed.has(i + 1)) ? (
         <View style={styles.images}>
-          {record.images.map((image, i) => (
+          {record.images.map((image, i) => placed.has(i + 1) ? null : (
             <RecordImageView
               key={image.id}
               uri={image.source.uri}
@@ -153,6 +215,8 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
         </Pressable>
       ) : null}
       <RecordImageViewer images={record.images} openIndex={openIndex} onClose={() => setOpenIndex(null)} />
+
+      {canFeature && record.removalReason === null ? <FeatureCard entryId={record.id} sprintId={record.sprintId} /> : null}
 
       <ReactionBar entryId={record.id} viewerId={record.viewerId} initial={record.reactions} showReactors />
 
@@ -172,6 +236,7 @@ export default function RecordDetailScreen({ recordId, onLoaded }: Props) {
 
 const styles = StyleSheet.create({
   // Tasarım: 16 px kenar boşluğu, öğeler arası 14 px.
+  fill: { flex: 1 },
   content: {
     paddingHorizontal: 16,
     paddingTop: 4,
@@ -179,7 +244,11 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   secondary: { fontFamily: FONT.regular, fontSize: 13, lineHeight: 18, color: RENK.ikincil },
+  author: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  authorText: { flex: 1, minWidth: 0, gap: 2 },
+  authorName: { fontFamily: FONT.bold, fontSize: 16, lineHeight: 20, color: RENK.metin },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  title: { fontFamily: FONT.bold, fontSize: 22, lineHeight: 28, color: RENK.metin },
   body: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 24, color: RENK.metin },
   images: { gap: 10 },
   imageFrame: { borderRadius: 18, overflow: 'hidden', backgroundColor: RENK.bgMuted },

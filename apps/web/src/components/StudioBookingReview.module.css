@@ -1,0 +1,73 @@
+/* Panelde stüdyo rezervasyon onayı (R-25) · yeni arayüz. Onayla amber (satırın ana eylemi), Reddet çerçeveli;
+   ret notu açılınca Reddet kırmızı dolgulu olur (geri alınamaz eylem). */
+.form {
+  display: flex;
+  flex: 0 1 320px;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 0;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 20px;
+  resize: vertical;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.error {
+  margin: 0;
+  color: var(--danger-text);
+  font-size: 13px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.button,
+.primary,
+.danger {
+  min-height: 38px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.button {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--text);
+}
+
+.button:hover:not(:disabled) {
+  border-color: var(--faint);
+}
+
+.primary {
+  border-color: var(--accent);
+  background: var(--primary-bg);
+  color: var(--primary-text);
+}
+
+.danger {
+  border-color: var(--danger-text);
+  background: var(--danger-text);
+  color: #fff;
+}
