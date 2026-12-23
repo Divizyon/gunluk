@@ -26,7 +26,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /**
  * Rezervasyon isteği (revizyon task 24): Stüdyo planında boş dilime dokununca açılır. Seçilen gün ve saat üstte net
  * görünür (bu ekranda değiştirilmez; başka saat için plana dönülür). Kısa bir amaç yazılır, "Onaya gönder" isteği
- * program ekibine gönderir; istek planda "Onay bekliyor" olarak görünür ve oradan iptal edilebilir.
+ * onaya gönderir; istek planda "Onay bekliyor" olarak görünür ve oradan iptal edilebilir.
  * İstek veritabanına gider (studio-plan.ts): dolu, geçmiş ya da seçilemeyen dilimi veritabanı reddeder, sade bir cümle çıkar.
  */
 export default function BookingRequestScreen() {
@@ -129,7 +129,7 @@ export default function BookingRequestScreen() {
           <View style={styles.info}>
             <Icon name="clock" color={RENK.ikincil} size={16} />
             <Text style={styles.infoText}>
-              İsteğin program ekibinin onayına gider. Onaylanınca planda “Senin” olarak görünür; o zamana kadar iptal edebilirsin.
+              İsteğin onaya gider. Onaylanınca planda “Senin” olarak görünür; o zamana kadar iptal edebilirsin.
             </Text>
           </View>
 
