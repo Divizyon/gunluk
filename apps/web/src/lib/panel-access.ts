@@ -183,8 +183,8 @@ export const checkRequestSettingsAccess = cache(async (): Promise<RequestSetting
 
 export type StudioReviewAccess = { status: "allowed" } | { status: "denied" };
 
-// Stüdyo rezervasyon onayı ekranına (R · R-25) kim girebilir? gunluk / studio_bookings / update izni olan: yalnız
-// Program ekibi (divizyon-veri, 20261221200100_gunluk_studyo_onay_izni.sql). Asıl koruma veritabanındadır:
+// Stüdyo rezervasyon onayı ekranına (R · R-25) kim girebilir? gunluk / studio_bookings / update izni olan:
+// Direktörlük ve Program ekibi (divizyon-veri, 20261222130100_gunluk_studyo_onay_izni.sql ve revize 20261223110000_gunluk_studyo_onay_direktorluk.sql). Asıl koruma veritabanındadır:
 // panel_pending_studio_bookings ve review_studio_booking izni olmayanı 42501 ile reddeder.
 export const checkStudioReviewAccess = cache(async (): Promise<StudioReviewAccess> => {
   const supabase = await createClient();

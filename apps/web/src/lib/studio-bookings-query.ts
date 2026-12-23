@@ -3,7 +3,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 
 // R · R-25 · Panelde bekleyen stüdyo rezervasyon istekleri (en eskisi üstte).
-// Kaynak: gunluk.panel_pending_studio_bookings() (divizyon-veri, 20261221200000_gunluk_studyo_onay.sql); izni olmayanı
+// Kaynak: gunluk.panel_pending_studio_bookings() (divizyon-veri, 20261222130000_gunluk_studyo_onay.sql); izni olmayanı
 // (gunluk / studio_bookings / update) veritabanı 42501 ile reddeder. Üretilen DB tipleri henüz yok; satır tipi elle yazıldı.
 
 export type PendingStudioBooking = {
